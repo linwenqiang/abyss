@@ -1,0 +1,18 @@
+{
+  "id": "model-builder-04",
+  "title": "建筑者 04 · Y3 动作复核",
+  "category": "模型哥",
+  "design": "隔离验证",
+  "technical": "独立试玩",
+  "inherit": "对照 03 样模和 04 的待机、行走、交战与重开原帧。",
+  "next": "接入前核对动作、遮挡和当前版授权。",
+  "source": "建筑者 04 验证记录，关联 model-builder-03",
+  "files": [
+    "outputs/美术/角色/建筑者/04/01-待机.png",
+    "outputs/美术/角色/建筑者/04/02-行走.png",
+    "outputs/美术/角色/建筑者/04/03-交战遮挡.png",
+    "outputs/美术/角色/建筑者/04/04-重开.png",
+    "outputs/美术/角色/建筑者/04/验证记录.md",
+    "outputs/美术/角色/建筑者/04/建筑者04-Y3试玩.zip"
+  ]
+}

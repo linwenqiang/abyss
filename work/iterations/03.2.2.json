@@ -1,0 +1,148 @@
+{
+  "start": 1797529029,
+  "effort": "high",
+  "agents": [
+    {
+      "id": "console322",
+      "effort": "xhigh",
+      "spans": [
+        [
+          1797529084,
+          1797529556
+        ]
+      ],
+      "role": "dev",
+      "scope": "console/ 共用控制台",
+      "result": "切页、拖动、精调和撤销"
+    },
+    {
+      "id": "hud322",
+      "effort": "xhigh",
+      "spans": [
+        [
+          1797529094,
+          1797529533
+        ]
+      ],
+      "role": "dev",
+      "scope": "hud/ 角色底栏",
+      "result": "动态裁切和命令区回归"
+    },
+    {
+      "id": "verify322",
+      "effort": "high",
+      "spans": [
+        [
+          1797529104,
+          1797529726
+        ]
+      ],
+      "role": "review",
+      "scope": "audit/ 独立复核",
+      "result": "12 组回归及两项修复复验通过"
+    }
+  ],
+  "version": "03.2.2",
+  "independent": true,
+  "goal": "接入试玩控制台 04 及战斗界面 03。F7、F8 共用面板，拖动即预览，底栏绑定角色属性，保留操作与反馈。",
+  "archive": "Y3-Abyss-Demo0322.zip",
+  "sha256": "4299500d22ee84b4b293333e8b7001e92e9b59a8c8ce8ccdcbf501b6c8ff86d2",
+  "firstBuild": 1797529494,
+  "verified": 1797529726,
+  "recorded": 1797529726,
+  "playable": null,
+  "launches": 0,
+  "uac": 0,
+  "prompts": 0,
+  "firstPass": "首包最初 234 项通过。扩充用例后可复现编辑时鼠标重开失效和结算后窗口重排遗漏，两条路径各 235/237。",
+  "rework": "首包后修正一次输入和重排，随后补文字阴影，发布版逐项复验。首轮并行读取时撞上构建写入，切换至独立快照后复查。",
+  "decision": "按原窗口授权正式接入两项。开工、控制台与战斗界面分别完成、打包前均查队列。接入后按两条最新记录复查，回执无待处理，重新打包与发布件逐字节一致。六项清单与读取工具同源。用户无需搬文件，后续继续观测误接、漏接、返工与实际反馈。",
+  "pending": "未启动 Y3，实际引擎对本地图本地贴图、血条裁切、小地图、字形和拖动捕获的表现待实机确认。界面保留游戏实际名字和数值，右下指令布置在重开上方。建筑无法摆放按用户要求暂缓。",
+  "next": "按 F7 第 3 至 6 项核验界面，开发下次先读同版反馈，不代替玩家勾选。建议 High。",
+  "checks": [
+    {
+      "name": "两项交接已接入",
+      "file": "work/demo0322/receipt.json",
+      "pattern": "\"state\": \"已接入\"",
+      "minimum": 2
+    },
+    {
+      "name": "交接回执无待办",
+      "file": "work/demo0322/receipt.json",
+      "pattern": "\"pending\": \\[\\]",
+      "minimum": 1
+    },
+    {
+      "name": "解压版每组 237 项",
+      "file": "work/demo0322/audit/publish.txt",
+      "pattern": "^RESULT\\s+\\w+\\s+\\d+\\s+\\d+\\s+237\\s+237",
+      "minimum": 12
+    },
+    {
+      "name": "启动与手动窗口切换",
+      "file": "work/demo0322/audit/publish.txt",
+      "pattern": "^WINDOW PASS",
+      "minimum": 18
+    },
+    {
+      "name": "程序写入和独立读取、损坏恢复",
+      "file": "work/demo0322/audit/publish.txt",
+      "pattern": "^PASS Lua -> Python report",
+      "minimum": 2
+    },
+    {
+      "name": "独立进程重开",
+      "file": "work/demo0322/audit/publish.txt",
+      "pattern": "^RESTART PASS",
+      "minimum": 12
+    },
+    {
+      "name": "修复前可复现的两项",
+      "file": "work/demo0322/audit/local-pre-tests.txt",
+      "pattern": "^FAIL\\s+",
+      "minimum": 2
+    },
+    {
+      "name": "故障注入识别，含两条输入路径",
+      "file": "work/demo0322/audit/publish.txt",
+      "pattern": "^DETECTED ",
+      "minimum": 10
+    },
+    {
+      "name": "控制台交互覆盖全部资源",
+      "file": "work/demo0322/control-result.txt",
+      "pattern": "^PASS all 25 images",
+      "minimum": 14
+    },
+    {
+      "name": "镜头推边回归",
+      "file": "work/demo0322/control-result.txt",
+      "pattern": "^PASS edgeReport",
+      "minimum": 14
+    },
+    {
+      "name": "英雄底栏动态几何及降级",
+      "file": "work/demo0322/hud-result.txt",
+      "pattern": "^PASS field_hud",
+      "minimum": 1
+    },
+    {
+      "name": "37 个源图与运行纹理一致",
+      "file": "work/demo0322/audit/publish.txt",
+      "pattern": "^PASS 37 approved PNG",
+      "minimum": 1
+    },
+    {
+      "name": "实际启动路径及最大化",
+      "file": "work/demo0322/audit/publish.txt",
+      "pattern": "^PASS launcher target",
+      "minimum": 1
+    },
+    {
+      "name": "发布包独立验收",
+      "file": "work/demo0322/audit/publish.txt",
+      "pattern": "^PASS independent release",
+      "minimum": 1
+    }
+  ]
+}

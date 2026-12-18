@@ -1,0 +1,535 @@
+require 'y3'
+local pointer = require 'pointer'
+local panel = require 'field_hud'
+y3.config.log.toGame = false
+y3.config.log.level = 'info'
+y3.config.sync.key = true
+y3.config.sync.mouse = true
+
+local hero,beast,player,enemy,hud
+local round,stage,order,selected = 0,'boot','idle','hero'
+local hunting,hits,counters,dest,allow_auto,aim,started
+local scale = 1.20
+local camera = require 'camera02'
+local wall = require 'wall'
+local catalog = require 'buildings'
+local nextHeal=0
+local exclusive=false
+local building,notice=false,nil
+local checklist=require 'checklist'
+local hudBlocked
+local function onHud() return hudBlocked and hudBlocked() or false end
+local function blocked() return camera.blocked() or onHud() end
+local lastF1 = -1
+local function trace(fmt,...)
+    log.info('[Abyss0330] '..string.format(fmt,...))
+end
+local function now() return y3.game.current_game_run_time() end
+-- 窗口模式只在本图单人启动或 F8 时切换。请求成功并不代表引擎已执行。
+local windowRequest,windowSerial='none',0
+local function dimensions()
+    local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
+    local function screen(fn)
+        if not fn then return 0 end
+        local ok,n=pcall(fn)
+        return ok and type(n)=='number' and n>0 and n or 0
+    end
+    return w or 0,h or 0,screen(y3.ui.get_screen_width),screen(y3.ui.get_screen_height)
+end
+local function fitWindow(toggle)
+    if not y3.sync.isSingleMode() then return end
+    windowSerial=windowSerial+1
+    local id=windowSerial
+    local mode=toggle and not exclusive and 'full_screen' or 'window_mode_full_screen'
+    local ok=pcall(y3.ui.set_window_mode,player,mode)
+    windowRequest=ok and mode or 'failed'
+    if ok then exclusive=mode=='full_screen' end
+    trace('WINDOW request=%s accepted=%s',mode,tostring(ok))
+    y3.timer.wait(.85,function()
+        if id~=windowSerial then return end
+        local w,h,sw,sh=dimensions()
+        trace('VIEW width=%d height=%d screen=%dx%d requested=%s',w,h,sw,sh,windowRequest)
+        -- 仅当窗口已经和屏幕等宽、上下仍有窄边时，尝试一次全屏。
+        -- 如果用户主动切换过、读不到屏高或多屏规格不同，不继续切换。
+        if not toggle and not exclusive and sw>0 and sh>0 and math.abs(sw-w)<=2
+            and sh-h>2 and sh-h<=sh*.12 then
+            fitWindow(true)
+        end
+    end)
+end
+local enemies,entries,pending={},{},{}
+local total,last,info=1,{},{}
+local beginAt,arrival,noticeUntil,nextSample,nextOrder,received,between
+local focus
+local function feedbackContext(index)
+    local w,h,sw,sh=dimensions()
+    local ctx=('round=%d stage=%s t=%.2f view=%dx%d screen=%dx%d request=%s action=%s build=%s walls=%d cores=%d wood=%d')
+        :format(round,stage,now(),w,h,sw,sh,windowRequest,order,tostring(building),wall.count(),wall.count('core'),wall.wood())
+    ctx=ctx..(' n=%d live=%d elapsed=%.2f first=%.2f heal=%.1f hits=%d'):format(total,info.alive or 0,
+        info.elapsed or 0,info.first or -1,info.heal or 0,counters or 0)
+    if index==6 and camera.edgeReport then
+        local ok,s=pcall(camera.edgeReport)
+        if ok and type(s)=='string' and #s<=480 and s:match('^[ -~]+$') then ctx=ctx..' '..s end
+    end
+    return ctx
+end
+
+local function live(u) return u and u:is_exist() and u:is_alive() end
+local function hp(u) return live(u) and math.max(0, math.ceil(u:get_hp())) or 0 end
+local function xy(u)
+    local p=u:get_point()
+    return p:get_x(),p:get_y()
+end
+local function dist(a,b)
+    return ((a:get_x()-b:get_x())^2+(a:get_y()-b:get_y())^2)^.5
+end
+local function outline(u,on,r,g,b)
+    if not live(u) then return end
+    if on then u:set_outlined_color(r,g,b) end
+    u:set_outline_visible(on)
+end
+local function say(s)
+    notice,noticeUntil=s,now()+1.65
+end
+local function aliveCount()
+    local n=0
+    for _,u in ipairs(enemies) do if live(u) then n=n+1 end end
+    return n
+end
+local function find(u)
+    if u then
+        for _,v in ipairs(enemies) do if v:get_id()==u:get_id() then return v end end
+    end
+end
+local function nearest()
+    local best,r=nil,math.huge
+    for _,u in ipairs(enemies) do
+        if live(u) then
+            local d=dist(hero:get_point(),u:get_point())
+            if d<r then best,r=u,d end
+        end
+    end
+    return best,r
+end
+-- 施工后给两局提供同一个可见参照。标记不吞输入，不传送，也不改变右键落点。
+local homeMark
+local function markStart()
+    if stage~='prep' or building or not live(hero) or dist(hero:get_point(),y3.point.create(-260,105))<110 then
+        if homeMark then homeMark:set_visible(false) end
+        return
+    end
+    local x,y=y3.game.world_pos_to_camera_pos(y3.point.create(-260,105))
+    local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
+    if not x or not y or h<=0 or x<0 or x>w or y<h*.17 or y>h*.92 then
+        if homeMark then homeMark:set_visible(false) end
+        return
+    end
+    if not homeMark then
+        homeMark=y3.ui.get_ui(player,'CommandHUD'):create_child('文本')
+        homeMark:set_intercepts_operations(false)
+        homeMark:set_anchor(.5,.5)
+        homeMark:set_ui_size(120,58)
+        homeMark:set_z_order(36)
+        homeMark:set_font_size(19)
+        homeMark:set_text_alignment('中','中')
+        homeMark:set_text_color(255,224,144,235)
+        homeMark:set_text('◇ 起点')
+    end
+    homeMark:set_pos(x*1080/h+21,y*1080/h)
+    homeMark:set_visible(true)
+end
+
+local function paint()
+    markStart()
+    if not hud then return end
+    if notice and now()>=noticeUntil then notice=nil end
+    info.panel=camera.expanded()
+    info.alive=aliveCount()
+    local current=live(focus) and focus or live(beast) and beast or (live(hero) and nearest() or nil)
+    local ok,e=pcall(hud,stage,order,selected,hp(hero),hp(current),aim,hunting,building,wall.count(),
+        notice or (building and wall.status() or nil),wall.wood(),wall.count('core'),wall.kind(),
+        stage=='fight' and wall.nearCore(hero),hero,current,info)
+    if not ok then trace('HUD_ERROR %s',tostring(e)); hud=nil end
+end
+local function refresh()
+    for _,u in ipairs(enemies) do
+        local locked=order=='attack' and u==beast
+        outline(u,locked or (selected=='enemy' and u==focus),255,locked and 58 or 166,42)
+    end
+    paint()
+end
+local function spawn(owner,key,x,y,yaw,size,health,power)
+    local u=assert(y3.unit.create_unit(owner,key,y3.point.create(x,y),yaw))
+    u:set_name_show_type('无')
+    u:set_alert_range(0)
+    u:set_scale(size)
+    u:set_attr('生命恢复',0)
+    u:set_attr('最大生命',health)
+    u:set_attr('物理攻击',power)
+    u:set_hp(health)
+    return u
+end
+
+local function reset()
+    stage='reset'
+    focus=nil
+    round=round+1
+    if info.first then last[total]=info.first end
+    building,notice,beginAt,arrival,received=false,nil,nil,nil,nil
+    pending={}
+    wall.reset()
+    pointer.clear()
+    if hero and hero:is_exist() then hero:remove() end
+    for _,u in ipairs(enemies) do if u:is_exist() then u:remove() end end
+    enemies,entries={},{y3.point.create(940,105),y3.point.create(940,325),y3.point.create(940,-115)}
+    wall.configure(enemies,entries)
+    beast,hunting,hits,counters,dest,allow_auto,aim=nil,false,0,0,nil,0,false
+    nextOrder,nextSample,between=0,0,0
+    info={total=total,alive=0,elapsed=0,eta=30,heal=0,previous=last[total]}
+    hero=spawn(player,520010,-260,105,112,1.28,160,36)
+    hero:remove_ability_by_key('命令',520101)
+    stage,order,selected='ready','idle','hero'
+    lastF1=-1
+    camera.reset()
+    refresh()
+    trace('READY round=%d hero=%d hp=%d solo=true',round,hero:get_id(),hp(hero))
+end
+local function release(t)
+    arrival,nextHeal=t,t+1
+    for i=1,total do
+        local p=entries[i]
+        local u=spawn(enemy,520020,p:get_x(),p:get_y(),p:get_angle_with(hero:get_point()),scale,162,18)
+        enemies[i]=u
+        local x,y=xy(u)
+        trace('RELEASE round=%d index=%d monster=%d x=%.1f y=%.1f hostile=%s',round,i,u:get_id(),x,y,tostring(hero:is_enemy(u)))
+    end
+    stage='fight'
+    info.eta=0
+    refresh()
+end
+local function finish()
+    if stage~='fight' then return end
+    if live(hero) and aliveCount()>0 then
+        if focus and not live(focus) then focus,selected=nil,'hero' end
+        if beast and not live(beast) then
+            beast=nil
+            if order=='attack' then
+                wall.stop(hero)
+                hero:stop()
+                order='idle'
+            end
+            refresh()
+        end
+        return
+    end
+    stage,order,dest,aim=live(hero) and 'win' or 'lose','idle',nil,false
+    selected,building,notice,hunting,pending='hero',false,nil,false,{}
+    info.elapsed=now()-beginAt
+    wall.cancel()
+    wall.stop(hero)
+    if live(hero) then hero:stop() end
+    for _,u in ipairs(enemies) do
+        wall.stop(u)
+        if live(u) then u:stop() end
+    end
+    pointer.clear()
+    trace('END round=%d result=%s t=%.2f hero=%d alive=%d hits=%d counters=%d first=%.2f heal=%.1f',
+        round,stage,info.elapsed,hp(hero),aliveCount(),hits,counters,info.first or -1,info.heal)
+    refresh()
+end
+local function attack(u,reason)
+    if stage~='fight' or building or not live(hero) or not live(u) then return end
+    pointer.clear()
+    focus=u
+    beast,order,aim,dest=u,'attack',false,nil
+    wall.attack(hero,u)
+    trace('ATTACK round=%d target=%d reason=%s',round,u:get_id(),reason)
+    refresh()
+end
+local last_moving=0
+local function move(p)
+    last_moving=now()
+    local function limit(n) return math.min(3500,math.max(-3500,n)) end
+    dest=y3.point.create(limit(p:get_x()),limit(p:get_y()))
+    order,aim,selected='move',false,'hero'
+    local routed,actual=wall.move(hero,dest)
+    if not routed then hero:move_to_pos(dest,0)
+    elseif actual then dest=actual end
+    local fx,detail=pointer.mark(dest,player)
+    trace('MOVE round=%d x=%.1f y=%.1f marker=%s fx=%s',round,dest:get_x(),dest:get_y(),tostring(fx~=nil),tostring(detail))
+    refresh()
+end
+
+local function cancelBuild()
+    building,notice,order=false,nil,'idle'
+    wall.cancel()
+    refresh()
+end
+local function command(k)
+    pending={}
+    if k=='F8' then camera.toggle('camera'); paint(); return end
+    if k=='F7' then camera.toggle('list'); paint(); return end
+    if k=='ESCAPE' and camera.escape() then paint(); return end
+    if camera.typing() then return end
+    if k=='R' then reset(); return end
+    if k=='HERO' then focus=nil; selected='hero'; aim=false; refresh(); return end
+    if k=='F1' and live(hero) then
+        local t=now()
+        selected='hero'
+        focus=nil
+        if t-lastF1<=.36 then camera.center();lastF1=-1;trace('CENTER round=%d',round)
+        else lastF1=t end
+        refresh()
+        return
+    end
+    if stage=='ready' then
+        if k=='KEY_1' or k=='KEY_3' or k=='NUM_1' or k=='NUM_3' then
+            total=tonumber(k:sub(-1))
+            info.total,info.previous=total,last[total]
+        elseif k=='SPACE' and not camera.expanded() then
+            beginAt,stage=now(),'prep'
+            trace('START round=%d total=%d delay=30',round,total)
+        end
+        refresh()
+        return
+    end
+    if (stage~='prep' and stage~='fight') or not live(hero) then return end
+    if building then
+        if k=='B' or k=='S' or k=='ESCAPE' then cancelBuild(); return end
+        if (k=='Q' or k=='E') and building=='menu' then
+            local kind=k=='E' and 'core' or 'wall'
+            local ok,reason=wall.begin(player,hero,kind)
+            if ok then building,notice='preview',nil else say(reason or '不可建造') end
+            trace('PREVIEW round=%d kind=%s ok=%s',round,kind,tostring(ok))
+        elseif k=='T' and building=='preview' then
+            local ok,reason=wall.rotate()
+            if ok then notice=nil else say(reason or '仅首节可旋转') end
+        end
+        refresh()
+        return
+    end
+    if k=='B' then
+        aim,order,selected,dest,notice=false,'idle','hero',nil,nil
+        pointer.clear()
+        wall.stop(hero)
+        hero:stop()
+        building='menu'
+    elseif k=='SPACE' then
+        attack(live(focus) and focus or live(beast) and beast or nearest(),'command')
+    elseif k=='M' then aim=not aim
+    elseif k=='S' then
+        pointer.clear()
+        wall.stop(hero)
+        order,aim,dest,selected='stop',false,nil,'hero'
+        hero:stop()
+    end
+    refresh()
+end
+local function mine(d) return d.player and d.player:get_id()==1 end
+local function pick(d,p)
+    local native=find(d.unit)
+    if live(native) then return native,'native' end
+    if not p then return nil,'ground' end
+    local best,part,r=nil,'ground',math.huge
+    for _,u in ipairs(enemies) do
+        local hit,zone=pointer.hit(u,p,player,scale)
+        if hit then
+            local v=dist(u:get_point(),p)
+            if v<r then best,part,r=u,zone,v end
+        end
+    end
+    return best,part
+end
+local function click(button,d)
+    if not mine(d) or d.blocked or not live(hero) then return end
+    if camera.typing() then camera.escape() end
+    if stage~='prep' and stage~='fight' then return end
+    local p=d.pointing_world_pos or d.fallback
+    if building then
+        if button=='RIGHT' then cancelBuild(); return end
+        if building~='preview' then return end
+        if not p then say('未取得落点，请再点地面'); paint(); return end
+        local generation=round
+        building,notice='work',nil
+        local ok,reason=wall.place(p,function(done,why)
+            if generation~=round or building~='work' then return end
+            building=false
+            say(why or (done and '已完工' or '未完工'))
+            trace('BUILD round=%d success=%s count=%d wood=%d reason=%s',round,tostring(done),wall.count(),wall.wood(),tostring(why))
+            refresh()
+        end)
+        trace('PLACE round=%d x=%.1f y=%.1f ok=%s why=%s',round,p:get_x(),p:get_y(),tostring(ok),tostring(reason))
+        if not ok then building='preview';say(reason or '换个位置再试') end
+        refresh()
+        return
+    end
+    local u,part=pick(d,p)
+    if button=='LEFT' and not aim then
+        selected=u and 'enemy' or 'hero'
+        focus=u
+        refresh()
+    elseif u and not aim then attack(u,part)
+    elseif p then move(p) end
+end
+-- 一个按下可能派发单位和地面两个事件。保存按下时的落点，不用下一帧的光标。
+local function queue(button,d,is_unit)
+    if not mine(d) then return end
+    local item=pending[button]
+    if not item then
+        item={round=round}
+        pending[button]=item
+        y3.timer.wait(.01,function()
+            if pending[button]~=item then return end
+            pending[button]=nil
+            if item.round==round then click(button,item) end
+        end)
+    end
+    item.player=d.player
+    item.blocked=item.blocked or d.is_click_swallowed_by_ui or blocked()
+    if is_unit then item.unit=d.unit else item.pointing_world_pos=d.pointing_world_pos end
+    if building=='preview' and not item.pointing_world_pos and not item.blocked then
+        local valid,position=pcall(player.get_mouse_pos,player)
+        if valid then item.fallback=position end
+    end
+    if item.blocked and building=='preview' then trace('PREVIEW_UI round=%d',round) end
+end
+local function pair(d)
+    local src,dst=d.source_unit,d.target_unit or d.unit
+    if not hero or not src or not dst or stage=='reset' then return end
+    if src:get_id()==hero:get_id() then return find(dst),true end
+    if dst:get_id()==hero:get_id() then return find(src),false end
+end
+local function guardHit(_,d)
+    local u,ours=pair(d)
+    if not u then return end
+    if stage~='fight' or not live(hero) or not live(u)
+        or (ours and (building or order=='stop' or order=='move'))
+        or (not ours and now()-arrival<1)
+        or not wall.lineClear(hero:get_point(),u:get_point()) then
+        d.damage_instance:set_damage(0)
+    end
+end
+local function on_hit(_,d)
+    if stage~='fight' or not d.damage or d.damage<=0 then return end
+    local u,ours=pair(d)
+    if not u then return end
+    if ours then hits=hits+1
+    else
+        counters=counters+1
+        info.first=info.first or now()-arrival
+        received=u
+        trace('INCOMING round=%d id=%d elapsed=%.2f since_entry=%.2f heal_between=%.1f',
+            round,u:get_id(),now()-beginAt,now()-arrival,between)
+        between=0
+    end
+    trace('HIT round=%d by=%s id=%d hero=%d monster=%d',round,ours and 'hero' or 'enemy',u:get_id(),hp(hero),hp(u))
+    paint()
+end
+local function sample(t)
+    if t<nextSample then return end
+    nextSample=t+.36
+    local function pos(u)
+        if not live(u) then return '-' end
+        return ('%.0f,%.0f'):format(xy(u))
+    end
+    local points={}
+    for i,u in ipairs(enemies) do points[i]=pos(u) end
+    trace('PATH round=%d elapsed=%.2f hero=%s enemies=%s order=%s build=%s walls=%d',round,t-beginAt,
+        pos(hero),table.concat(points,'/'),order,tostring(building),wall.count())
+end
+local function tick()
+    finish()
+    if (stage~='fight' and stage~='prep') or not live(hero) then paint(); return end
+    local t=now()
+    info.elapsed=t-beginAt
+    if stage=='prep' then
+        info.eta=math.max(0,30-info.elapsed)
+        if info.eta<=0 then release(t) end
+    end
+    sample(t)
+    if stage=='fight' then
+        if t>=nextHeal then
+            nextHeal=nextHeal+1
+            if wall.nearCore(hero) and hero:get_hp()<160 and aliveCount()>0 then
+                local before=hero:get_hp()
+                hero:set_hp(math.min(160,before+catalog.core.heal))
+                local healed=math.max(0,hero:get_hp()-before)
+                info.heal,between=info.heal+healed,between+healed
+                trace('HEAL round=%d actual=%.1f total=%.1f',round,healed,info.heal)
+            end
+        end
+        if t>=nextOrder then
+            nextOrder=t+.15
+            if t-arrival>=1 then
+                if not hunting then trace('HUNT round=%d count=%d',round,aliveCount()) end
+                hunting=true
+                for _,u in ipairs(enemies) do if live(u) then wall.hunt(u,hero) end end
+            end
+            if order=='attack' and live(beast) then wall.attack(hero,beast) end
+        end
+    end
+    if order=='move' and (hero:is_moving() or wall.busy(hero)) then last_moving=t end
+    if order=='move' and dest and (dist(hero:get_point(),dest)<42 or t-last_moving>.65) then
+        order,dest,allow_auto='idle',nil,t+.8
+    end
+    if stage=='fight' and not building and order=='idle' and counters>0 and t>=allow_auto then
+        local u,r=nearest()
+        if live(received) and dist(hero:get_point(),received:get_point())<320 then u,r=received,0 end
+        if u and r<320 then attack(u,'auto') end
+    end
+    paint()
+end
+local function start()
+    if started then return end
+    started=true
+    player,enemy=y3.player(1),y3.player(31)
+    fitWindow(false)
+    y3.game.set_globale_view(true)
+    y3.game.toggle_day_night_time(false)
+    player:set_mouse_click_selection(false)
+    player:set_mouse_drag_selection(false)
+    player:set_mouse_wheel(false)
+    y3.camera.get_by_res_id(9999):apply(player,0)
+    camera.init(player,function() return hero end,onHud,function() command('R') end,function() fitWindow(true) end)
+    GameAPI.set_global_visibility_of_billboard(true)
+    GameAPI.open_background_music(player.handle,false)
+    GameAPI.open_battle_music(player.handle,false)
+    local ok,result,guard=xpcall(function() return panel(player,function(k)
+        if camera.typing() then camera.escape() end
+        command(k)
+        -- 命令卡回调可能插在地面和单位事件之间。屏蔽同帧后到的单位事件。
+        local barrier={blocked=true}
+        pending.LEFT=barrier
+        y3.timer.wait(.01,function()
+            if pending.LEFT==barrier then pending.LEFT=nil end
+        end)
+    end) end,debug.traceback)
+    if ok then hud,hudBlocked=result,guard else trace('HUD_ERROR %s',tostring(result)) end
+    local ready,err=pcall(checklist.init,player,feedbackContext)
+    if not ready then trace('LIST_ERROR %s',tostring(err)) end
+    for _,b in ipairs({'LEFT','RIGHT'}) do
+        y3.game:event('鼠标-按下',b,function(_,d) queue(b,d,false) end)
+        y3.game:event('鼠标-按下单位',b,function(_,d) queue(b,d,true) end)
+    end
+    for _,k in ipairs({'SPACE','M','S','R','B','Q','E','T','F7','F8','ESCAPE','KEY_1','KEY_3','NUM_1','NUM_3'}) do
+        y3.game:event('键盘-按下',k,function(_,d) if mine(d) then command(k) end end)
+    end
+    y3.game:event('键盘-按下','F1',function(_,d)
+        if mine(d) and not camera.typing() and camera.down() then command('F1') end
+    end)
+    y3.game:event('键盘-抬起','F1',function(_,d)
+        if mine(d) then camera.up() end
+    end)
+    y3.game:event('单位-受到伤害时',guardHit)
+    y3.game:event('单位-受到伤害后',on_hit)
+    y3.game:event('单位-死亡',function() finish() end)
+    reset()
+    if ready then
+        local shown,msg=pcall(camera.toggle,'list')
+        if not shown then trace('CONSOLE_ERROR %s',tostring(msg)) end
+    end
+    y3.timer.loop(.09,tick,'Abyss training')
+end
+trace('BOOT')
+y3.game:event('游戏-初始化',function() y3.timer.wait(.55,start) end)
+y3.timer.wait(1.2,start)

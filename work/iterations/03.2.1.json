@@ -1,0 +1,128 @@
+{
+  "start": 1797527401,
+  "effort": "high",
+  "agents": [
+    {
+      "id": "edge321",
+      "effort": "xhigh",
+      "spans": [
+        [
+          1797527437,
+          1797527725
+        ]
+      ],
+      "role": "dev",
+      "scope": "cam/ 镜头诊断",
+      "result": "四向边界提示及越窗采样"
+    },
+    {
+      "id": "verify321",
+      "effort": "high",
+      "spans": [
+        [
+          1797527445,
+          1797527785
+        ]
+      ],
+      "role": "review",
+      "scope": "audit/ 独立复核",
+      "result": "六组回归及两路游戏写入读回通过"
+    },
+    {
+      "id": "report321",
+      "effort": "high",
+      "spans": [
+        [
+          1797527628,
+          1797527654
+        ],
+        [
+          1797527492,
+          1797527612
+        ]
+      ],
+      "role": "dev",
+      "scope": "report/ 反馈读取",
+      "result": "只读分组和格式校验"
+    }
+  ],
+  "version": "03.2.1",
+  "independent": true,
+  "goal": "在 F7 里区分通过、未通过和待测。把推边限位、窗口和停滞记录附在未通过项，供下一轮本机排查。",
+  "archive": "Y3-Abyss-Demo0321.zip",
+  "sha256": "a6db672b05e675e22b92f05ef15a532f87c5901e532d73bb15c17fe5ec38d37b",
+  "firstBuild": 1797527636,
+  "verified": 1797527785,
+  "recorded": 1797527785,
+  "playable": null,
+  "launches": 0,
+  "uac": 0,
+  "prompts": 0,
+  "firstPass": "首包集成六组各 255/255。窗口专项用例补计 0.55 秒启动延迟后通过。",
+  "rework": "首包和发布包的地图内容哈希一致。首包后没有产品返工。",
+  "decision": "镜头诊断与本机读取并行，主会话实现 F7、窗口补偿、打包和后续读取规则。目标是下一轮直接从本机获得判定，无需逐条转述，同时保留未测状态。实际节省的反馈轮次待下一版验证。",
+  "pending": "上版 01:08:19 至 01:08:22 的上边界限位明确。向下时没有完整的越窗证据。未启动 Y3，真实窗口、鼠标状态及提示可读性待试玩。若引擎将鼠标坐标钳制在窗口内，记录无法直接识别系统光标越界。",
+  "next": "下次开发先读本机反馈，优先复核未通过项。确认推边后再做 03.3 转角与入口。建议 High。",
+  "checks": [
+    {
+      "name": "实际解压版每组 255 项通过",
+      "file": "work/demo0321/audit/publish.txt",
+      "pattern": "^RESULT\\s+\\w+\\s+\\d+\\s+\\d+\\s+255\\s+255",
+      "minimum": 6
+    },
+    {
+      "name": "启动与手动全屏条件",
+      "file": "work/demo0321/audit/publish.txt",
+      "pattern": "^WINDOW PASS",
+      "minimum": 18
+    },
+    {
+      "name": "存档与独立读回、损坏恢复、旧版本隔离",
+      "file": "work/demo0321/audit/publish.txt",
+      "pattern": "^PASS Lua -> Python report",
+      "minimum": 2
+    },
+    {
+      "name": "重开恢复设置与清单",
+      "file": "work/demo0321/audit/publish.txt",
+      "pattern": "^RESTART PASS",
+      "minimum": 6
+    },
+    {
+      "name": "反例被拒绝",
+      "file": "work/demo0321/audit/counterexamples.txt",
+      "pattern": "^REJECTED ",
+      "minimum": 4
+    },
+    {
+      "name": "限位、越窗、停滞专项",
+      "file": "work/demo0321/cam/checks.txt",
+      "pattern": "^PASS edgeReport",
+      "minimum": 6
+    },
+    {
+      "name": "多帧率镜头回归",
+      "file": "work/demo0321/cam/checks.txt",
+      "pattern": "^PASS\\s+(?:fix32|number|border)\\s+",
+      "minimum": 18
+    },
+    {
+      "name": "确认本机启动目标及最大化",
+      "file": "work/demo0321/audit/publish.txt",
+      "pattern": "^PASS launcher target",
+      "minimum": 1
+    },
+    {
+      "name": "压缩包独立验收",
+      "file": "work/demo0321/audit/publish.txt",
+      "pattern": "^PASS independent release",
+      "minimum": 1
+    },
+    {
+      "name": "本机初始待测六项",
+      "file": "work/demo0321/audit/live-read.txt",
+      "pattern": "^待测项（6）",
+      "minimum": 1
+    }
+  ]
+}

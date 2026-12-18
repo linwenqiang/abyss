@@ -1,0 +1,134 @@
+{
+  "start": 1797526268,
+  "effort": "high",
+  "agents": [
+    {
+      "id": "pan32",
+      "effort": "xhigh",
+      "spans": [
+        [
+          1797526305,
+          1797526569
+        ]
+      ],
+      "role": "dev",
+      "scope": "cam/ 镜头",
+      "result": "客户端按帧推边和逻辑回退"
+    },
+    {
+      "id": "build32",
+      "effort": "xhigh",
+      "spans": [
+        [
+          1797526315,
+          1797526661
+        ]
+      ],
+      "role": "dev",
+      "scope": "site/ 建筑",
+      "result": "两种建筑与偏移回滚"
+    },
+    {
+      "id": "qa32",
+      "effort": "high",
+      "spans": [
+        [
+          1797526759,
+          1797526824
+        ],
+        [
+          1797526324,
+          1797526743
+        ]
+      ],
+      "role": "review",
+      "scope": "audit/ 独立复核",
+      "result": "解压复测六组各 231 项通过"
+    }
+  ],
+  "version": "03.2",
+  "independent": true,
+  "goal": "改善上下推边、全屏和落点反馈，F8 能重开，建立可复用的两类建筑摆放与施工规则。",
+  "archive": "Y3-Abyss-Demo032.zip",
+  "sha256": "37fcb7cfde49e2fc17e9ad8d44dc3db64a00d4e6287747d1bf9e41739681442e",
+  "firstBuild": 1797526561,
+  "verified": 1797526824,
+  "recorded": 1797526824,
+  "playable": null,
+  "launches": 0,
+  "uac": 0,
+  "prompts": 0,
+  "firstPass": "首轮 223/224，横墙测试选在受保护的出生点，改为先验证拒绝，再从另一端接建。",
+  "rework": "首包后重建 1 次。清除旧错误提示对实时预览的遮挡，恢复旧逻辑可重现 230/231。",
+  "decision": "镜头与建筑并行，主会话负责窗口、重开、落点、清单及集成。复用场内模型和既有战斗布局。首包较上一版早 1 分 46 秒，两个版本范围不同，尚不能判断整体效率趋势。",
+  "pending": "尚未启动 Y3。推边手感、任务栏、跨屏越界、落点观感、模型缩放与地面阻挡等待实机反馈。没有设置系统鼠标锁定。",
+  "next": "先按 F7 试六项。通过再做 03.3 转角和入口。",
+  "checks": [
+    {
+      "name": "发布包事件组合每组 231 项通过",
+      "file": "work/demo032/audit/publish.txt",
+      "pattern": "^RESULT\\s+\\w+\\s+\\d+\\s+\\d+\\s+231\\s+231",
+      "minimum": 6
+    },
+    {
+      "name": "恢复上次配置和清单",
+      "file": "work/demo032/audit/publish.txt",
+      "pattern": "^RESTART PASS",
+      "minimum": 6
+    },
+    {
+      "name": "旧档迁移",
+      "file": "work/demo032/audit/publish.txt",
+      "pattern": "^PASS migration",
+      "minimum": 2
+    },
+    {
+      "name": "旧版主提示反例",
+      "file": "work/demo032/audit/old-notice-counterexample.txt",
+      "pattern": "^FAIL\\s+main HUD",
+      "minimum": 1
+    },
+    {
+      "name": "主提示与九格同步恢复",
+      "file": "work/demo032/audit/publish.txt",
+      "pattern": "HUD PREVIEW\\s+离角色太近\\s+可建",
+      "minimum": 6
+    },
+    {
+      "name": "镜头两种时钟与三种输入、三种尺寸",
+      "file": "work/demo032/component.txt",
+      "pattern": "^PASS\\s+(?:fix32|number|border)\\s+",
+      "minimum": 18
+    },
+    {
+      "name": "建造与绕行专项",
+      "file": "work/demo032/component.txt",
+      "pattern": "^PASS ",
+      "minimum": 13
+    },
+    {
+      "name": "模型覆盖范围",
+      "file": "work/demo032/component.txt",
+      "pattern": "^PASS\\s+(?:wall|core)\\s+\\d+",
+      "minimum": 2
+    },
+    {
+      "name": "历史钳子命中与空点回放",
+      "file": "work/demo032/audit/publish.txt",
+      "pattern": "^PASS Demo01",
+      "minimum": 1
+    },
+    {
+      "name": "本机启动路径及最大化标记",
+      "file": "work/demo032/audit/publish.txt",
+      "pattern": "^PASS shortcut",
+      "minimum": 1
+    },
+    {
+      "name": "压缩包独立验收",
+      "file": "work/demo032/audit/publish.txt",
+      "pattern": "^PASS independent release",
+      "minimum": 1
+    }
+  ]
+}

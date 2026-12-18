@@ -1,0 +1,492 @@
+-- 镜头 9999 负责朝向。全程只平移，不对角色下指令。
+local M={}
+local store=require 'camera_store'
+local panel=require 'camera_panel'
+local player,getHero,bounds,anchor,focus,solo
+local settings,mouseSource
+local held,tracking,interrupted,panelBuilt,centerEnd
+local lastTick,measure,report,readback=0,nil,nil,0
+local restart,switchWindow,paused,edgeClock
+local vx,vy,outAt=0,0,nil
+local status='调节后自动保存'
+local LIMIT=3500
+
+local function now() return y3.game.current_game_run_time() end
+local function trace(fmt,...)
+    if log and log.info then log.info('[AbyssCam] '..fmt:format(...)) end
+end
+local function clamp(v,l,h) return math.max(l,math.min(h,v)) end
+local function window()
+    if not y3.ui or not y3.ui.get_window_width then return 0,0 end
+    return y3.ui.get_window_width() or 0,y3.ui.get_window_height() or 0
+end
+
+-- 限位提示只读镜头焦点，不拦截点击。重用同一个节点，换分辨率后重新居中。
+local badge,badgeX,visible
+local function drawBadge(cx)
+    if not badge then
+        badge=y3.ui.get_ui(player,'CommandHUD'):create_child('图片')
+        badge:set_visible(false)
+        badge:set_intercepts_operations(false)
+        badge:set_anchor(.5,.5)
+        badge:set_ui_size(266,46)
+        badge:set_z_order(80)
+        badge:set_image(134228775)
+        badge:set_image_color(101,132,154,245)
+        local label=badge:create_child('文本')
+        label:set_intercepts_operations(false)
+        label:set_anchor(.5,.5)
+        label:set_ui_size(252,38)
+        label:set_pos(133,23)
+        label:set_z_order(1)
+        label:set_font_size(23)
+        label:set_text_alignment('中','中')
+        label:set_text_color(255,223,158,255)
+        label:set_text('镜头已到地图边界')
+        label:set_visible(true)
+    end
+    if cx and cx~=badgeX then badge:set_pos(cx,950); badgeX=cx end
+    visible=cx~=nil
+    badge:set_visible(visible)
+end
+local function mapHint(cx)
+    if badge==false or (not cx and not visible) or (visible and cx==badgeX) then return end
+    local ok,err=pcall(drawBadge,cx)
+    if not ok then
+        badge=false
+        trace('EDGE_UI_ERROR %s',tostring(err))
+    end
+end
+local function stopEdge()
+    mapHint()
+    vx,vy,measure=0,0,nil
+end
+
+-- F7 点击时鼠标通常已回到屏内。记录最近推边采样及各类异常的方向和时间。
+-- window_exit 仅表示 Y3 报告的鼠标比例超出 [0,1]，不能据此断言系统焦点切换。
+local sample,history={},{}
+local function recordEdge(kind,t,dx,dy,mx,my,x,y)
+    local changed=sample.kind~=kind
+    sample.kind,sample.t,sample.dx,sample.dy=kind,t,dx,dy
+    sample.mx,sample.my,sample.x,sample.y,sample.speed=mx,my,x,y,settings.speed
+    if kind=='moving' or kind=='pending' then return end
+    local last=history[kind] or {}
+    history[kind]=last
+    last.t,last.dx,last.dy=t,dx,dy
+    last.mx,last.my,last.x,last.y=mx,my,x,y
+    if changed and (not last.logged or t-last.logged>=1.5) then
+        last.logged=t
+        trace('EDGE_STATE %s',M.edgeReport())
+    end
+end
+function M.edgeReport()
+    if not sample.t then return 'edge=none' end
+    local t=edgeClock()
+    local function age(at) return ('%.0f'):format(math.max(0,t-at)*1000) end
+    local function pair(a,b,fmt) return a and fmt:format(a,b) or '-' end
+    local function recent(key,kind)
+        local r=history[kind]
+        if not r then return ','..key..'_ms=-' end
+        return (',%s_ms=%s,%s_dir=%d:%d'):format(key,age(r.t),key,r.dx,r.dy)
+    end
+    local hit,exit=history.map_limit,history.window_exit
+    return ('edge=%s,dir=%d:%d,uv=%s,focus=%s,speed=%d,age_ms=%s'):format(
+        sample.kind,sample.dx,sample.dy,pair(sample.mx,sample.my,'%.10g:%.10g'),
+        pair(sample.x,sample.y,'%.1f:%.1f'),sample.speed,age(sample.t))
+        ..recent('map','map_limit')..(hit and ',map_focus='..pair(hit.x,hit.y,'%.1f:%.1f') or '')
+        ..recent('window','window_exit')..(exit and ',window_uv='..pair(exit.mx,exit.my,'%.10g:%.10g') or '')
+        ..recent('still','focus_still')..recent('lost','no_focus')
+end
+-- 与 SDK Player:get_mouse_ui_x_percent 一样兼容 Lua 数字和 Fix32/XDouble。
+local function number(v)
+    if type(v)=='number' then return v end
+    if v and y3.helper and y3.helper.tonumber then
+        local ok,n=pcall(y3.helper.tonumber,v)
+        if ok and type(n)=='number' then return n end
+    end
+end
+local function mouse()
+    local x,y
+    if GameAPI.get_local_role_ui_x_per and GameAPI.get_local_role_ui_y_per then
+        local a,b=GameAPI.get_local_role_ui_x_per(),GameAPI.get_local_role_ui_y_per()
+        x,y=number(a),number(b)
+        if not mouseSource then
+            mouseSource=type(a)..'/'..type(b)
+            trace('MOUSE types=%s x=%s y=%s',mouseSource,tostring(x),tostring(y))
+        end
+    end
+    if (not x or not y) and player.get_mouse_ui_x_percent and y3.config.sync.mouse then
+        x,y=player:get_mouse_ui_x_percent(),player:get_mouse_ui_y_percent()
+    end
+    if type(x)~='number' or type(y)~='number' then return end
+    return x,y
+end
+local function attr(name)
+    if not solo or not y3.camera.get_attr_integer then return 0 end
+    local ok,v=pcall(y3.camera.get_attr_integer,name)
+    if not ok or type(v)~='number' or v<=0 then return 0 end
+    -- 03 试玩中 4200/2700 分别读回整数 42/27，取整误差无法还原。
+    return v<100 and v*100 or v
+end
+local function observe(tag)
+    if not solo or not log then return end
+    local q=focus()
+    if not q then return end
+    local function angle(k)
+        if y3.camera.get_attr_real then
+            local ok,v=pcall(y3.camera.get_attr_real,k)
+            if ok and type(v)=='number' then return ('%.3f'):format(v) end
+        end
+        return '?'
+    end
+    trace('%s x=%.1f y=%.1f yaw=%s pitch=%s distance=%d',tag,q:get_x(),q:get_y(),
+        angle('yaw'),angle('pitch'),attr('focus_distance'))
+end
+local function paint()
+    if panel.open then panel.paint(settings,readback,status) end
+end
+local function edges()
+    y3.camera.set_moving_with_mouse(player,not anchor and settings.edge==1 and settings.speed==0)
+end
+local function interrupt()
+    centerEnd=nil
+    tracking=false
+    interrupted=held~=nil
+end
+local function applyDistance()
+    local low,high=attr('min_focus_dist'),attr('max_focus_dist')
+    low=clamp(low,100,4200)
+    if high<low then high=4200 end
+    settings.distance=clamp(settings.distance,low,math.min(high,4200))
+    y3.camera.set_distance(player,settings.distance,0)
+    readback=attr('focus_distance')
+end
+
+function M.blocked()
+    if not solo or not panelBuilt then return false end
+    local mx,my=mouse()
+    return panel.blocked(mx,my,window())
+end
+
+local function look(x,y,time)
+    y3.camera.linear_move_by_time(player,
+        y3.point.create(clamp(x,-LIMIT,LIMIT),clamp(y,-LIMIT,LIMIT)),time or 0,0)
+end
+local function stopDrag()
+    if not anchor then return end
+    anchor=nil
+    edges()
+    report='DRAG'
+end
+local function heroPoint()
+    local hero=getHero()
+    if hero and hero:is_exist() and (not hero.is_alive or hero:is_alive()) then
+        return hero:get_point()
+    end
+end
+function M.panTo(p)
+    if not player or not p then return end
+    stopEdge()
+    interrupt()
+    stopDrag()
+    look(p:get_x(),p:get_y())
+    report='MINIMAP'
+end
+function M.center()
+    if not player then return end
+    stopEdge()
+    stopDrag()
+    local p=heroPoint()
+    if p then
+        trace('CENTER_START duration_ms=%d',settings.center_ms)
+        look(p:get_x(),p:get_y(),settings.center_ms/1000)
+        if y3.timer then centerEnd=now()+settings.center_ms/1000 end
+    end
+end
+function M.down()
+    if held then return false end
+    held=now()
+    interrupted=anchor~=nil or settings.follow~=1
+    return true
+end
+function M.up()
+    if tracking then report='RELEASE' end
+    held,tracking,interrupted=nil,false,false
+end
+function M.reset()
+    if not player then return end
+    M.up()
+    centerEnd=nil
+    anchor=nil
+    y3.camera.cancel_camera_follow_unit(player)
+    y3.camera.enable_camera_move(player)
+    y3.camera.limit_in_rectangle_area(player,bounds)
+    y3.camera.set_max_distance(player,4200)
+    stopEdge()
+    applyDistance()
+    edges()
+    paint()
+    local p=heroPoint()
+    if p then look(p:get_x(),p:get_y()) end
+    report='RESET'
+end
+
+function M.close()
+    if panelBuilt and panel.open then panel.show(false) end
+end
+
+local function action(key)
+    if key=='close' then M.close(); return end
+    if key=='restart' then
+        M.close()
+        if restart then restart() end
+        return
+    end
+    if key=='window' then
+        stopEdge()
+        if switchWindow then switchWindow() end
+        return
+    end
+    local d=key:sub(-1)=='+' and 1 or -1
+    if key=='follow' then
+        settings.follow=1-settings.follow
+        if settings.follow==0 then interrupt() end
+    elseif key=='edge' or key=='speed+' or key=='speed-' then
+        if key=='edge' then settings.edge=1-settings.edge
+        else
+            settings.speed=clamp(settings.speed+d,0,3)
+            settings.edge=1
+        end
+        stopEdge()
+        edges()
+    elseif key=='distance+' or key=='distance-' then
+        settings.distance=settings.distance+150*d
+        applyDistance()
+    elseif key=='center_ms+' or key=='center_ms-' then
+        settings.center_ms=clamp(settings.center_ms+100*d,0,600)
+    else return end
+    local w,h=window()
+    readback=attr('focus_distance')
+    local ok,seq=store.save(settings,w,h,readback)
+    if ok then settings.seq=seq end
+    status=ok and '已自动保存' or '保存失败，仅本局生效'
+    trace('CHANGE key=%s saved=%s seq=%s distance=%d edge=%d speed=%d center_ms=%d follow=%d',
+        key,tostring(ok),ok and tostring(seq) or '-',settings.distance,settings.edge,
+        settings.speed,settings.center_ms,settings.follow)
+    paint()
+end
+function M.toggle()
+    if not solo then return end
+    if not panelBuilt then
+        local ok,err=pcall(panel.build,player,action)
+        if not ok then trace('PANEL_ERROR %s',tostring(err)); return end
+        panelBuilt=true
+    end
+    panel.show(not panel.open)
+    readback=attr('focus_distance')
+    paint()
+end
+
+-- 引擎无推边速度读回。原生档完全交回引擎，其余三档将屏幕位移反投影到地面。
+local speeds={.28,.5,.8}
+local nextStart=0
+local function edgeStep(dx,dy,t,dt,mx,my)
+    local q=focus()
+    local w,h=window()
+    local active=(dx~=0 or dy~=0) and not outAt
+    if not q or w<=0 or h<=0 then
+        mapHint()
+        if measure then measure.since=nil end
+        if active then recordEdge(not q and 'no_focus' or 'no_view',t,dx,dy,mx,my) end
+        return
+    end
+    local project=y3.game.world_pos_to_camera_pos
+    local x,y=q:get_x(),q:get_y()
+    local u,v=project(y3.point.create(x,y))
+    if dx==0 and dy==0 then
+        if measure and measure.logged then observe('EDGE_END') end
+        measure=nil
+    elseif not measure or measure.dx~=dx or measure.dy~=dy then
+        measure={dx=dx,dy=dy,t=t,p=y3.point.create(x,y),x=u,y=v}
+        if t>=nextStart then
+            nextStart=t+.25
+            measure.logged=true
+            observe(('EDGE_START speed=%d dx=%d dy=%d'):format(settings.speed,dx,dy))
+        end
+    elseif not measure.done then
+        local a,b=project(measure.p)
+        if not measure.sampled and t-measure.t>=.5 then
+            trace('EDGE_SAMPLE speed=%d elapsed=%.3f screens_x=%.3f screens_y=%.3f',
+                settings.speed,t-measure.t,(measure.x-a)/w,(measure.y-b)/h)
+            measure.sampled=true
+        end
+        if math.abs(a-measure.x)>=w/2 or math.abs(b-measure.y)>=h/2 then
+            trace('HALF_SCREEN speed=%d elapsed=%.3f width=%d height=%d',settings.speed,t-measure.t,w,h)
+            measure.done=true
+        end
+    end
+    local ax,ay=project(y3.point.create(x+100,y))
+    local bx,by=project(y3.point.create(x,y+100))
+    ax,ay,bx,by=ax-u,ay-v,bx-u,by-v
+    local det=ax*by-ay*bx
+    if active then
+        local state='pending'
+        if math.abs(det)<.001 then
+            state='no_projection'
+            measure.since=nil
+        else
+            -- 用当前推向反投影，不能用上帧惯性或只看焦点所在位置。
+            -- 接近正交的小分量是投影数值噪声，沿着边横移不触发。
+            local a,b=(dx*w*by-dy*h*bx)/det,(dy*h*ax-dx*w*ay)/det
+            local eps=.001*math.max(math.abs(a),math.abs(b))
+            local function outward(p,d)
+                return (p>=LIMIT-.01 and d>eps) or (p<=-LIMIT+.01 and d<-eps)
+            end
+            if outward(x,a) or outward(y,b) then
+                state='map_limit'
+                measure.since=nil
+            elseif not measure.since then
+                measure.since,measure.qx,measure.qy,measure.moved=t,x,y,false
+            elseif math.abs(x-measure.qx)>.05 or math.abs(y-measure.qy)>.05 then
+                measure.since,measure.qx,measure.qy,measure.moved=t,x,y,true
+                state='moving'
+            elseif t-measure.since>=.25 then
+                state='focus_still'
+            elseif measure.moved then
+                state='moving'
+            end
+        end
+        mapHint(state=='map_limit' and w*540/h or nil)
+        recordEdge(state,t,dx,dy,mx,my,x,y)
+    elseif measure then
+        measure.since=nil
+    end
+    if settings.speed==0 then return end
+    -- 以屏/秒为单位，在本帧内对速度指数逼近的曲线精确积分。换向和斜推也连续。
+    local tau=.035
+    local k=1-math.exp(-dt/tau)
+    local target=speeds[settings.speed]/math.max(1,math.sqrt(dx*dx+dy*dy))
+    local tx,ty=target*dx,target*dy
+    local sx=tx*dt+(vx-tx)*tau*k
+    local sy=ty*dt+(vy-ty)*tau*k
+    vx,vy=vx+(tx-vx)*k,vy+(ty-vy)*k
+    if tx==0 and ty==0 and vx*vx+vy*vy<.0001 then vx,vy=0,0 end
+    if math.abs(det)<.001 then return end
+    look(x+100*(sx*w*by-sy*h*bx)/det,y+100*(sy*h*ax-sx*w*ay)/det)
+end
+local function stopInput()
+    M.up()
+    stopDrag()
+    stopEdge()
+end
+local function tick()
+    if paused then return end
+    local t=now()
+    local frameTime=edgeClock()
+    local dt=frameTime-lastTick
+    lastTick=frameTime
+    if dt>.2 then stopInput(); return end
+    dt=clamp(dt,0,.05)
+    if report then observe(report); report=nil end
+    if centerEnd and t>=centerEnd then observe('CENTER'); centerEnd=nil end
+    if panel.open then
+        local d=attr('focus_distance')
+        if d~=readback then readback=d; paint() end
+    end
+    local x,y=mouse()
+    if not x or x~=x or y~=y then
+        if measure then recordEdge('no_mouse',frameTime,measure.dx,measure.dy) end
+        stopInput()
+        return
+    end
+    local function edge(v) return v<=.015 and -1 or v>=.985 and 1 or 0 end
+    local dx,dy=edge(x),edge(y)
+    if x<0 or y<0 or x>1 or y>1 then
+        -- 仅短暂容忍刚冲过窗口边缘的采样，越出过远即停。
+        outAt=outAt or frameTime
+        mapHint()
+        if not anchor and settings.edge==1 then
+            recordEdge('window_exit',frameTime,dx,dy,x,y)
+        end
+        if anchor or held or x<-.015 or y<-.015 or x>1.015 or y>1.015
+            or frameTime-outAt>=.18 then stopInput(); return end
+    else
+        outAt=nil
+    end
+    local pushing=not anchor and settings.edge==1 and (dx~=0 or dy~=0)
+    if not pushing then mapHint() end
+    if player.is_key_pressed and (held or anchor or pushing or vx~=0 or vy~=0) then
+        if player:is_key_pressed('LALT') or player:is_key_pressed('R_ALT')
+            or player:is_key_pressed('LWIN') or player:is_key_pressed('RWIN') then
+            stopInput(); return
+        end
+        if held and t-held>.08 and not player:is_key_pressed('F1') then M.up() end
+    end
+    if pushing then interrupt() end
+    if dt>0 and (pushing or measure or vx~=0 or vy~=0) then
+        edgeStep(dx,dy,frameTime,dt,x,y)
+    end
+    if held and not interrupted and not centerEnd and settings.follow==1 and t-held>=.40 then
+        local p=heroPoint()
+        if not p then M.up(); return end
+        if not tracking then trace('FOLLOW'); tracking=true end
+        look(p:get_x(),p:get_y())
+    end
+end
+
+function M.init(owner,heroGetter,blockedByChecklist,onRestart,onSwitchWindow)
+    if player then return end
+    player,getHero=owner,heroGetter
+    restart,switchWindow=onRestart,onSwitchWindow
+    bounds=y3.area.create_rectangle_area(y3.point.create(0,0),LIMIT*2,LIMIT*2)
+    solo=y3.sync.isSingleMode()
+    settings=solo and store.load() or store.default()
+    if settings.seq>0 then status='已恢复上次设置' end
+    trace('LOAD seq=%d distance=%d edge=%d speed=%d center_ms=%d follow=%d',
+        settings.seq,settings.distance,settings.edge,settings.speed,settings.center_ms,settings.follow)
+    local function mine(d) return d.player and d.player:get_id()==player:get_id() end
+    local localFocus=solo and GameAPI.get_local_player_camera_focus
+    local prefix=localFocus and '本地-' or ''
+    if not localFocus then y3.config.sync.camera=true end
+    focus=function()
+        if not localFocus then return y3.camera.get_camera_center_raycast(player) end
+        local pos=localFocus()
+        if pos then return y3.point.get_by_handle(pos) end
+    end
+    y3.game:event(prefix..'鼠标-按下','MIDDLE',function(_,d)
+        if not mine(d) or d.is_click_swallowed_by_ui or M.blocked() or not d.pointing_world_pos then return end
+        if blockedByChecklist and blockedByChecklist() then return end
+        stopEdge()
+        interrupt()
+        anchor=d.pointing_world_pos
+        edges()
+    end)
+    y3.game:event(prefix..'鼠标-移动',function(_,d)
+        if not anchor or not mine(d) or not d.pointing_world_pos then return end
+        local p,q=d.pointing_world_pos,focus()
+        if q then look(q:get_x()+anchor:get_x()-p:get_x(),q:get_y()+anchor:get_y()-p:get_y()) end
+    end)
+    y3.game:event(prefix..'鼠标-抬起','MIDDLE',function(_,d)
+        if mine(d) then stopDrag() end
+    end)
+    y3.game:event('玩家-点击小地图','鼠标左键',function(_,d)
+        if mine(d) then M.panTo(d.mini_map_touched_world_pos) end
+    end)
+    if not solo then return end
+    -- 客户端定时器用同一只时钟。F1 及回中时长仍使用游戏时间。
+    if y3.ctimer and y3.ctimer.loop_frame and os.clock_banned and localFocus then
+        edgeClock=os.clock_banned
+        lastTick=edgeClock()
+        y3.game:event('游戏-暂停',function() paused=true; stopInput() end)
+        y3.game:event('游戏-恢复',function() lastTick=edgeClock(); paused=false end)
+        y3.ctimer.loop_frame(1,tick)
+        trace('EDGE_CLOCK client')
+    elseif y3.timer then
+        edgeClock=now
+        lastTick=now()
+        y3.timer.loop(.032,tick,'Abyss camera')
+        trace('EDGE_CLOCK logic')
+    end
+end
+
+return M

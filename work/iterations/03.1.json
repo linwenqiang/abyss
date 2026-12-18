@@ -1,0 +1,119 @@
+{
+  "start": 1797525318,
+  "effort": "high",
+  "agents": [
+    {
+      "id": "speed31",
+      "effort": "xhigh",
+      "spans": [
+        [
+          1797525359,
+          1797525635
+        ]
+      ],
+      "role": "dev",
+      "scope": "cam/ 控制器",
+      "result": "三档速度读数不同"
+    },
+    {
+      "id": "list31",
+      "effort": "high",
+      "spans": [
+        [
+          1797525367,
+          1797525555
+        ]
+      ],
+      "role": "dev",
+      "scope": "panel/ 勾选清单",
+      "result": "四尺寸布局与异常恢复"
+    },
+    {
+      "id": "audit31",
+      "effort": "high",
+      "spans": [
+        [
+          1797525374,
+          1797525878
+        ]
+      ],
+      "role": "review",
+      "scope": "audit/ 独立验收",
+      "result": "发现换址缺陷并验证修复"
+    },
+    {
+      "id": "wall03",
+      "effort": "xhigh",
+      "spans": [
+        [
+          1797525571,
+          1797525860
+        ]
+      ],
+      "role": "dev",
+      "scope": "site/ 逐节建造",
+      "result": "一到五节阻挡及中断回滚"
+    }
+  ],
+  "version": "03.1",
+  "goal": "控制台调完即记，局内能逐项核对，建造要先选再放、走近施工。",
+  "independent": true,
+  "firstBuild": 1797525717,
+  "verified": 1797525878,
+  "recorded": 1797525878,
+  "playable": null,
+  "archive": "Y3-Abyss-Demo031.zip",
+  "sha256": "cd93df464cd4f461f1a00c0022c8d6f69ad93c309956b5b70cb5e69afd0bf275",
+  "launches": 0,
+  "uac": 0,
+  "prompts": 0,
+  "firstPass": "新增取消后换址用例失败，首包 177/178。",
+  "rework": "首包后重建 1 次。首节完工才固定来敌位置。",
+  "decision": "并行推进镜头和清单。拿到视频后并行加入逐节施工。用户提供了 1 次参考链接，不涉及授权。复用现有界面，未改动已通过的战斗布局。上轮首包后重建 2 次，这轮 1 次，范围不同，不能判定整体提速。",
+  "pending": "离线模拟发现普通坐标 99% 边缘和定点数坐标都可能漏触发，已修正。旧日志未记录真实坐标类型，无法确认实机失效只有这两个原因。本轮未启动 Y3，真实输入、模型、碰撞和重新进入仍待验。",
+  "next": "在游戏里直接按 F7 对照反馈。下一轮先看真实推边采样、施工体验与清单效果，再决定是否加第二类建筑。",
+  "checks": [
+    {
+      "name": "旧版取消施工后换址反例",
+      "file": "work/demo031/audit/after-abort-first.txt",
+      "pattern": "^FAIL\\s+abandoned first site",
+      "minimum": 1
+    },
+    {
+      "name": "178 项全过的组合",
+      "file": "work/demo031/audit/final.txt",
+      "pattern": "^RESULT\\s+\\w+\\s+\\d+\\s+\\d+\\s+178\\s+178",
+      "minimum": 6
+    },
+    {
+      "name": "旧档迁移测试",
+      "file": "work/demo031/audit/final.txt",
+      "pattern": "^PASS migration",
+      "minimum": 2
+    },
+    {
+      "name": "另一个 Lua 进程恢复设置与勾选",
+      "file": "work/demo031/audit/final.txt",
+      "pattern": "^RESTART PASS",
+      "minimum": 6
+    },
+    {
+      "name": "推边输入专项",
+      "file": "work/demo031/speed-check.txt",
+      "pattern": "^PASS\\s+",
+      "minimum": 9
+    },
+    {
+      "name": "827 个随机合法落点",
+      "file": "work/demo031/wall-check.txt",
+      "pattern": "^PASS randomized.*827",
+      "minimum": 1
+    },
+    {
+      "name": "封包与 228 个脚本一致",
+      "file": "work/demo031/audit/final.txt",
+      "pattern": "^Section 88 matches 228",
+      "minimum": 1
+    }
+  ]
+}

@@ -1,0 +1,657 @@
+[
+  {
+    "id": "current",
+    "title": "试玩版 03.3.2",
+    "category": "开发",
+    "design": "已发布",
+    "technical": "实机结论按 F7 分项记录",
+    "inherit": "按版本清单复现当前操作，保留同版反馈。",
+    "next": "核对玩家反馈和生产记录中的未验项。",
+    "source": "版本清单与同版生产记录",
+    "files": [
+      "outputs/来自深渊-版本总览.png",
+      "outputs/来自深渊-版本清单.md",
+      "outputs/生产记录-03.3.2.md",
+      "outputs/Y3-Abyss-Demo0332.zip"
+    ]
+  },
+  {
+    "id": "dev-0333",
+    "title": "03.3.3 在研",
+    "category": "开发",
+    "design": "开工记录",
+    "technical": "未发布",
+    "inherit": "以 03.3.2 为可恢复基线，保留本轮源码。",
+    "next": "核实本轮目标与暂停范围，不能用开工编号替换发布版。",
+    "source": "开发开工扫描及现有源文件",
+    "files": [
+      "work/v013/start.json",
+      "work/v012/build.py",
+      "work/v012/publish.py"
+    ]
+  },
+  {
+    "id": "ui-console",
+    "title": "试玩控制台",
+    "category": "美术",
+    "design": "确认采用",
+    "technical": "已接入 · 03.2.2",
+    "inherit": "用户确认采用 04 小圆角控制台，沿用 02 交互，要求交给开发正式实现。",
+    "next": "发布包含 25 张分层图与共用面板。F7 第 3、4 项已接入，独立离线复验通过，实际拖动与读写待玩家确认。",
+    "source": "交付记录 ui-console · 01a28510-e5bf-7a23-ac06-fd999496f67c",
+    "files": [
+      "outputs/美术/试玩控制台-04-整屏.png",
+      "outputs/美术/试玩控制台-04-设计说明.md",
+      "outputs/美术/试玩控制台-02-交互说明.md"
+    ]
+  },
+  {
+    "id": "ui-hud-03",
+    "title": "英雄底栏 03",
+    "category": "美术",
+    "design": "确认采用",
+    "technical": "已接入 · 03.2.2",
+    "inherit": "用户确认将刚定的战斗界面 03 整屏与英雄底栏 03 同控制台一起交给开发实现。",
+    "next": "发布包含 12 张分层图、头像和血条裁切。F7 第 5、6 项已接入，独立离线复验通过，实机显示与点击待玩家确认。",
+    "source": "交付记录 ui-hud-03 · 01a28510-e5bf-7a23-ac06-fd999496f67c",
+    "files": [
+      "outputs/美术/战斗界面-03-整屏.png",
+      "outputs/美术/英雄底栏-03.png"
+    ]
+  },
+  {
+    "id": "plan-building-01",
+    "title": "建造玩法 · 第一次对照",
+    "category": "策划",
+    "design": "候选",
+    "technical": "待确认",
+    "inherit": "讨论备用。是否继续试墙位对回血的影响，先看世界观和玩家动机。没有开发排期。",
+    "next": "保留原稿，按用户决定更新采用范围。",
+    "source": "交付记录 plan-building-01 · 01a284fc-a48d-7551-903d-255ccd8fab2c",
+    "files": [
+      "outputs/主策划/建造-第一次玩法验证.md"
+    ]
+  },
+  {
+    "id": "model-builder-03",
+    "title": "建筑者 03 样模",
+    "category": "模型哥",
+    "design": "已确认 · 隔离验证",
+    "technical": "验证已记录",
+    "inherit": "原窗口获准做隔离副本试看。验证结论由角色窗口留证，不授权替换正式版或复用一次性许可。",
+    "next": "本地 Y3 隔离试玩已载入原生建筑者，移动和重开实测通过。04 试玩修正挥锤映射与遮挡，修订项仅离线验收。KK 对局和正式替换未验。",
+    "source": "交付记录 model-builder-03 · 01a28505-1377-7412-82ef-4a309368b8c2",
+    "files": [
+      "outputs/美术/角色/建筑者/03/模型验证与交接.md",
+      "outputs/美术/角色/建筑者/建筑者-03-验证包.zip"
+    ]
+  },
+  {
+    "id": "plan-v01-outpost",
+    "title": "V0.1 · 建立第一个生存据点",
+    "category": "策划",
+    "design": "已确认 · 版本范围",
+    "technical": "已确认",
+    "inherit": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。",
+    "next": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。",
+    "source": "交付记录 plan-v01-outpost · 01a2853a-5dbc-77f2-9dd0-56ca41fef259",
+    "files": [
+      "outputs/主策划/V0.1/第1稿/01-版本策划案.md",
+      "outputs/主策划/V0.1/第1稿/04-玩法验收清单.md"
+    ]
+  },
+  {
+    "id": "ui-v01-outpost",
+    "title": "《逆流》两路来袭",
+    "category": "美术",
+    "design": "认可方向",
+    "technical": "设计稿 · 未接入",
+    "inherit": "在这张地图上补齐元素。构图、机位和色彩作为参考，右下布局仍待确认。",
+    "next": "对照动态光效和实机试景。第 2 稿的回执不能代替第 3 稿的采用决定。",
+    "source": "美术会话 01a284c7-90fd-7c42-b96d-a52f3b27d3b8 · 用户消息 01a288f1-10ae-7a11-852b-6dab8363c7c1「现在的这张地图已经不错了」",
+    "files": [
+      "outputs/美术/V0.1/状态03-两路来袭/逆流-两路来袭.png"
+    ]
+  },
+  {
+    "id": "ui-v01-outpost-r1",
+    "title": "V0.1 · 据点整屏 01 · r1",
+    "category": "历史稿件",
+    "design": "历史归档",
+    "technical": "保留原记录",
+    "inherit": "木材刚够造塔，北面出现第三只巨蝎，V 悬停。只看整屏构图、信息和选项，未切图、未接入。",
+    "next": "仅供追溯，详见 ui-v01-outpost",
+    "source": "2026-12-18T02:40:16+08:00",
+    "files": [
+      "outputs/美术/V0.1/第1稿/据点-01-整屏.png",
+      "outputs/美术/V0.1/第1稿/画面说明.md"
+    ]
+  },
+  {
+    "id": "ui-v01-outpost-r2",
+    "title": "V0.1 · 据点整屏 01 · r2",
+    "category": "历史稿件",
+    "design": "历史归档",
+    "technical": "保留原记录",
+    "inherit": "据点整屏 02，第一稿保留。右下常驻四建筑为新候选，沿用自由镜头。对照图使用 Demo 02 历史实机，03.2.2 尚缺实拍，未改游戏。",
+    "next": "仅供追溯，详见 ui-v01-outpost",
+    "source": "2026-12-18T03:35:16+08:00",
+    "files": [
+      "outputs/美术/V0.1/第2稿/据点-02-整屏.png",
+      "outputs/美术/V0.1/第2稿/三图对照.png",
+      "outputs/美术/V0.1/第2稿/三图对照.html",
+      "outputs/美术/V0.1/第2稿/画面说明.md",
+      "outputs/美术/V0.1/第2稿/原始参考/Dota2-35分22秒.png",
+      "outputs/美术/V0.1/第2稿/原始参考/Y3-Demo02-修正前实机.png",
+      "outputs/美术/V0.1/第2稿/原始参考/据点-01-整屏.png"
+    ]
+  },
+  {
+    "id": "ui-v01-tower-preview",
+    "title": "V0.1 · 射击塔落点预览",
+    "category": "美术",
+    "design": "候选",
+    "technical": "待确认",
+    "inherit": "仅讨论选塔后的位置、占地与射程。玩家反馈按 V 不顺手，建造入口另议，第一稿保留。",
+    "next": "保留原稿，按用户决定更新采用范围。",
+    "source": "交付记录 ui-v01-tower-preview · 01a28558-5f8a-73d2-ab5d-4941ad5293c4",
+    "files": [
+      "outputs/美术/V0.1/第1稿/射击塔-落点预览-01.png",
+      "outputs/美术/V0.1/第1稿/射击塔-落点说明.md"
+    ]
+  },
+  {
+    "id": "ui-v01-build-prototype",
+    "title": "V0.1 · 建造交互原型 01",
+    "category": "美术",
+    "design": "候选",
+    "technical": "待确认",
+    "inherit": "仅供玩家试手的本地网页原型。常驻建造栏、数字直选、预览取消与施工改令均为交互候选。第一稿保留，不替换原版或授权 Y3 接入。",
+    "next": "保留原稿，按用户决定更新采用范围。",
+    "source": "交付记录 ui-v01-build-prototype · 01a28564-3d0d-7112-b8ea-2459eca7455c",
+    "files": [
+      "outputs/美术/V0.1/建造交互01/开始试玩.html",
+      "outputs/美术/V0.1/建造交互01/两路来袭.png",
+      "outputs/美术/V0.1/建造交互01/试玩说明.md"
+    ]
+  },
+  {
+    "id": "art-world-return",
+    "title": "世界观 · 深渊中层《归营》",
+    "category": "美术",
+    "design": "候选",
+    "technical": "待确认",
+    "inherit": "世界观 02《逆流》取代《归营》为当前讨论稿，前稿留存。仅看幽暗地底、多色荧光与异质生态，不定战斗镜头，不增 V0.1 内容。",
+    "next": "保留原稿，按用户决定更新采用范围。",
+    "source": "交付记录 art-world-return · 01a285a9-aff2-7f31-9cd5-9fb2067d95a4",
+    "files": [
+      "outputs/美术/世界观/02-逆流/地底荧河-逆流.png",
+      "outputs/美术/世界观/02-逆流/画面说明.md"
+    ]
+  },
+  {
+    "id": "art-world-return-r1",
+    "title": "世界观 · 深渊中层《归营》 · r1",
+    "category": "历史稿件",
+    "design": "历史归档",
+    "technical": "保留原记录",
+    "inherit": "环境概念 01，仅讨论自然、遗迹与回营氛围。远期双人场景不增加 V0.1 功能。保留据点两稿，未定版或接入。",
+    "next": "仅供追溯，详见 art-world-return",
+    "source": "2026-12-18T04:18:21+08:00",
+    "files": [
+      "outputs/美术/世界观/01-归营/深渊中层-归营.png",
+      "outputs/美术/世界观/01-归营/画面说明.md"
+    ]
+  },
+  {
+    "id": "art-first-terrain",
+    "title": "原始地貌 01 · 初抵",
+    "category": "美术",
+    "design": "候选",
+    "technical": "待确认",
+    "inherit": "初抵 02 · 根下。只比较左上卷叶与暗色叶丛。对照页固定第一稿右侧和地面，保留两张原图。仅环境讨论，未定稿或接入。",
+    "next": "保留原稿，按用户决定更新采用范围。",
+    "source": "交付记录 art-first-terrain · 01a285c1-dfaf-79c2-bbee-9cfd6a580c01",
+    "files": [
+      "outputs/美术/原始地貌/02-根下/同机位植被对照.html",
+      "outputs/美术/原始地貌/02-根下/深渊初抵-植被调整.png",
+      "outputs/美术/原始地貌/02-根下/调整说明.md",
+      "outputs/美术/原始地貌/01-初抵/深渊初抵-原始地貌.png"
+    ]
+  },
+  {
+    "id": "art-first-terrain-r1",
+    "title": "原始地貌 01 · 初抵 · r1",
+    "category": "历史稿件",
+    "design": "历史归档",
+    "technical": "保留原记录",
+    "inherit": "玩家初入深渊的高位斜俯视地貌概念，沿用战斗界面 03 的取景和《逆流》生态。无人、无建筑、无界面。仅讨论画面，不作为 Y3 实拍或接入。",
+    "next": "仅供追溯，详见 art-first-terrain",
+    "source": "2026-12-18T04:46:08+08:00",
+    "files": [
+      "outputs/美术/原始地貌/01-初抵/深渊初抵-原始地貌.png",
+      "outputs/美术/原始地貌/01-初抵/取景与生成说明.md"
+    ]
+  },
+  {
+    "id": "ui-v01-entry",
+    "title": "V0.1 · 初次进入 · 开局整屏",
+    "category": "美术",
+    "design": "候选",
+    "technical": "待确认",
+    "inherit": "状态 02 供讨论。原地貌、单人和完整开局可同机位切换。剩余 06:00，持有 5 木，场上无建筑和敌人。小地图与四格常驻为候选，未接入 Y3。",
+    "next": "保留原稿，按用户决定更新采用范围。",
+    "source": "交付记录 ui-v01-entry · 01a285cb-6d2d-7aa2-81d3-f8d4e930d968",
+    "files": [
+      "outputs/美术/V0.1/状态02-初次进入/初次进入-同机位整屏.png",
+      "outputs/美术/V0.1/状态02-初次进入/初次进入-分层对照.html",
+      "outputs/美术/V0.1/状态02-初次进入/画面说明.md",
+      "outputs/美术/V0.1/状态02-初次进入/初次进入-整屏.png"
+    ]
+  },
+  {
+    "id": "ui-v01-entry-light",
+    "title": "V0.1 · 逆流 · 开局动态光效",
+    "category": "美术",
+    "design": "认可方向",
+    "technical": "光效演示 · 非整图实机",
+    "inherit": "保留 18 秒视频中的动态光照关系。",
+    "next": "对照 Demo Art 01 的 Y3 光照表现，单独核实实机差异。",
+    "source": "美术 · 用户消息 01a288f1-10ae-7a11-852b-6dab8363c7c1 提到光源视频不错",
+    "files": [
+      "outputs/美术/V0.1/状态02-动态光效/逆流-18秒动态光效.mp4",
+      "outputs/美术/V0.1/状态02-动态光效/逆流-同机位光效对照.html",
+      "outputs/美术/V0.1/状态02-动态光效/预览说明.md"
+    ]
+  },
+  {
+    "id": "ui-art01-terrain",
+    "title": "Demo Art 01 · 深渊地貌和动态光试景",
+    "category": "美术",
+    "design": "候选",
+    "technical": "待确认",
+    "inherit": "Y3 独立实测。10 张原帧与 8 秒采样，局部冷暖光成立，地貌与最大视距边界待改。仅讨论试景方向，未接入主试玩包。",
+    "next": "保留原稿，按用户决定更新采用范围。",
+    "source": "交付记录 ui-art01-terrain · 01a28607-762a-7a33-85ab-fa692bbb3464",
+    "files": [
+      "outputs/美术/V0.1/Demo-Art-01/资源盘点.md",
+      "outputs/美术/V0.1/Demo-Art-01/看实机.html",
+      "outputs/美术/V0.1/Demo-Art-01/实测结论.md",
+      "outputs/美术/V0.1/Demo-Art-01/Art01-Y3实录.mp4",
+      "outputs/美术/V0.1/Demo-Art-01/实测记录.txt",
+      "outputs/美术/V0.1/Demo-Art-01/采样.csv",
+      "outputs/美术/V0.1/Demo-Art-01/原始文件校验.json",
+      "outputs/美术/V0.1/Demo-Art-01/原帧/D_high.png",
+      "outputs/美术/V0.1/Demo-Art-01/原帧/A.png",
+      "outputs/美术/V0.1/Demo-Art-01/原帧/B.png",
+      "outputs/美术/V0.1/Demo-Art-01/原帧/C_low.png",
+      "outputs/美术/V0.1/Demo-Art-01/原帧/C_high.png",
+      "outputs/美术/V0.1/Demo-Art-01/原帧/D_low.png",
+      "outputs/美术/V0.1/Demo-Art-01/原帧/near.png",
+      "outputs/美术/V0.1/Demo-Art-01/原帧/return.png",
+      "outputs/美术/V0.1/Demo-Art-01/原帧/pan.png",
+      "outputs/美术/V0.1/Demo-Art-01/原帧/wide.png"
+    ]
+  },
+  {
+    "id": "ui-art02-rift",
+    "title": "Demo Art 02 · 无特效岩壁与裂口",
+    "category": "美术",
+    "design": "候选",
+    "technical": "待确认",
+    "inherit": "修正版实测 22 帧。轻染岩面可继续，裂口仍像石路。仅用于讨论，不接入主试玩。",
+    "next": "保留原稿，按用户决定更新采用范围。",
+    "source": "交付记录 ui-art02-rift · 01a28627-13a9-7780-bbc6-100aa225ad24",
+    "files": [
+      "outputs/美术/V0.1/Demo-Art-02/岩壁对照.html",
+      "outputs/美术/V0.1/Demo-Art-02/修正版核验.md",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/记录.txt",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/SHA256.json",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/差异计数.json",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/mineral_night.png",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/flat_night.png",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/mineral_day.png",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/flat_day.png",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/raw_day.png",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/cut_day.png",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/raw_night.png",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/cut_night.png",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/floor_night.png",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/floor_close.png",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/flat_close.png",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/base_night.png",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/cut_pan.png",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/cut_wide.png",
+      "outputs/美术/V0.1/Demo-Art-02/修正版/cut_close.png",
+      "outputs/美术/V0.1/Demo-Art-02/首轮核验.md",
+      "outputs/美术/V0.1/Demo-Art-02/首轮对照.html",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/记录.txt",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/SHA256.json",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/差异计数.json",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_close.png",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/base_night.png",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/mass_night.png",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_night.png",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/y_night.png",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_day.png",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/local_night.png",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_wide.png"
+    ]
+  },
+  {
+    "id": "ui-art02-rift-r1",
+    "title": "Demo Art 02 · 无特效岩壁与裂口 · r1",
+    "category": "历史稿件",
+    "design": "历史归档",
+    "technical": "保留原记录",
+    "inherit": "首轮实机原帧及未通过原因。灰岩可见，缝底和石地未得到有效实拍，不接入试玩版。",
+    "next": "仅供追溯，详见 ui-art02-rift",
+    "source": "2026-12-18T06:35:21+08:00",
+    "files": [
+      "outputs/美术/V0.1/Demo-Art-02/首轮核验.md",
+      "outputs/美术/V0.1/Demo-Art-02/首轮对照.html",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/记录.txt",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/SHA256.json",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/差异计数.json",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_close.png",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/base_night.png",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/mass_night.png",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_night.png",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/y_night.png",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_day.png",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/local_night.png",
+      "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_wide.png"
+    ]
+  },
+  {
+    "id": "Y3-Abyss-Demo01",
+    "title": "Y3-Abyss-Demo01",
+    "category": "历史试玩",
+    "design": "历史归档",
+    "technical": "独立包",
+    "inherit": "保留当时的运行内容。",
+    "next": "仅在隔离目录解包复查。",
+    "source": "发布目录",
+    "files": [
+      "outputs/Y3-Abyss-Demo01.zip"
+    ]
+  },
+  {
+    "id": "Y3-Abyss-Demo02",
+    "title": "Y3-Abyss-Demo02",
+    "category": "历史试玩",
+    "design": "历史归档",
+    "technical": "独立包",
+    "inherit": "保留当时的运行内容。",
+    "next": "仅在隔离目录解包复查。",
+    "source": "发布目录",
+    "files": [
+      "outputs/Y3-Abyss-Demo02.zip"
+    ]
+  },
+  {
+    "id": "Y3-Abyss-Demo03",
+    "title": "Y3-Abyss-Demo03",
+    "category": "历史试玩",
+    "design": "历史归档",
+    "technical": "独立包",
+    "inherit": "保留当时的运行内容。",
+    "next": "仅在隔离目录解包复查。",
+    "source": "发布目录",
+    "files": [
+      "outputs/Y3-Abyss-Demo03.zip"
+    ]
+  },
+  {
+    "id": "Y3-Abyss-Demo031",
+    "title": "Y3-Abyss-Demo031",
+    "category": "历史试玩",
+    "design": "历史归档",
+    "technical": "独立包",
+    "inherit": "保留当时的运行内容。",
+    "next": "仅在隔离目录解包复查。",
+    "source": "发布目录",
+    "files": [
+      "outputs/Y3-Abyss-Demo031.zip"
+    ]
+  },
+  {
+    "id": "Y3-Abyss-Demo032",
+    "title": "Y3-Abyss-Demo032",
+    "category": "历史试玩",
+    "design": "历史归档",
+    "technical": "独立包",
+    "inherit": "保留当时的运行内容。",
+    "next": "仅在隔离目录解包复查。",
+    "source": "发布目录",
+    "files": [
+      "outputs/Y3-Abyss-Demo032.zip"
+    ]
+  },
+  {
+    "id": "Y3-Abyss-Demo0321",
+    "title": "Y3-Abyss-Demo0321",
+    "category": "历史试玩",
+    "design": "历史归档",
+    "technical": "独立包",
+    "inherit": "保留当时的运行内容。",
+    "next": "仅在隔离目录解包复查。",
+    "source": "发布目录",
+    "files": [
+      "outputs/Y3-Abyss-Demo0321.zip"
+    ]
+  },
+  {
+    "id": "Y3-Abyss-Demo0322",
+    "title": "Y3-Abyss-Demo0322",
+    "category": "历史试玩",
+    "design": "历史归档",
+    "technical": "独立包",
+    "inherit": "保留当时的运行内容。",
+    "next": "仅在隔离目录解包复查。",
+    "source": "发布目录",
+    "files": [
+      "outputs/Y3-Abyss-Demo0322.zip"
+    ]
+  },
+  {
+    "id": "Y3-Abyss-Demo0330",
+    "title": "Y3-Abyss-Demo0330",
+    "category": "历史试玩",
+    "design": "历史归档",
+    "technical": "独立包",
+    "inherit": "保留当时的运行内容。",
+    "next": "仅在隔离目录解包复查。",
+    "source": "发布目录",
+    "files": [
+      "outputs/Y3-Abyss-Demo0330.zip"
+    ]
+  },
+  {
+    "id": "Y3-Abyss-Demo0331",
+    "title": "Y3-Abyss-Demo0331",
+    "category": "历史试玩",
+    "design": "历史归档",
+    "technical": "独立包",
+    "inherit": "保留当时的运行内容。",
+    "next": "仅在隔离目录解包复查。",
+    "source": "发布目录",
+    "files": [
+      "outputs/Y3-Abyss-Demo0331.zip"
+    ]
+  },
+  {
+    "id": "sandbox-c",
+    "title": "生存沙盒 C",
+    "category": "开发",
+    "design": "独立试玩",
+    "technical": "未合并主版",
+    "inherit": "保留独立采集、建造与来敌试验。",
+    "next": "用同样的预算和来敌比较塔位。",
+    "source": "独立包内说明与构建脚本",
+    "files": [
+      "outputs/生存沙盒C-试玩清单.md",
+      "outputs/Y3-Abyss-SandboxC/先看这里.txt",
+      "outputs/Y3-Abyss-SandboxC.zip",
+      "work/sboxC/bundle.py"
+    ]
+  },
+  {
+    "id": "Y3-Duel-0.1.1",
+    "title": "Y3-Duel-0.1.1",
+    "category": "历史试玩",
+    "design": "历史归档",
+    "technical": "独立包",
+    "inherit": "保留当时的运行内容。",
+    "next": "仅在隔离目录解包复查。",
+    "source": "发布目录",
+    "files": [
+      "outputs/Y3-Duel-0.1.1.zip"
+    ]
+  },
+  {
+    "id": "Y3-Duel-0.1",
+    "title": "Y3-Duel-0.1",
+    "category": "历史试玩",
+    "design": "历史归档",
+    "technical": "独立包",
+    "inherit": "保留当时的运行内容。",
+    "next": "仅在隔离目录解包复查。",
+    "source": "发布目录",
+    "files": [
+      "outputs/Y3-Duel-0.1.zip"
+    ]
+  },
+  {
+    "id": "ref-0",
+    "title": "12-12 体验与概念",
+    "category": "历史资料",
+    "design": "参考归档",
+    "technical": "未导入当前版",
+    "inherit": "留存历史上下文。",
+    "next": "引用前核对当前决定。",
+    "source": "历史/会话资料/来源与校验.csv",
+    "files": [
+      "历史/会话资料/12-12 体验与概念/outputs/AI美术盲评-01-首层三案.md",
+      "历史/会话资料/12-12 体验与概念/outputs/AI美术盲评-02-悬瀑谷.md",
+      "历史/会话资料/12-12 体验与概念/outputs/AI美术盲评-03-营墙工艺.md",
+      "历史/会话资料/12-12 体验与概念/outputs/KK生存图-20张样本与重玩设计.md",
+      "历史/会话资料/12-12 体验与概念/outputs/体验与机制设计手册-V4.md",
+      "历史/会话资料/12-12 体验与概念/outputs/悬瀑谷-03-扎营.png",
+      "历史/会话资料/12-12 体验与概念/outputs/悬瀑谷-12-木作.png",
+      "历史/会话资料/12-12 体验与概念/outputs/悬瀑谷-25-铁城.png",
+      "历史/会话资料/12-12 体验与概念/outputs/悬瀑谷-40-共生.png",
+      "历史/会话资料/12-12 体验与概念/outputs/悬瀑谷-同一座营地的四十分钟.html",
+      "历史/会话资料/12-12 体验与概念/outputs/悬瀑谷-演变札记与绘图提示词.md",
+      "历史/会话资料/12-12 体验与概念/outputs/悬瀑谷-美术四案.png",
+      "历史/会话资料/12-12 体验与概念/outputs/悬瀑谷-营墙四案-修订.png",
+      "历史/会话资料/12-12 体验与概念/outputs/悬瀑谷-营墙四案.png",
+      "历史/会话资料/12-12 体验与概念/outputs/来自深渊-玩家体验架构.html",
+      "历史/会话资料/12-12 体验与概念/outputs/来自深渊-玩家体验架构V2.html",
+      "历史/会话资料/12-12 体验与概念/outputs/来自深渊-玩家体验架构V3.html",
+      "历史/会话资料/12-12 体验与概念/outputs/来自深渊-玩家体验架构V4.html",
+      "历史/会话资料/12-12 体验与概念/outputs/来自深渊-玩家体验设计手册.md",
+      "历史/会话资料/12-12 体验与概念/outputs/来自深渊-蕨林来信设计札记.md",
+      "历史/会话资料/12-12 体验与概念/outputs/玩家体验库-首批条目.md",
+      "历史/会话资料/12-12 体验与概念/outputs/蕨林来信-休整.png",
+      "历史/会话资料/12-12 体验与概念/outputs/蕨林树脂谷-三枚脚印.png"
+    ]
+  },
+  {
+    "id": "ref-1",
+    "title": "12-12 首层与架构",
+    "category": "历史资料",
+    "design": "参考归档",
+    "technical": "未导入当前版",
+    "inherit": "留存历史上下文。",
+    "next": "引用前核对当前决定。",
+    "source": "历史/会话资料/来源与校验.csv",
+    "files": [
+      "历史/会话资料/12-12 首层与架构/outputs/从想法到架构.md",
+      "历史/会话资料/12-12 首层与架构/outputs/总控架构V1-接手说明.md",
+      "历史/会话资料/12-12 首层与架构/outputs/总控架构V1.html",
+      "历史/会话资料/12-12 首层与架构/outputs/总控架构调研与查漏实验.html",
+      "历史/会话资料/12-12 首层与架构/outputs/来自深渊-首层美术接手说明.md",
+      "历史/会话资料/12-12 首层与架构/outputs/架构画布V3.html",
+      "历史/会话资料/12-12 首层与架构/outputs/美术总架构-从故事到按钮.html",
+      "历史/会话资料/12-12 首层与架构/outputs/美术总架构-首层验证.html",
+      "历史/会话资料/12-12 首层与架构/outputs/营地墙-独立拼接预览.png",
+      "历史/会话资料/12-12 首层与架构/outputs/项目地图V2.html",
+      "历史/会话资料/12-12 首层与架构/outputs/首层初入-实机试景.png"
+    ]
+  },
+  {
+    "id": "ref-2",
+    "title": "12-17 首波参照",
+    "category": "历史资料",
+    "design": "参考归档",
+    "technical": "未导入当前版",
+    "inherit": "留存历史上下文。",
+    "next": "引用前核对当前决定。",
+    "source": "历史/会话资料/来源与校验.csv",
+    "files": [
+      "历史/会话资料/12-17 首波参照/outputs/来自深渊-首波守家-玩法参照.pdf",
+      "历史/会话资料/12-17 首波参照/outputs/来自深渊-首波守家-给AI的玩法参照.md"
+    ]
+  },
+  {
+    "id": "ref-3",
+    "title": "12-18 协作提案",
+    "category": "历史资料",
+    "design": "参考归档",
+    "technical": "未导入当前版",
+    "inherit": "留存历史上下文。",
+    "next": "引用前核对当前决定。",
+    "source": "历史/会话资料/来源与校验.csv",
+    "files": [
+      "历史/会话资料/12-18 协作提案/outputs/Y3-pstack-六岗协作规范-审阅稿.md"
+    ]
+  },
+  {
+    "id": "ref-4",
+    "title": "12-18 第一个家",
+    "category": "历史资料",
+    "design": "参考归档",
+    "technical": "未导入当前版",
+    "inherit": "留存历史上下文。",
+    "next": "引用前核对当前决定。",
+    "source": "历史/会话资料/来源与校验.csv",
+    "files": [
+      "历史/会话资料/12-18 第一个家/outputs/来自深渊-V0.1-木材与救站推演.html",
+      "历史/会话资料/12-18 第一个家/outputs/来自深渊-V0.1-第一个家-完整策划讨论稿01.md",
+      "历史/会话资料/12-18 第一个家/outputs/来自深渊-V0.1-第一个家-完整策划讨论稿01.pdf"
+    ]
+  },
+  {
+    "id": "ref-5",
+    "title": "12-18 美术对照",
+    "category": "历史资料",
+    "design": "参考归档",
+    "technical": "未导入当前版",
+    "inherit": "留存历史上下文。",
+    "next": "引用前核对当前决定。",
+    "source": "历史/会话资料/来源与校验.csv",
+    "files": [
+      "历史/会话资料/12-18 美术对照/outputs/初遇巨蝎.png",
+      "历史/会话资料/12-18 美术对照/outputs/归营.png"
+    ]
+  },
+  {
+    "id": "model-builder-04",
+    "title": "建筑者 04 · Y3 动作复核",
+    "category": "模型哥",
+    "design": "隔离验证",
+    "technical": "独立试玩",
+    "inherit": "对照 03 样模和 04 的待机、行走、交战与重开原帧。",
+    "next": "接入前核对动作、遮挡和当前版授权。",
+    "source": "建筑者 04 验证记录，关联 model-builder-03",
+    "files": [
+      "outputs/美术/角色/建筑者/04/01-待机.png",
+      "outputs/美术/角色/建筑者/04/02-行走.png",
+      "outputs/美术/角色/建筑者/04/03-交战遮挡.png",
+      "outputs/美术/角色/建筑者/04/04-重开.png",
+      "outputs/美术/角色/建筑者/04/验证记录.md",
+      "outputs/美术/角色/建筑者/04/建筑者04-Y3试玩.zip"
+    ]
+  }
+]

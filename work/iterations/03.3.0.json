@@ -1,0 +1,145 @@
+{
+  "start": 1797541685,
+  "effort": "high",
+  "agents": [
+    {
+      "id": "qa330",
+      "model": "gpt-6.3-astra",
+      "effort": "xhigh",
+      "spans": [
+        [
+          1797541784,
+          1797542472
+        ]
+      ],
+      "role": "review",
+      "scope": "qa/ 独立验收",
+      "result": "解压复核，旧包反例、终包与九类故障注入"
+    },
+    {
+      "id": "hud330",
+      "model": "gpt-6.3-astra",
+      "effort": "xhigh",
+      "spans": [
+        [
+          1797541775,
+          1797542217
+        ]
+      ],
+      "role": "dev",
+      "scope": "field_hud.lua、hudtest/",
+      "result": "计时、首伤对照、建造与操作提示"
+    },
+    {
+      "id": "wall330",
+      "model": "gpt-6.3-astra",
+      "effort": "max",
+      "spans": [
+        [
+          1797541765,
+          1797542399
+        ]
+      ],
+      "role": "dev",
+      "scope": "wall.lua、buildings.lua、walltest/",
+      "result": "落墙、动态改道、贴边卡住反例修复"
+    }
+  ],
+  "version": "03.3.0",
+  "independent": true,
+  "goal": "V0.1 生存据点第一环。基于 03.2.2 只改变直墙摆放和战局流程。保留上一版本和本机镜头偏好，使用上一版场地、单位、37 张界面分层素材。",
+  "archive": "Y3-Abyss-Demo0330.zip",
+  "sha256": "d0059f823c5277a66e62a47e840cd79a773c6d89a47628c1fab0300c3a14289e",
+  "playable": null,
+  "launches": 0,
+  "uac": 0,
+  "prompts": 0,
+  "firstPass": "旧版模拟三种预览接口异常均出现绿格却不能施工。首包 156 组常规检查通过，随后加入贴边提前停步反例，四方向均能复现，16/20。",
+  "rework": "首包后修正一次转角余量及窄缝脱离。同一边界用例 20/20，最终 168 组场景与跨进程反馈读回一共 5772 项断言通过。",
+  "decision": "[开始试玩](开始试玩-木墙与巨蝎.lnk)　·　[六项 F7 与玩法](来自深渊-版本清单.md)　·　[开发回执](项目协作/交付看板.md)\n\n按本轮用户授权恢复放墙及首环。策划 0.1 和开发 03.3.0 分开编号。已在原单 plan-v01-outpost 标明部分交回，整版仍在已接手状态。开工、功能完成、打包前都查过队列，未发现待领的新资源。美术样板继续并行，正式资源到达后在下一次开发检查点核对范围、状态和接入说明，再用相同场景复查碰撞与可见性。没有替换正在制作的视觉样板。\n\n主会话与三名子任务均为 gpt-6.3-astra。派工请求与会话返回配置一致，时间取客户端任务事件。复用 03.2.2 解压包的未试玩副本，仅重封脚本段，另换独立工程标识。下次用首包耗时与返工次数复查效率，底线是原非脚本段一致、旧版设置不被覆盖和最终解压包独立验收。当前没有可比的提速结论。\n\n### 换向能否改变生存时间\n\n运行最终解压版 Lua 的离线对照。首节中心 (325, 125)，两端各接两节。偏置组平移到 (325, 925)。英雄回到 (−260, 105) 后按 S 停手。来敌点 (940, 105)，三只时上下各多一只，间距 220 厘米。按 210 厘米每秒同步推进，接近 110 厘米时按 18 点伤害、1.35 秒间隔模拟。下表单位为秒，从巨蝎入场算起。\n\n| 布置 | 一只首伤 | 一只倒下时间 | 三只首伤 | 三只倒下时间 |\n|---|---:|---:|---:|---:|\n| 无墙 | 6.32 | 17.20 | 6.28 | 9.12 |\n| 五节，偏离来路 | 6.28 | 17.16 | 6.28 | 9.12 |\n| 五节，横向顺着来路 | 7.48 | 18.36 | 6.84 | 10.16 |\n| 五节，纵向截住来路 | 8.56 | 19.44 | 7.84 | 11.28 |\n\n倒下时间指英雄。三只时纵向比横向晚 1 秒受击，晚 1.12 秒倒下。偏置几乎与无墙一致。模拟不包含真实碰撞挤压、攻击前摇和玩家走位，不能据此推断实机秒数或判定难度。游戏记录双方位置、首伤与两次受击间实际回血量，顶栏对比同数量最近一次已受击的局。",
+  "pending": "本机程序清单要求管理员权限，当前没有免打扰的已授权隔离实机运行条件。未启动 Y3，待玩家核对墙体显示、原生碰撞、三只互挤、钳子拾取、建造取消与重开手感。03.2.2 无 F7 判定，03.3.0 六项从待测开始。旧日志没有记录当时失败原因，仍需确认原问题是否消失。",
+  "next": "等试玩反馈。下一轮用 High 先读本版 F7 与日志，优先复核阻碍放墙、绕行和撤退的问题。塔、采集和整局压力不在本轮。",
+  "checks": [
+    {
+      "name": "接手与回执",
+      "file": "work/v01/receipt.json",
+      "pattern": "首环已交付",
+      "minimum": 1
+    },
+    {
+      "name": "无待领资源",
+      "file": "work/v01/final-review.json",
+      "pattern": "\"pending\": \\[\\]",
+      "minimum": 1
+    },
+    {
+      "name": "旧版预览异常反例",
+      "file": "work/v01/qa/baseline-local-2560.txt",
+      "pattern": "failed assertions 6",
+      "minimum": 1
+    },
+    {
+      "name": "首包贴边停步",
+      "file": "work/v01/qa/first-local-2560-edge.txt",
+      "pattern": "edge\\s+16\\s+20",
+      "minimum": 1
+    },
+    {
+      "name": "终包贴边复核",
+      "file": "work/v01/qa/release-summary.txt",
+      "pattern": "edge\\s+20\\s+20",
+      "minimum": 12
+    },
+    {
+      "name": "独立离线总数",
+      "file": "work/v01/qa/release-total.txt",
+      "pattern": "TOTAL ASSERTIONS 5772",
+      "minimum": 1
+    },
+    {
+      "name": "注入错误被识别",
+      "file": "work/v01/qa/mutants.log",
+      "pattern": "^DETECTED",
+      "minimum": 9
+    },
+    {
+      "name": "多尺寸界面断言",
+      "file": "work/v01/hudtest/result.txt",
+      "pattern": "5304",
+      "minimum": 1
+    },
+    {
+      "name": "完整鼠标流程",
+      "file": "work/v01/hudtest/flow.txt",
+      "pattern": "^PASS",
+      "minimum": 12
+    },
+    {
+      "name": "随机路径与回收",
+      "file": "work/v01/random.log",
+      "pattern": "^PASS",
+      "minimum": 10
+    },
+    {
+      "name": "固定来敌与不同墙位",
+      "file": "work/v01/compare.log",
+      "pattern": "^TRIAL",
+      "minimum": 8
+    },
+    {
+      "name": "脚本与其余地图段",
+      "file": "work/v01/build.log",
+      "pattern": "74 unchanged sections, section 88 matches 230",
+      "minimum": 1
+    },
+    {
+      "name": "快捷方式与本机旧设置",
+      "file": "work/v01/publish.log",
+      "pattern": "^PASS (launcher|camera)",
+      "minimum": 2
+    }
+  ],
+  "recorded": 1797542620,
+  "firstBuild": 1797542278,
+  "verified": 1797542474
+}

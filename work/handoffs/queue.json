@@ -1,0 +1,2195 @@
+{
+  "items": {
+    "ui-console": {
+      "id": "ui-console",
+      "title": "试玩控制台",
+      "owner": "Y3-美术",
+      "draft": {
+        "outputs/美术/试玩控制台-04-整屏.png": "9b44441351626fee4c934a1738019021aa01832b104b6184f9b78300a3476587",
+        "outputs/美术/试玩控制台-04-设计说明.md": "7b7ef84dc81b95c8105d2a52463c9260dbf1ffee11efba246fd3499a6d4b9472",
+        "outputs/美术/试玩控制台-02-交互说明.md": "c3d711a26ef12f4fc7377519ef6f75357a9ecced323e9ed26c041ab8e8480c41"
+      },
+      "draft_turn": "01a2850e-6e95-7e51-8839-20ee9d57053b",
+      "scope": "正式接入",
+      "approval": {
+        "turn": "01a28510-e5bf-7a23-ac06-fd999496f67c",
+        "note": "用户确认采用 04 小圆角控制台，沿用 02 交互，要求交给开发正式实现。"
+      },
+      "state": "已接入",
+      "package": {
+        "outputs/美术/试玩控制台-04-整屏.png": "9b44441351626fee4c934a1738019021aa01832b104b6184f9b78300a3476587",
+        "outputs/美术/试玩控制台-02-交互说明.md": "c3d711a26ef12f4fc7377519ef6f75357a9ecced323e9ed26c041ab8e8480c41",
+        "outputs/美术/接入-控制台04/合成自检.png": "4929ae1ee352afcd2c8cd2ab79fd76f79efd7c3982ce5edef6b1beb8d3d048e4",
+        "outputs/美术/接入-控制台04/接入.md": "d9a34f51b16fd2c8bf5497005f243cf137ee4fb5e4257049a25be3abfe03d3f0",
+        "outputs/美术/接入-控制台04/禁用自检.png": "7131b60a0829432e3ebd32d4001b5c1c4d2ca7fd67c3a686a52eec766f4466ba",
+        "outputs/美术/接入-控制台04/png/button_down.png": "cd39961ae900f29f37aa264bc4de28bc7a0e0de9cc6958df894888d7b268dea4",
+        "outputs/美术/接入-控制台04/png/button_hover.png": "746e6a107fc7fabb3dd94682821e9e6396864ae2ef2868e27968cbe56f17e31d",
+        "outputs/美术/接入-控制台04/png/button.png": "cf921fbc1379beae2e411b4a70da369340edb01aca2b6a6600f6163300cf6c58",
+        "outputs/美术/接入-控制台04/png/field.png": "18e3bc81a9759bc2b581808d058e45d17fb26fa2d1968fc928cb53bcaf7daefb",
+        "outputs/美术/接入-控制台04/png/fill.png": "004a231f81b1a942e1a56c15105dddeb56ae608fab844ec7287980bea4e4793e",
+        "outputs/美术/接入-控制台04/png/header.png": "cfb752dbd31151dbfc4f8f1759985e1390becae680885682f02ecbb4dceadeea",
+        "outputs/美术/接入-控制台04/png/icon_camera.png": "75eda5a9e915937f0c97e04c7621b2a1e39742a57557012e3589b367f004fa86",
+        "outputs/美术/接入-控制台04/png/icon_check.png": "fd25d1cad413c27bf4cb2c386a1970d8b1ccbd822f1fbca645683f8d665e9fb1",
+        "outputs/美术/接入-控制台04/png/icon_close.png": "dc3269f41f89820b192bbfbcb2d15ab56a6b716cff69d724c8e4e3b9788c7de1",
+        "outputs/美术/接入-控制台04/png/icon_collapse.png": "058e7d204f9d80f15887496a7dfc1e1c3189abbe7eaa4bc3cb7155d647d5e99d",
+        "outputs/美术/接入-控制台04/png/icon_expand.png": "ff14d056d903c581f28e5688e854616ce198a7a1e2e6a8ca1400e2b906aef9f4",
+        "outputs/美术/接入-控制台04/png/icon_list.png": "fdeeea16bc8c11574cbb60230f400e54356de00a2e832f2fa5540f1d503dcb95",
+        "outputs/美术/接入-控制台04/png/icon_settings.png": "9f8ceca92ceef1321bd2644bb622334bce6c42aab5a7f387204f52f59f6ecef2",
+        "outputs/美术/接入-控制台04/png/icon_tools.png": "219ed825f32f0172cbc765c671e85a64ac61d8236eaf6069ceaec0328190d2a1",
+        "outputs/美术/接入-控制台04/png/icon_undo.png": "a4fcb37609fcb60121347cef08126c787ec66efb32d264f99debff998b5e6538",
+        "outputs/美术/接入-控制台04/png/line.png": "c8008ac08a79b22145aa9cf89dc40c309e764c4d5f3ffca3c69e58259ab2774d",
+        "outputs/美术/接入-控制台04/png/panel.png": "6dbea5dc809f9c394062e0218cd16bb1c604e56249092fd04aa3449352ec5f20",
+        "outputs/美术/接入-控制台04/png/rail.png": "39fcf0b58cd9918658f89c7c3ada7cd73baec8f0ed3ad12aa13c33e6e877a2ff",
+        "outputs/美术/接入-控制台04/png/selected.png": "48f55feed819b81e5599c930913cad942092c00aa3d2270c29279e64edf19387",
+        "outputs/美术/接入-控制台04/png/switch_off.png": "fce980c186f390bbf620c21759b4b8bc5cd41fb01ff92eee2447c827fa6e9ee8",
+        "outputs/美术/接入-控制台04/png/switch_on.png": "982bd58457a89fd952ae6d959050e9f63cf7aa2ce61c4761bd345d7e7ebbc380",
+        "outputs/美术/接入-控制台04/png/thumb.png": "0cc87d1b975f35c369bb69e7542261de6b059509411a8481ca6437f628c9173e",
+        "outputs/美术/接入-控制台04/png/tick_active.png": "04745c4c6cd399849d7ce75733c3c80633ff96efdb48823a1b3111903a07707d",
+        "outputs/美术/接入-控制台04/png/tick.png": "9a50374833bef667f31123251cd5c89d560a06abce74312ce599595022218c7a",
+        "outputs/美术/接入-控制台04/png/track.png": "2e6eb602a3531226120cdc316a41549a248131fc15921a55a103fae7cb181a6e"
+      },
+      "tests": [
+        [
+          "console_drag",
+          "F8 拖视距再关推边",
+          "即时移镜，速度变灰且不误走"
+        ],
+        [
+          "console_switch",
+          "F7 判定后切回 F8",
+          "反馈保留，两个页面共用面板"
+        ]
+      ],
+      "handoff": "已确认 04 稿与 02 交互。25 张分层控件及状态图备齐，动态值必须读实际设置。",
+      "rev": 5,
+      "note": "发布包含 25 张分层图与共用面板。F7 第 3、4 项已接入，独立离线复验通过，实际拖动与读写待玩家确认。",
+      "decision": "接入",
+      "version": "03.2.2",
+      "build": {
+        "outputs/Y3-Abyss-Demo0322/Abyss0322/maps/EntryMap/script/checklist.lua": "4ed8d5a0262ee61cb054d18543ed7338b70309f2b682c6f0b138891d5c70f3dc",
+        "work/demo0322/report/read_feedback.py": "aa4b851d42b4ffeda24aabe8e1bd29de308eeaac890d17c6795ab7374cc8477e"
+      },
+      "keys": [
+        "bottom",
+        "pan",
+        "console_drag",
+        "console_switch",
+        "hud_live",
+        "hud_layout"
+      ],
+      "build_rev": 5,
+      "packed_tests": [
+        [
+          "console_drag",
+          "F8 拖视距再关推边",
+          "即时移镜，速度变灰且不误走"
+        ],
+        [
+          "console_switch",
+          "F7 判定后切回 F8",
+          "反馈保留，两个页面共用面板"
+        ],
+        [
+          "hud_live",
+          "受击后点头像",
+          "血量同步，选回英雄不误走"
+        ],
+        [
+          "hud_layout",
+          "看技能格再按 B",
+          "格子留空，建造仍能操作"
+        ]
+      ],
+      "history": [
+        {
+          "by": "Y3-总控",
+          "at": "2026-12-18T01:32:24+08:00",
+          "action": "送审",
+          "id": "ui-console",
+          "title": "试玩控制台",
+          "owner": "Y3-美术",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/试玩控制台-04-整屏.png": "9b44441351626fee4c934a1738019021aa01832b104b6184f9b78300a3476587",
+            "outputs/美术/试玩控制台-04-设计说明.md": "7b7ef84dc81b95c8105d2a52463c9260dbf1ffee11efba246fd3499a6d4b9472",
+            "outputs/美术/试玩控制台-02-交互说明.md": "c3d711a26ef12f4fc7377519ef6f75357a9ecced323e9ed26c041ab8e8480c41"
+          },
+          "draft_turn": "01a2850e-6e95-7e51-8839-20ee9d57053b",
+          "rev": 1,
+          "note": "04 稿试小圆角，沿用 02 的交互。可继续调，选定后再备料。清单和调试面板尚未合入。"
+        },
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T01:34:22+08:00",
+          "action": "确认",
+          "id": "ui-console",
+          "title": "试玩控制台",
+          "owner": "Y3-美术",
+          "state": "已确认",
+          "draft": {
+            "outputs/美术/试玩控制台-04-整屏.png": "9b44441351626fee4c934a1738019021aa01832b104b6184f9b78300a3476587",
+            "outputs/美术/试玩控制台-04-设计说明.md": "7b7ef84dc81b95c8105d2a52463c9260dbf1ffee11efba246fd3499a6d4b9472",
+            "outputs/美术/试玩控制台-02-交互说明.md": "c3d711a26ef12f4fc7377519ef6f75357a9ecced323e9ed26c041ab8e8480c41"
+          },
+          "draft_turn": "01a2850e-6e95-7e51-8839-20ee9d57053b",
+          "rev": 2,
+          "note": "用户确认采用 04 小圆角控制台，沿用 02 交互，要求交给开发正式实现。",
+          "scope": "正式接入",
+          "approval": {
+            "turn": "01a28510-e5bf-7a23-ac06-fd999496f67c",
+            "note": "用户确认采用 04 小圆角控制台，沿用 02 交互，要求交给开发正式实现。"
+          }
+        },
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T01:36:48+08:00",
+          "action": "交付",
+          "id": "ui-console",
+          "title": "试玩控制台",
+          "owner": "Y3-美术",
+          "draft": {
+            "outputs/美术/试玩控制台-04-整屏.png": "9b44441351626fee4c934a1738019021aa01832b104b6184f9b78300a3476587",
+            "outputs/美术/试玩控制台-04-设计说明.md": "7b7ef84dc81b95c8105d2a52463c9260dbf1ffee11efba246fd3499a6d4b9472",
+            "outputs/美术/试玩控制台-02-交互说明.md": "c3d711a26ef12f4fc7377519ef6f75357a9ecced323e9ed26c041ab8e8480c41"
+          },
+          "draft_turn": "01a2850e-6e95-7e51-8839-20ee9d57053b",
+          "scope": "正式接入",
+          "approval": {
+            "turn": "01a28510-e5bf-7a23-ac06-fd999496f67c",
+            "note": "用户确认采用 04 小圆角控制台，沿用 02 交互，要求交给开发正式实现。"
+          },
+          "state": "待接入",
+          "package": {
+            "outputs/美术/试玩控制台-04-整屏.png": "9b44441351626fee4c934a1738019021aa01832b104b6184f9b78300a3476587",
+            "outputs/美术/试玩控制台-02-交互说明.md": "c3d711a26ef12f4fc7377519ef6f75357a9ecced323e9ed26c041ab8e8480c41",
+            "outputs/美术/接入-控制台04/合成自检.png": "4929ae1ee352afcd2c8cd2ab79fd76f79efd7c3982ce5edef6b1beb8d3d048e4",
+            "outputs/美术/接入-控制台04/接入.md": "d9a34f51b16fd2c8bf5497005f243cf137ee4fb5e4257049a25be3abfe03d3f0",
+            "outputs/美术/接入-控制台04/禁用自检.png": "7131b60a0829432e3ebd32d4001b5c1c4d2ca7fd67c3a686a52eec766f4466ba",
+            "outputs/美术/接入-控制台04/png/button_down.png": "cd39961ae900f29f37aa264bc4de28bc7a0e0de9cc6958df894888d7b268dea4",
+            "outputs/美术/接入-控制台04/png/button_hover.png": "746e6a107fc7fabb3dd94682821e9e6396864ae2ef2868e27968cbe56f17e31d",
+            "outputs/美术/接入-控制台04/png/button.png": "cf921fbc1379beae2e411b4a70da369340edb01aca2b6a6600f6163300cf6c58",
+            "outputs/美术/接入-控制台04/png/field.png": "18e3bc81a9759bc2b581808d058e45d17fb26fa2d1968fc928cb53bcaf7daefb",
+            "outputs/美术/接入-控制台04/png/fill.png": "004a231f81b1a942e1a56c15105dddeb56ae608fab844ec7287980bea4e4793e",
+            "outputs/美术/接入-控制台04/png/header.png": "cfb752dbd31151dbfc4f8f1759985e1390becae680885682f02ecbb4dceadeea",
+            "outputs/美术/接入-控制台04/png/icon_camera.png": "75eda5a9e915937f0c97e04c7621b2a1e39742a57557012e3589b367f004fa86",
+            "outputs/美术/接入-控制台04/png/icon_check.png": "fd25d1cad413c27bf4cb2c386a1970d8b1ccbd822f1fbca645683f8d665e9fb1",
+            "outputs/美术/接入-控制台04/png/icon_close.png": "dc3269f41f89820b192bbfbcb2d15ab56a6b716cff69d724c8e4e3b9788c7de1",
+            "outputs/美术/接入-控制台04/png/icon_collapse.png": "058e7d204f9d80f15887496a7dfc1e1c3189abbe7eaa4bc3cb7155d647d5e99d",
+            "outputs/美术/接入-控制台04/png/icon_expand.png": "ff14d056d903c581f28e5688e854616ce198a7a1e2e6a8ca1400e2b906aef9f4",
+            "outputs/美术/接入-控制台04/png/icon_list.png": "fdeeea16bc8c11574cbb60230f400e54356de00a2e832f2fa5540f1d503dcb95",
+            "outputs/美术/接入-控制台04/png/icon_settings.png": "9f8ceca92ceef1321bd2644bb622334bce6c42aab5a7f387204f52f59f6ecef2",
+            "outputs/美术/接入-控制台04/png/icon_tools.png": "219ed825f32f0172cbc765c671e85a64ac61d8236eaf6069ceaec0328190d2a1",
+            "outputs/美术/接入-控制台04/png/icon_undo.png": "a4fcb37609fcb60121347cef08126c787ec66efb32d264f99debff998b5e6538",
+            "outputs/美术/接入-控制台04/png/line.png": "c8008ac08a79b22145aa9cf89dc40c309e764c4d5f3ffca3c69e58259ab2774d",
+            "outputs/美术/接入-控制台04/png/panel.png": "6dbea5dc809f9c394062e0218cd16bb1c604e56249092fd04aa3449352ec5f20",
+            "outputs/美术/接入-控制台04/png/rail.png": "39fcf0b58cd9918658f89c7c3ada7cd73baec8f0ed3ad12aa13c33e6e877a2ff",
+            "outputs/美术/接入-控制台04/png/selected.png": "48f55feed819b81e5599c930913cad942092c00aa3d2270c29279e64edf19387",
+            "outputs/美术/接入-控制台04/png/switch_off.png": "fce980c186f390bbf620c21759b4b8bc5cd41fb01ff92eee2447c827fa6e9ee8",
+            "outputs/美术/接入-控制台04/png/switch_on.png": "982bd58457a89fd952ae6d959050e9f63cf7aa2ce61c4761bd345d7e7ebbc380",
+            "outputs/美术/接入-控制台04/png/thumb.png": "0cc87d1b975f35c369bb69e7542261de6b059509411a8481ca6437f628c9173e",
+            "outputs/美术/接入-控制台04/png/tick_active.png": "04745c4c6cd399849d7ce75733c3c80633ff96efdb48823a1b3111903a07707d",
+            "outputs/美术/接入-控制台04/png/tick.png": "9a50374833bef667f31123251cd5c89d560a06abce74312ce599595022218c7a",
+            "outputs/美术/接入-控制台04/png/track.png": "2e6eb602a3531226120cdc316a41549a248131fc15921a55a103fae7cb181a6e"
+          },
+          "tests": [
+            [
+              "console_drag",
+              "F8 拖视距再关推边",
+              "即时移镜，速度变灰且不误走"
+            ],
+            [
+              "console_switch",
+              "F7 判定后切回 F8",
+              "反馈保留，两个页面共用面板"
+            ]
+          ],
+          "handoff": "已确认 04 稿与 02 交互。25 张分层控件及状态图备齐，动态值必须读实际设置。",
+          "rev": 3,
+          "note": "已确认 04 稿与 02 交互。25 张分层控件及状态图备齐，动态值必须读实际设置。"
+        },
+        {
+          "by": "Y3-开发",
+          "at": "2026-12-18T01:38:36+08:00",
+          "action": "领取",
+          "id": "ui-console",
+          "title": "试玩控制台",
+          "owner": "Y3-美术",
+          "draft": {
+            "outputs/美术/试玩控制台-04-整屏.png": "9b44441351626fee4c934a1738019021aa01832b104b6184f9b78300a3476587",
+            "outputs/美术/试玩控制台-04-设计说明.md": "7b7ef84dc81b95c8105d2a52463c9260dbf1ffee11efba246fd3499a6d4b9472",
+            "outputs/美术/试玩控制台-02-交互说明.md": "c3d711a26ef12f4fc7377519ef6f75357a9ecced323e9ed26c041ab8e8480c41"
+          },
+          "draft_turn": "01a2850e-6e95-7e51-8839-20ee9d57053b",
+          "scope": "正式接入",
+          "approval": {
+            "turn": "01a28510-e5bf-7a23-ac06-fd999496f67c",
+            "note": "用户确认采用 04 小圆角控制台，沿用 02 交互，要求交给开发正式实现。"
+          },
+          "state": "待接入",
+          "package": {
+            "outputs/美术/试玩控制台-04-整屏.png": "9b44441351626fee4c934a1738019021aa01832b104b6184f9b78300a3476587",
+            "outputs/美术/试玩控制台-02-交互说明.md": "c3d711a26ef12f4fc7377519ef6f75357a9ecced323e9ed26c041ab8e8480c41",
+            "outputs/美术/接入-控制台04/合成自检.png": "4929ae1ee352afcd2c8cd2ab79fd76f79efd7c3982ce5edef6b1beb8d3d048e4",
+            "outputs/美术/接入-控制台04/接入.md": "d9a34f51b16fd2c8bf5497005f243cf137ee4fb5e4257049a25be3abfe03d3f0",
+            "outputs/美术/接入-控制台04/禁用自检.png": "7131b60a0829432e3ebd32d4001b5c1c4d2ca7fd67c3a686a52eec766f4466ba",
+            "outputs/美术/接入-控制台04/png/button_down.png": "cd39961ae900f29f37aa264bc4de28bc7a0e0de9cc6958df894888d7b268dea4",
+            "outputs/美术/接入-控制台04/png/button_hover.png": "746e6a107fc7fabb3dd94682821e9e6396864ae2ef2868e27968cbe56f17e31d",
+            "outputs/美术/接入-控制台04/png/button.png": "cf921fbc1379beae2e411b4a70da369340edb01aca2b6a6600f6163300cf6c58",
+            "outputs/美术/接入-控制台04/png/field.png": "18e3bc81a9759bc2b581808d058e45d17fb26fa2d1968fc928cb53bcaf7daefb",
+            "outputs/美术/接入-控制台04/png/fill.png": "004a231f81b1a942e1a56c15105dddeb56ae608fab844ec7287980bea4e4793e",
+            "outputs/美术/接入-控制台04/png/header.png": "cfb752dbd31151dbfc4f8f1759985e1390becae680885682f02ecbb4dceadeea",
+            "outputs/美术/接入-控制台04/png/icon_camera.png": "75eda5a9e915937f0c97e04c7621b2a1e39742a57557012e3589b367f004fa86",
+            "outputs/美术/接入-控制台04/png/icon_check.png": "fd25d1cad413c27bf4cb2c386a1970d8b1ccbd822f1fbca645683f8d665e9fb1",
+            "outputs/美术/接入-控制台04/png/icon_close.png": "dc3269f41f89820b192bbfbcb2d15ab56a6b716cff69d724c8e4e3b9788c7de1",
+            "outputs/美术/接入-控制台04/png/icon_collapse.png": "058e7d204f9d80f15887496a7dfc1e1c3189abbe7eaa4bc3cb7155d647d5e99d",
+            "outputs/美术/接入-控制台04/png/icon_expand.png": "ff14d056d903c581f28e5688e854616ce198a7a1e2e6a8ca1400e2b906aef9f4",
+            "outputs/美术/接入-控制台04/png/icon_list.png": "fdeeea16bc8c11574cbb60230f400e54356de00a2e832f2fa5540f1d503dcb95",
+            "outputs/美术/接入-控制台04/png/icon_settings.png": "9f8ceca92ceef1321bd2644bb622334bce6c42aab5a7f387204f52f59f6ecef2",
+            "outputs/美术/接入-控制台04/png/icon_tools.png": "219ed825f32f0172cbc765c671e85a64ac61d8236eaf6069ceaec0328190d2a1",
+            "outputs/美术/接入-控制台04/png/icon_undo.png": "a4fcb37609fcb60121347cef08126c787ec66efb32d264f99debff998b5e6538",
+            "outputs/美术/接入-控制台04/png/line.png": "c8008ac08a79b22145aa9cf89dc40c309e764c4d5f3ffca3c69e58259ab2774d",
+            "outputs/美术/接入-控制台04/png/panel.png": "6dbea5dc809f9c394062e0218cd16bb1c604e56249092fd04aa3449352ec5f20",
+            "outputs/美术/接入-控制台04/png/rail.png": "39fcf0b58cd9918658f89c7c3ada7cd73baec8f0ed3ad12aa13c33e6e877a2ff",
+            "outputs/美术/接入-控制台04/png/selected.png": "48f55feed819b81e5599c930913cad942092c00aa3d2270c29279e64edf19387",
+            "outputs/美术/接入-控制台04/png/switch_off.png": "fce980c186f390bbf620c21759b4b8bc5cd41fb01ff92eee2447c827fa6e9ee8",
+            "outputs/美术/接入-控制台04/png/switch_on.png": "982bd58457a89fd952ae6d959050e9f63cf7aa2ce61c4761bd345d7e7ebbc380",
+            "outputs/美术/接入-控制台04/png/thumb.png": "0cc87d1b975f35c369bb69e7542261de6b059509411a8481ca6437f628c9173e",
+            "outputs/美术/接入-控制台04/png/tick_active.png": "04745c4c6cd399849d7ce75733c3c80633ff96efdb48823a1b3111903a07707d",
+            "outputs/美术/接入-控制台04/png/tick.png": "9a50374833bef667f31123251cd5c89d560a06abce74312ce599595022218c7a",
+            "outputs/美术/接入-控制台04/png/track.png": "2e6eb602a3531226120cdc316a41549a248131fc15921a55a103fae7cb181a6e"
+          },
+          "tests": [
+            [
+              "console_drag",
+              "F8 拖视距再关推边",
+              "即时移镜，速度变灰且不误走"
+            ],
+            [
+              "console_switch",
+              "F7 判定后切回 F8",
+              "反馈保留，两个页面共用面板"
+            ]
+          ],
+          "handoff": "已确认 04 稿与 02 交互。25 张分层控件及状态图备齐，动态值必须读实际设置。",
+          "rev": 4,
+          "note": "本版合并 F7 与 F8，接入 04 分层和 02 交互，保留本机参数与反馈。",
+          "decision": "领取",
+          "version": "03.2.2"
+        },
+        {
+          "by": "Y3-开发",
+          "at": "2026-12-18T01:49:09+08:00",
+          "action": "接入",
+          "id": "ui-console",
+          "title": "试玩控制台",
+          "owner": "Y3-美术",
+          "draft": {
+            "outputs/美术/试玩控制台-04-整屏.png": "9b44441351626fee4c934a1738019021aa01832b104b6184f9b78300a3476587",
+            "outputs/美术/试玩控制台-04-设计说明.md": "7b7ef84dc81b95c8105d2a52463c9260dbf1ffee11efba246fd3499a6d4b9472",
+            "outputs/美术/试玩控制台-02-交互说明.md": "c3d711a26ef12f4fc7377519ef6f75357a9ecced323e9ed26c041ab8e8480c41"
+          },
+          "draft_turn": "01a2850e-6e95-7e51-8839-20ee9d57053b",
+          "scope": "正式接入",
+          "approval": {
+            "turn": "01a28510-e5bf-7a23-ac06-fd999496f67c",
+            "note": "用户确认采用 04 小圆角控制台，沿用 02 交互，要求交给开发正式实现。"
+          },
+          "state": "已接入",
+          "package": {
+            "outputs/美术/试玩控制台-04-整屏.png": "9b44441351626fee4c934a1738019021aa01832b104b6184f9b78300a3476587",
+            "outputs/美术/试玩控制台-02-交互说明.md": "c3d711a26ef12f4fc7377519ef6f75357a9ecced323e9ed26c041ab8e8480c41",
+            "outputs/美术/接入-控制台04/合成自检.png": "4929ae1ee352afcd2c8cd2ab79fd76f79efd7c3982ce5edef6b1beb8d3d048e4",
+            "outputs/美术/接入-控制台04/接入.md": "d9a34f51b16fd2c8bf5497005f243cf137ee4fb5e4257049a25be3abfe03d3f0",
+            "outputs/美术/接入-控制台04/禁用自检.png": "7131b60a0829432e3ebd32d4001b5c1c4d2ca7fd67c3a686a52eec766f4466ba",
+            "outputs/美术/接入-控制台04/png/button_down.png": "cd39961ae900f29f37aa264bc4de28bc7a0e0de9cc6958df894888d7b268dea4",
+            "outputs/美术/接入-控制台04/png/button_hover.png": "746e6a107fc7fabb3dd94682821e9e6396864ae2ef2868e27968cbe56f17e31d",
+            "outputs/美术/接入-控制台04/png/button.png": "cf921fbc1379beae2e411b4a70da369340edb01aca2b6a6600f6163300cf6c58",
+            "outputs/美术/接入-控制台04/png/field.png": "18e3bc81a9759bc2b581808d058e45d17fb26fa2d1968fc928cb53bcaf7daefb",
+            "outputs/美术/接入-控制台04/png/fill.png": "004a231f81b1a942e1a56c15105dddeb56ae608fab844ec7287980bea4e4793e",
+            "outputs/美术/接入-控制台04/png/header.png": "cfb752dbd31151dbfc4f8f1759985e1390becae680885682f02ecbb4dceadeea",
+            "outputs/美术/接入-控制台04/png/icon_camera.png": "75eda5a9e915937f0c97e04c7621b2a1e39742a57557012e3589b367f004fa86",
+            "outputs/美术/接入-控制台04/png/icon_check.png": "fd25d1cad413c27bf4cb2c386a1970d8b1ccbd822f1fbca645683f8d665e9fb1",
+            "outputs/美术/接入-控制台04/png/icon_close.png": "dc3269f41f89820b192bbfbcb2d15ab56a6b716cff69d724c8e4e3b9788c7de1",
+            "outputs/美术/接入-控制台04/png/icon_collapse.png": "058e7d204f9d80f15887496a7dfc1e1c3189abbe7eaa4bc3cb7155d647d5e99d",
+            "outputs/美术/接入-控制台04/png/icon_expand.png": "ff14d056d903c581f28e5688e854616ce198a7a1e2e6a8ca1400e2b906aef9f4",
+            "outputs/美术/接入-控制台04/png/icon_list.png": "fdeeea16bc8c11574cbb60230f400e54356de00a2e832f2fa5540f1d503dcb95",
+            "outputs/美术/接入-控制台04/png/icon_settings.png": "9f8ceca92ceef1321bd2644bb622334bce6c42aab5a7f387204f52f59f6ecef2",
+            "outputs/美术/接入-控制台04/png/icon_tools.png": "219ed825f32f0172cbc765c671e85a64ac61d8236eaf6069ceaec0328190d2a1",
+            "outputs/美术/接入-控制台04/png/icon_undo.png": "a4fcb37609fcb60121347cef08126c787ec66efb32d264f99debff998b5e6538",
+            "outputs/美术/接入-控制台04/png/line.png": "c8008ac08a79b22145aa9cf89dc40c309e764c4d5f3ffca3c69e58259ab2774d",
+            "outputs/美术/接入-控制台04/png/panel.png": "6dbea5dc809f9c394062e0218cd16bb1c604e56249092fd04aa3449352ec5f20",
+            "outputs/美术/接入-控制台04/png/rail.png": "39fcf0b58cd9918658f89c7c3ada7cd73baec8f0ed3ad12aa13c33e6e877a2ff",
+            "outputs/美术/接入-控制台04/png/selected.png": "48f55feed819b81e5599c930913cad942092c00aa3d2270c29279e64edf19387",
+            "outputs/美术/接入-控制台04/png/switch_off.png": "fce980c186f390bbf620c21759b4b8bc5cd41fb01ff92eee2447c827fa6e9ee8",
+            "outputs/美术/接入-控制台04/png/switch_on.png": "982bd58457a89fd952ae6d959050e9f63cf7aa2ce61c4761bd345d7e7ebbc380",
+            "outputs/美术/接入-控制台04/png/thumb.png": "0cc87d1b975f35c369bb69e7542261de6b059509411a8481ca6437f628c9173e",
+            "outputs/美术/接入-控制台04/png/tick_active.png": "04745c4c6cd399849d7ce75733c3c80633ff96efdb48823a1b3111903a07707d",
+            "outputs/美术/接入-控制台04/png/tick.png": "9a50374833bef667f31123251cd5c89d560a06abce74312ce599595022218c7a",
+            "outputs/美术/接入-控制台04/png/track.png": "2e6eb602a3531226120cdc316a41549a248131fc15921a55a103fae7cb181a6e"
+          },
+          "tests": [
+            [
+              "console_drag",
+              "F8 拖视距再关推边",
+              "即时移镜，速度变灰且不误走"
+            ],
+            [
+              "console_switch",
+              "F7 判定后切回 F8",
+              "反馈保留，两个页面共用面板"
+            ]
+          ],
+          "handoff": "已确认 04 稿与 02 交互。25 张分层控件及状态图备齐，动态值必须读实际设置。",
+          "rev": 5,
+          "note": "发布包含 25 张分层图与共用面板。F7 第 3、4 项已接入，独立离线复验通过，实际拖动与读写待玩家确认。",
+          "decision": "接入",
+          "version": "03.2.2",
+          "build": {
+            "outputs/Y3-Abyss-Demo0322/Abyss0322/maps/EntryMap/script/checklist.lua": "4ed8d5a0262ee61cb054d18543ed7338b70309f2b682c6f0b138891d5c70f3dc",
+            "work/demo0322/report/read_feedback.py": "aa4b851d42b4ffeda24aabe8e1bd29de308eeaac890d17c6795ab7374cc8477e"
+          },
+          "keys": [
+            "bottom",
+            "pan",
+            "console_drag",
+            "console_switch",
+            "hud_live",
+            "hud_layout"
+          ],
+          "build_rev": 5,
+          "packed_tests": [
+            [
+              "console_drag",
+              "F8 拖视距再关推边",
+              "即时移镜，速度变灰且不误走"
+            ],
+            [
+              "console_switch",
+              "F7 判定后切回 F8",
+              "反馈保留，两个页面共用面板"
+            ],
+            [
+              "hud_live",
+              "受击后点头像",
+              "血量同步，选回英雄不误走"
+            ],
+            [
+              "hud_layout",
+              "看技能格再按 B",
+              "格子留空，建造仍能操作"
+            ]
+          ]
+        }
+      ]
+    },
+    "ui-hud-03": {
+      "id": "ui-hud-03",
+      "title": "英雄底栏 03",
+      "owner": "Y3-美术",
+      "draft": {
+        "outputs/美术/战斗界面-03-整屏.png": "4d0db4a004cf07960302c24c0d3b51d2311583a0ad4b7077bb6baa421ba2a71d",
+        "outputs/美术/英雄底栏-03.png": "f90a21f5bfe98754a12c1c0d7d29303176edb892d4532c362982cae7d9b3b668"
+      },
+      "draft_turn": "01a284e2-1956-74a0-82d1-cdced71f6dec",
+      "scope": "正式接入",
+      "approval": {
+        "turn": "01a28510-e5bf-7a23-ac06-fd999496f67c",
+        "note": "用户确认将刚定的战斗界面 03 整屏与英雄底栏 03 同控制台一起交给开发实现。"
+      },
+      "state": "已接入",
+      "package": {
+        "outputs/美术/战斗界面-03-整屏.png": "4d0db4a004cf07960302c24c0d3b51d2311583a0ad4b7077bb6baa421ba2a71d",
+        "outputs/美术/英雄底栏-03.png": "f90a21f5bfe98754a12c1c0d7d29303176edb892d4532c362982cae7d9b3b668",
+        "outputs/美术/接入-战斗03/合成自检.png": "05c606029fb02dfb98aece0583da0068d28ed326d4e3894d85dc4b1e93e023bd",
+        "outputs/美术/接入-战斗03/接入.md": "347d1f96703e0297348ff4e348e88e2ad893e2a9cd28dddc06d106b1f92655e3",
+        "outputs/美术/接入-战斗03/png/attack.png": "553f023e1e973a885698031a89b98b3df800731f8561b224b4f522cb2c59bb4e",
+        "outputs/美术/接入-战斗03/png/deck.png": "d08cf0d9241366008ac365a6d1f5562ef5ea1701de7c3de1a32cedf4dbeaec7c",
+        "outputs/美术/接入-战斗03/png/gear.png": "d9817124f53ab70d416e6ce85dd40f420883b2f95ea8ddeacfb7ebb62c90e093",
+        "outputs/美术/接入-战斗03/png/health_fill.png": "1d81f08bc1570136b961d5dcdc15f52733ab969734c47faa0ba0a7cdf410cdf1",
+        "outputs/美术/接入-战斗03/png/health_frame.png": "573d32e6d9fb215af5343c2a6159f9cc85736597205aedacf5dfb8bc7055c886",
+        "outputs/美术/接入-战斗03/png/map_border.png": "0a01a4f76240656780ccec68858b8393880942bf3c160de1da41815d25306980",
+        "outputs/美术/接入-战斗03/png/map_side.png": "06711a36cca3d2dd4cc90de61ab96cc150273e2d0cb70426cb393b1be001d04f",
+        "outputs/美术/接入-战斗03/png/portrait.png": "1859a43196a394ee8605fe2fa3263a5a2d912ec007a09bb960431d16b98a82a5",
+        "outputs/美术/接入-战斗03/png/reset_arrow.png": "3a70b745fcc127836de073d599e61c6f5a3cabae337fee26ec46307654a1d1d1",
+        "outputs/美术/接入-战斗03/png/reset.png": "52ae73bd9601bdd39c68b14a592c7e5d7c5ada03ea18064f92413dec7e87dcfb",
+        "outputs/美术/接入-战斗03/png/sun.png": "90426fe7a40800cc7da2823143a50d70d035b15bccfd9f3864ff18aac4a3eddb",
+        "outputs/美术/接入-战斗03/png/top.png": "702efcdd34c9e1585a9c63bbfea42aaf869b614f99f5d0b3e14126b37d3e6dcd"
+      },
+      "tests": [
+        [
+          "hud_live",
+          "受击后点头像",
+          "血量同步，选回英雄不误走"
+        ],
+        [
+          "hud_layout",
+          "看技能格再按 B",
+          "格子留空，建造仍能操作"
+        ]
+      ],
+      "handoff": "已确认战斗界面 03 与英雄底栏分区。12 张分层图已备，实时数据由游戏绘制。",
+      "rev": 5,
+      "note": "发布包含 12 张分层图、头像和血条裁切。F7 第 5、6 项已接入，独立离线复验通过，实机显示与点击待玩家确认。",
+      "decision": "接入",
+      "version": "03.2.2",
+      "build": {
+        "outputs/Y3-Abyss-Demo0322/Abyss0322/maps/EntryMap/script/checklist.lua": "4ed8d5a0262ee61cb054d18543ed7338b70309f2b682c6f0b138891d5c70f3dc",
+        "work/demo0322/report/read_feedback.py": "aa4b851d42b4ffeda24aabe8e1bd29de308eeaac890d17c6795ab7374cc8477e"
+      },
+      "keys": [
+        "bottom",
+        "pan",
+        "console_drag",
+        "console_switch",
+        "hud_live",
+        "hud_layout"
+      ],
+      "build_rev": 5,
+      "packed_tests": [
+        [
+          "console_drag",
+          "F8 拖视距再关推边",
+          "即时移镜，速度变灰且不误走"
+        ],
+        [
+          "console_switch",
+          "F7 判定后切回 F8",
+          "反馈保留，两个页面共用面板"
+        ],
+        [
+          "hud_live",
+          "受击后点头像",
+          "血量同步，选回英雄不误走"
+        ],
+        [
+          "hud_layout",
+          "看技能格再按 B",
+          "格子留空，建造仍能操作"
+        ]
+      ],
+      "history": [
+        {
+          "by": "Y3-总控",
+          "at": "2026-12-18T01:32:24+08:00",
+          "action": "送审",
+          "id": "ui-hud-03",
+          "title": "英雄底栏 03",
+          "owner": "Y3-美术",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/战斗界面-03-整屏.png": "4d0db4a004cf07960302c24c0d3b51d2311583a0ad4b7077bb6baa421ba2a71d",
+            "outputs/美术/英雄底栏-03.png": "f90a21f5bfe98754a12c1c0d7d29303176edb892d4532c362982cae7d9b3b668"
+          },
+          "draft_turn": "01a284e2-1956-74a0-82d1-cdced71f6dec",
+          "rev": 1,
+          "note": "已认可功能分区。底栏本身仍是静态候选，采用后再拆分头像、底板和动态数值。"
+        },
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T01:34:23+08:00",
+          "action": "确认",
+          "id": "ui-hud-03",
+          "title": "英雄底栏 03",
+          "owner": "Y3-美术",
+          "state": "已确认",
+          "draft": {
+            "outputs/美术/战斗界面-03-整屏.png": "4d0db4a004cf07960302c24c0d3b51d2311583a0ad4b7077bb6baa421ba2a71d",
+            "outputs/美术/英雄底栏-03.png": "f90a21f5bfe98754a12c1c0d7d29303176edb892d4532c362982cae7d9b3b668"
+          },
+          "draft_turn": "01a284e2-1956-74a0-82d1-cdced71f6dec",
+          "rev": 2,
+          "note": "用户确认将刚定的战斗界面 03 整屏与英雄底栏 03 同控制台一起交给开发实现。",
+          "scope": "正式接入",
+          "approval": {
+            "turn": "01a28510-e5bf-7a23-ac06-fd999496f67c",
+            "note": "用户确认将刚定的战斗界面 03 整屏与英雄底栏 03 同控制台一起交给开发实现。"
+          }
+        },
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T01:36:49+08:00",
+          "action": "交付",
+          "id": "ui-hud-03",
+          "title": "英雄底栏 03",
+          "owner": "Y3-美术",
+          "draft": {
+            "outputs/美术/战斗界面-03-整屏.png": "4d0db4a004cf07960302c24c0d3b51d2311583a0ad4b7077bb6baa421ba2a71d",
+            "outputs/美术/英雄底栏-03.png": "f90a21f5bfe98754a12c1c0d7d29303176edb892d4532c362982cae7d9b3b668"
+          },
+          "draft_turn": "01a284e2-1956-74a0-82d1-cdced71f6dec",
+          "scope": "正式接入",
+          "approval": {
+            "turn": "01a28510-e5bf-7a23-ac06-fd999496f67c",
+            "note": "用户确认将刚定的战斗界面 03 整屏与英雄底栏 03 同控制台一起交给开发实现。"
+          },
+          "state": "待接入",
+          "package": {
+            "outputs/美术/战斗界面-03-整屏.png": "4d0db4a004cf07960302c24c0d3b51d2311583a0ad4b7077bb6baa421ba2a71d",
+            "outputs/美术/英雄底栏-03.png": "f90a21f5bfe98754a12c1c0d7d29303176edb892d4532c362982cae7d9b3b668",
+            "outputs/美术/接入-战斗03/合成自检.png": "05c606029fb02dfb98aece0583da0068d28ed326d4e3894d85dc4b1e93e023bd",
+            "outputs/美术/接入-战斗03/接入.md": "347d1f96703e0297348ff4e348e88e2ad893e2a9cd28dddc06d106b1f92655e3",
+            "outputs/美术/接入-战斗03/png/attack.png": "553f023e1e973a885698031a89b98b3df800731f8561b224b4f522cb2c59bb4e",
+            "outputs/美术/接入-战斗03/png/deck.png": "d08cf0d9241366008ac365a6d1f5562ef5ea1701de7c3de1a32cedf4dbeaec7c",
+            "outputs/美术/接入-战斗03/png/gear.png": "d9817124f53ab70d416e6ce85dd40f420883b2f95ea8ddeacfb7ebb62c90e093",
+            "outputs/美术/接入-战斗03/png/health_fill.png": "1d81f08bc1570136b961d5dcdc15f52733ab969734c47faa0ba0a7cdf410cdf1",
+            "outputs/美术/接入-战斗03/png/health_frame.png": "573d32e6d9fb215af5343c2a6159f9cc85736597205aedacf5dfb8bc7055c886",
+            "outputs/美术/接入-战斗03/png/map_border.png": "0a01a4f76240656780ccec68858b8393880942bf3c160de1da41815d25306980",
+            "outputs/美术/接入-战斗03/png/map_side.png": "06711a36cca3d2dd4cc90de61ab96cc150273e2d0cb70426cb393b1be001d04f",
+            "outputs/美术/接入-战斗03/png/portrait.png": "1859a43196a394ee8605fe2fa3263a5a2d912ec007a09bb960431d16b98a82a5",
+            "outputs/美术/接入-战斗03/png/reset_arrow.png": "3a70b745fcc127836de073d599e61c6f5a3cabae337fee26ec46307654a1d1d1",
+            "outputs/美术/接入-战斗03/png/reset.png": "52ae73bd9601bdd39c68b14a592c7e5d7c5ada03ea18064f92413dec7e87dcfb",
+            "outputs/美术/接入-战斗03/png/sun.png": "90426fe7a40800cc7da2823143a50d70d035b15bccfd9f3864ff18aac4a3eddb",
+            "outputs/美术/接入-战斗03/png/top.png": "702efcdd34c9e1585a9c63bbfea42aaf869b614f99f5d0b3e14126b37d3e6dcd"
+          },
+          "tests": [
+            [
+              "hud_live",
+              "受击后点头像",
+              "血量同步，选回英雄不误走"
+            ],
+            [
+              "hud_layout",
+              "看技能格再按 B",
+              "格子留空，建造仍能操作"
+            ]
+          ],
+          "handoff": "已确认战斗界面 03 与英雄底栏分区。12 张分层图已备，实时数据由游戏绘制。",
+          "rev": 3,
+          "note": "已确认战斗界面 03 与英雄底栏分区。12 张分层图已备，实时数据由游戏绘制。"
+        },
+        {
+          "by": "Y3-开发",
+          "at": "2026-12-18T01:38:36+08:00",
+          "action": "领取",
+          "id": "ui-hud-03",
+          "title": "英雄底栏 03",
+          "owner": "Y3-美术",
+          "draft": {
+            "outputs/美术/战斗界面-03-整屏.png": "4d0db4a004cf07960302c24c0d3b51d2311583a0ad4b7077bb6baa421ba2a71d",
+            "outputs/美术/英雄底栏-03.png": "f90a21f5bfe98754a12c1c0d7d29303176edb892d4532c362982cae7d9b3b668"
+          },
+          "draft_turn": "01a284e2-1956-74a0-82d1-cdced71f6dec",
+          "scope": "正式接入",
+          "approval": {
+            "turn": "01a28510-e5bf-7a23-ac06-fd999496f67c",
+            "note": "用户确认将刚定的战斗界面 03 整屏与英雄底栏 03 同控制台一起交给开发实现。"
+          },
+          "state": "待接入",
+          "package": {
+            "outputs/美术/战斗界面-03-整屏.png": "4d0db4a004cf07960302c24c0d3b51d2311583a0ad4b7077bb6baa421ba2a71d",
+            "outputs/美术/英雄底栏-03.png": "f90a21f5bfe98754a12c1c0d7d29303176edb892d4532c362982cae7d9b3b668",
+            "outputs/美术/接入-战斗03/合成自检.png": "05c606029fb02dfb98aece0583da0068d28ed326d4e3894d85dc4b1e93e023bd",
+            "outputs/美术/接入-战斗03/接入.md": "347d1f96703e0297348ff4e348e88e2ad893e2a9cd28dddc06d106b1f92655e3",
+            "outputs/美术/接入-战斗03/png/attack.png": "553f023e1e973a885698031a89b98b3df800731f8561b224b4f522cb2c59bb4e",
+            "outputs/美术/接入-战斗03/png/deck.png": "d08cf0d9241366008ac365a6d1f5562ef5ea1701de7c3de1a32cedf4dbeaec7c",
+            "outputs/美术/接入-战斗03/png/gear.png": "d9817124f53ab70d416e6ce85dd40f420883b2f95ea8ddeacfb7ebb62c90e093",
+            "outputs/美术/接入-战斗03/png/health_fill.png": "1d81f08bc1570136b961d5dcdc15f52733ab969734c47faa0ba0a7cdf410cdf1",
+            "outputs/美术/接入-战斗03/png/health_frame.png": "573d32e6d9fb215af5343c2a6159f9cc85736597205aedacf5dfb8bc7055c886",
+            "outputs/美术/接入-战斗03/png/map_border.png": "0a01a4f76240656780ccec68858b8393880942bf3c160de1da41815d25306980",
+            "outputs/美术/接入-战斗03/png/map_side.png": "06711a36cca3d2dd4cc90de61ab96cc150273e2d0cb70426cb393b1be001d04f",
+            "outputs/美术/接入-战斗03/png/portrait.png": "1859a43196a394ee8605fe2fa3263a5a2d912ec007a09bb960431d16b98a82a5",
+            "outputs/美术/接入-战斗03/png/reset_arrow.png": "3a70b745fcc127836de073d599e61c6f5a3cabae337fee26ec46307654a1d1d1",
+            "outputs/美术/接入-战斗03/png/reset.png": "52ae73bd9601bdd39c68b14a592c7e5d7c5ada03ea18064f92413dec7e87dcfb",
+            "outputs/美术/接入-战斗03/png/sun.png": "90426fe7a40800cc7da2823143a50d70d035b15bccfd9f3864ff18aac4a3eddb",
+            "outputs/美术/接入-战斗03/png/top.png": "702efcdd34c9e1585a9c63bbfea42aaf869b614f99f5d0b3e14126b37d3e6dcd"
+          },
+          "tests": [
+            [
+              "hud_live",
+              "受击后点头像",
+              "血量同步，选回英雄不误走"
+            ],
+            [
+              "hud_layout",
+              "看技能格再按 B",
+              "格子留空，建造仍能操作"
+            ]
+          ],
+          "handoff": "已确认战斗界面 03 与英雄底栏分区。12 张分层图已备，实时数据由游戏绘制。",
+          "rev": 4,
+          "note": "本版接入战斗界面 03 分层、动态血量、头像和操作，不调整建筑摆放规则。",
+          "decision": "领取",
+          "version": "03.2.2"
+        },
+        {
+          "by": "Y3-开发",
+          "at": "2026-12-18T01:49:10+08:00",
+          "action": "接入",
+          "id": "ui-hud-03",
+          "title": "英雄底栏 03",
+          "owner": "Y3-美术",
+          "draft": {
+            "outputs/美术/战斗界面-03-整屏.png": "4d0db4a004cf07960302c24c0d3b51d2311583a0ad4b7077bb6baa421ba2a71d",
+            "outputs/美术/英雄底栏-03.png": "f90a21f5bfe98754a12c1c0d7d29303176edb892d4532c362982cae7d9b3b668"
+          },
+          "draft_turn": "01a284e2-1956-74a0-82d1-cdced71f6dec",
+          "scope": "正式接入",
+          "approval": {
+            "turn": "01a28510-e5bf-7a23-ac06-fd999496f67c",
+            "note": "用户确认将刚定的战斗界面 03 整屏与英雄底栏 03 同控制台一起交给开发实现。"
+          },
+          "state": "已接入",
+          "package": {
+            "outputs/美术/战斗界面-03-整屏.png": "4d0db4a004cf07960302c24c0d3b51d2311583a0ad4b7077bb6baa421ba2a71d",
+            "outputs/美术/英雄底栏-03.png": "f90a21f5bfe98754a12c1c0d7d29303176edb892d4532c362982cae7d9b3b668",
+            "outputs/美术/接入-战斗03/合成自检.png": "05c606029fb02dfb98aece0583da0068d28ed326d4e3894d85dc4b1e93e023bd",
+            "outputs/美术/接入-战斗03/接入.md": "347d1f96703e0297348ff4e348e88e2ad893e2a9cd28dddc06d106b1f92655e3",
+            "outputs/美术/接入-战斗03/png/attack.png": "553f023e1e973a885698031a89b98b3df800731f8561b224b4f522cb2c59bb4e",
+            "outputs/美术/接入-战斗03/png/deck.png": "d08cf0d9241366008ac365a6d1f5562ef5ea1701de7c3de1a32cedf4dbeaec7c",
+            "outputs/美术/接入-战斗03/png/gear.png": "d9817124f53ab70d416e6ce85dd40f420883b2f95ea8ddeacfb7ebb62c90e093",
+            "outputs/美术/接入-战斗03/png/health_fill.png": "1d81f08bc1570136b961d5dcdc15f52733ab969734c47faa0ba0a7cdf410cdf1",
+            "outputs/美术/接入-战斗03/png/health_frame.png": "573d32e6d9fb215af5343c2a6159f9cc85736597205aedacf5dfb8bc7055c886",
+            "outputs/美术/接入-战斗03/png/map_border.png": "0a01a4f76240656780ccec68858b8393880942bf3c160de1da41815d25306980",
+            "outputs/美术/接入-战斗03/png/map_side.png": "06711a36cca3d2dd4cc90de61ab96cc150273e2d0cb70426cb393b1be001d04f",
+            "outputs/美术/接入-战斗03/png/portrait.png": "1859a43196a394ee8605fe2fa3263a5a2d912ec007a09bb960431d16b98a82a5",
+            "outputs/美术/接入-战斗03/png/reset_arrow.png": "3a70b745fcc127836de073d599e61c6f5a3cabae337fee26ec46307654a1d1d1",
+            "outputs/美术/接入-战斗03/png/reset.png": "52ae73bd9601bdd39c68b14a592c7e5d7c5ada03ea18064f92413dec7e87dcfb",
+            "outputs/美术/接入-战斗03/png/sun.png": "90426fe7a40800cc7da2823143a50d70d035b15bccfd9f3864ff18aac4a3eddb",
+            "outputs/美术/接入-战斗03/png/top.png": "702efcdd34c9e1585a9c63bbfea42aaf869b614f99f5d0b3e14126b37d3e6dcd"
+          },
+          "tests": [
+            [
+              "hud_live",
+              "受击后点头像",
+              "血量同步，选回英雄不误走"
+            ],
+            [
+              "hud_layout",
+              "看技能格再按 B",
+              "格子留空，建造仍能操作"
+            ]
+          ],
+          "handoff": "已确认战斗界面 03 与英雄底栏分区。12 张分层图已备，实时数据由游戏绘制。",
+          "rev": 5,
+          "note": "发布包含 12 张分层图、头像和血条裁切。F7 第 5、6 项已接入，独立离线复验通过，实机显示与点击待玩家确认。",
+          "decision": "接入",
+          "version": "03.2.2",
+          "build": {
+            "outputs/Y3-Abyss-Demo0322/Abyss0322/maps/EntryMap/script/checklist.lua": "4ed8d5a0262ee61cb054d18543ed7338b70309f2b682c6f0b138891d5c70f3dc",
+            "work/demo0322/report/read_feedback.py": "aa4b851d42b4ffeda24aabe8e1bd29de308eeaac890d17c6795ab7374cc8477e"
+          },
+          "keys": [
+            "bottom",
+            "pan",
+            "console_drag",
+            "console_switch",
+            "hud_live",
+            "hud_layout"
+          ],
+          "build_rev": 5,
+          "packed_tests": [
+            [
+              "console_drag",
+              "F8 拖视距再关推边",
+              "即时移镜，速度变灰且不误走"
+            ],
+            [
+              "console_switch",
+              "F7 判定后切回 F8",
+              "反馈保留，两个页面共用面板"
+            ],
+            [
+              "hud_live",
+              "受击后点头像",
+              "血量同步，选回英雄不误走"
+            ],
+            [
+              "hud_layout",
+              "看技能格再按 B",
+              "格子留空，建造仍能操作"
+            ]
+          ]
+        }
+      ]
+    },
+    "plan-building-01": {
+      "id": "plan-building-01",
+      "title": "建造玩法 · 第一次对照",
+      "owner": "Y3-策划",
+      "state": "待确认",
+      "draft": {
+        "outputs/主策划/建造-第一次玩法验证.md": "f5288896ea8a1c26d8cdf6a318ca4c5034aed61265106a190af354f8f9f1a562"
+      },
+      "draft_turn": "01a284fc-a48d-7551-903d-255ccd8fab2c",
+      "rev": 1,
+      "note": "讨论备用。是否继续试墙位对回血的影响，先看世界观和玩家动机。没有开发排期。",
+      "history": [
+        {
+          "by": "Y3-总控",
+          "at": "2026-12-18T01:32:24+08:00",
+          "action": "送审",
+          "id": "plan-building-01",
+          "title": "建造玩法 · 第一次对照",
+          "owner": "Y3-策划",
+          "state": "待确认",
+          "draft": {
+            "outputs/主策划/建造-第一次玩法验证.md": "f5288896ea8a1c26d8cdf6a318ca4c5034aed61265106a190af354f8f9f1a562"
+          },
+          "draft_turn": "01a284fc-a48d-7551-903d-255ccd8fab2c",
+          "rev": 1,
+          "note": "讨论备用。是否继续试墙位对回血的影响，先看世界观和玩家动机。没有开发排期。"
+        }
+      ]
+    },
+    "model-builder-03": {
+      "id": "model-builder-03",
+      "title": "建筑者 03 样模",
+      "owner": "Y3-角色与模型",
+      "state": "验证已记录",
+      "draft": {
+        "outputs/美术/角色/建筑者/03/模型验证与交接.md": "368815f82faccc740b0ddfc53cd6da9a413f0ffe4a31bb74c5cfbe9ba19b4883",
+        "outputs/美术/角色/建筑者/建筑者-03-验证包.zip": "5db2a1fbeda97d292f63f09c68e25d3fb9e6bc4de052e6de4d6c604817f882b6"
+      },
+      "draft_turn": "01a284ee-cffd-7e13-a4be-0b36291606f5",
+      "rev": 3,
+      "note": "本地 Y3 隔离试玩已载入原生建筑者，移动和重开实测通过。04 试玩修正挥锤映射与遮挡，修订项仅离线验收。KK 对局和正式替换未验。",
+      "scope": "隔离验证",
+      "approval": {
+        "turn": "01a28505-1377-7412-82ef-4a309368b8c2",
+        "note": "原窗口获准做隔离副本试看。验证结论由角色窗口留证，不授权替换正式版或复用一次性许可。"
+      },
+      "evidence": {
+        "outputs/美术/角色/建筑者/04/验证记录.md": "9e7a5a89279ce4d4e7e60cd68446607e46fb79dcf95db9102d0a8ca9fa04944e",
+        "outputs/美术/角色/建筑者/04/01-待机.png": "4489fef6db309f7a5ca45358f2fe0c1031c3b2a4fc4df96a1a3ee9524eacc1e2",
+        "outputs/美术/角色/建筑者/04/02-行走.png": "f7f87f1e2f3d3be92e83d8e1a208bbd616e74989009878921ee1e13169c04346",
+        "outputs/美术/角色/建筑者/04/动作回读.json": "926ee8c5d840acb75eeb13fb7ce7dc0318f3affcda9f0b275fe36f9b85a8c1d4",
+        "outputs/美术/角色/建筑者/04/建筑者04-Y3试玩.zip": "970080570132c2763685a105e3e9a44e85b84e2426f78128bd3ddd2fff2e92ab"
+      },
+      "result": "通过",
+      "history": [
+        {
+          "by": "Y3-总控",
+          "at": "2026-12-18T01:32:24+08:00",
+          "action": "送审",
+          "id": "model-builder-03",
+          "title": "建筑者 03 样模",
+          "owner": "Y3-角色与模型",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/角色/建筑者/03/模型验证与交接.md": "368815f82faccc740b0ddfc53cd6da9a413f0ffe4a31bb74c5cfbe9ba19b4883",
+            "outputs/美术/角色/建筑者/建筑者-03-验证包.zip": "5db2a1fbeda97d292f63f09c68e25d3fb9e6bc4de052e6de4d6c604817f882b6"
+          },
+          "draft_turn": "01a284ee-cffd-7e13-a4be-0b36291606f5",
+          "rev": 1,
+          "note": "原始样模与离线检查。验证施工挥锤、战斗和死亡须分别看动作映射。"
+        },
+        {
+          "by": "Y3-总控",
+          "at": "2026-12-18T01:32:24+08:00",
+          "action": "确认",
+          "id": "model-builder-03",
+          "title": "建筑者 03 样模",
+          "owner": "Y3-角色与模型",
+          "state": "已确认",
+          "draft": {
+            "outputs/美术/角色/建筑者/03/模型验证与交接.md": "368815f82faccc740b0ddfc53cd6da9a413f0ffe4a31bb74c5cfbe9ba19b4883",
+            "outputs/美术/角色/建筑者/建筑者-03-验证包.zip": "5db2a1fbeda97d292f63f09c68e25d3fb9e6bc4de052e6de4d6c604817f882b6"
+          },
+          "draft_turn": "01a284ee-cffd-7e13-a4be-0b36291606f5",
+          "rev": 2,
+          "note": "原窗口获准做隔离副本试看。验证结论由角色窗口留证，不授权替换正式版或复用一次性许可。",
+          "scope": "隔离验证",
+          "approval": {
+            "turn": "01a28505-1377-7412-82ef-4a309368b8c2",
+            "note": "原窗口获准做隔离副本试看。验证结论由角色窗口留证，不授权替换正式版或复用一次性许可。"
+          }
+        },
+        {
+          "by": "Y3-角色与模型",
+          "at": "2026-12-18T01:35:28+08:00",
+          "action": "验证完成",
+          "id": "model-builder-03",
+          "title": "建筑者 03 样模",
+          "owner": "Y3-角色与模型",
+          "state": "验证已记录",
+          "draft": {
+            "outputs/美术/角色/建筑者/03/模型验证与交接.md": "368815f82faccc740b0ddfc53cd6da9a413f0ffe4a31bb74c5cfbe9ba19b4883",
+            "outputs/美术/角色/建筑者/建筑者-03-验证包.zip": "5db2a1fbeda97d292f63f09c68e25d3fb9e6bc4de052e6de4d6c604817f882b6"
+          },
+          "draft_turn": "01a284ee-cffd-7e13-a4be-0b36291606f5",
+          "rev": 3,
+          "note": "本地 Y3 隔离试玩已载入原生建筑者，移动和重开实测通过。04 试玩修正挥锤映射与遮挡，修订项仅离线验收。KK 对局和正式替换未验。",
+          "scope": "隔离验证",
+          "approval": {
+            "turn": "01a28505-1377-7412-82ef-4a309368b8c2",
+            "note": "原窗口获准做隔离副本试看。验证结论由角色窗口留证，不授权替换正式版或复用一次性许可。"
+          },
+          "evidence": {
+            "outputs/美术/角色/建筑者/04/验证记录.md": "9e7a5a89279ce4d4e7e60cd68446607e46fb79dcf95db9102d0a8ca9fa04944e",
+            "outputs/美术/角色/建筑者/04/01-待机.png": "4489fef6db309f7a5ca45358f2fe0c1031c3b2a4fc4df96a1a3ee9524eacc1e2",
+            "outputs/美术/角色/建筑者/04/02-行走.png": "f7f87f1e2f3d3be92e83d8e1a208bbd616e74989009878921ee1e13169c04346",
+            "outputs/美术/角色/建筑者/04/动作回读.json": "926ee8c5d840acb75eeb13fb7ce7dc0318f3affcda9f0b275fe36f9b85a8c1d4",
+            "outputs/美术/角色/建筑者/04/建筑者04-Y3试玩.zip": "970080570132c2763685a105e3e9a44e85b84e2426f78128bd3ddd2fff2e92ab"
+          },
+          "result": "通过"
+        }
+      ]
+    },
+    "plan-v01-outpost": {
+      "id": "plan-v01-outpost",
+      "title": "V0.1 · 建立第一个生存据点",
+      "owner": "Y3-策划",
+      "state": "已确认",
+      "draft": {
+        "outputs/主策划/V0.1/第1稿/01-版本策划案.md": "3fc1f0cacb28fa9682b0630968ab062e1a9c8cf3fc08a0593a1ab713ff14fb39",
+        "outputs/主策划/V0.1/第1稿/04-玩法验收清单.md": "ad6185bc7080ecb52231307bcf0ba732f7b473d6c6ceb0de2ffb786a4f55699c"
+      },
+      "draft_turn": "01a28534-101c-7e03-a986-fbf625d50400",
+      "rev": 9,
+      "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。",
+      "approval": {
+        "turn": "01a2853a-5dbc-77f2-9dd0-56ca41fef259",
+        "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。"
+      },
+      "scope": "版本范围",
+      "plan_version": "0.1",
+      "routes": {
+        "Y3-美术": {
+          "priority": "必需",
+          "note": "先讨论一张完整战斗画面，木材刚够造塔，B 列表打开，两路巨蝎来袭。沿用战斗界面 03，先不切图。",
+          "files": {
+            "outputs/主策划/V0.1/第1稿/03-美术与模型需求清单.md": "adb6ab5233f513237de95a6147301e72dc3ee4f24fc5c3c054fa55213d8fd354"
+          },
+          "state": "已交回",
+          "receipt": {
+            "note": "据点整屏 02 和三图对照已送审，原稿仍保留。常驻四建筑仅为布局候选，03.2.2 同版本实拍待下次正常验收补录。",
+            "at": "2026-12-18T03:35:26+08:00",
+            "output": "ui-v01-outpost",
+            "output_rev": 2,
+            "result": "已交回"
+          }
+        },
+        "Y3-角色与模型": {
+          "priority": "可占位",
+          "note": "先对照活木、采集站和射击塔在游戏视距下的轮廓与大小。复用英雄和巨蝎，暂不制作或替换模型。",
+          "files": {
+            "outputs/主策划/V0.1/第1稿/分岗/模型需求.md": "3f13218af018e242756dad305ac7ec83c5ced4e9c3afccedd5bfb55b582660f0"
+          },
+          "state": "待接手"
+        },
+        "Y3-开发": {
+          "priority": "必需",
+          "note": "只核对规则、依赖和接手顺序。首个玩法环节是固定来敌与直墙绕行。保留原暂停项，不启动开发或实测。",
+          "files": {
+            "outputs/主策划/V0.1/第1稿/02-开发需求清单.md": "f66f9fb844b7b187d01f5bd7347ccdae9f002608e9fb82d2720ef80e56c1d853"
+          },
+          "state": "已接手",
+          "receipt": {
+            "note": "首环试玩「开始试玩-先建后战」已交付。按玩家反馈，仅在本试玩版支持进图自由施工、选 1 至 5 只、默认等待 0 秒、连放与实时调时。按 R 重开换布局，单墙转向不改变九格阻挡。独立复核与完整同局回放见生产记录-03.3.2.md。玩家实机待验。V0.1 部分交回，未扩展塔、采集和完整怪潮。",
+            "at": "2026-12-18T06:11:13+08:00",
+            "version": "03.3.2",
+            "result": "已接手"
+          }
+        }
+      },
+      "history": [
+        {
+          "by": "Y3-策划",
+          "at": "2026-12-18T02:33:25+08:00",
+          "action": "送审",
+          "id": "plan-v01-outpost",
+          "title": "V0.1 · 建立第一个生存据点",
+          "owner": "Y3-策划",
+          "state": "待确认",
+          "draft": {
+            "outputs/主策划/V0.1/第1稿/01-版本策划案.md": "3fc1f0cacb28fa9682b0630968ab062e1a9c8cf3fc08a0593a1ab713ff14fb39",
+            "outputs/主策划/V0.1/第1稿/04-玩法验收清单.md": "ad6185bc7080ecb52231307bcf0ba732f7b473d6c6ceb0de2ffb786a4f55699c"
+          },
+          "draft_turn": "01a28534-101c-7e03-a986-fbf625d50400",
+          "rev": 1,
+          "note": "据首轮 V0.1 提案整理。单人短局、木材与四种建筑、巨蝎逐渐增多。具体数字和首图时刻是本稿试调建议。"
+        },
+        {
+          "by": "Y3-策划",
+          "at": "2026-12-18T02:33:39+08:00",
+          "action": "定版分发",
+          "id": "plan-v01-outpost",
+          "title": "V0.1 · 建立第一个生存据点",
+          "owner": "Y3-策划",
+          "state": "已确认",
+          "draft": {
+            "outputs/主策划/V0.1/第1稿/01-版本策划案.md": "3fc1f0cacb28fa9682b0630968ab062e1a9c8cf3fc08a0593a1ab713ff14fb39",
+            "outputs/主策划/V0.1/第1稿/04-玩法验收清单.md": "ad6185bc7080ecb52231307bcf0ba732f7b473d6c6ceb0de2ffb786a4f55699c"
+          },
+          "draft_turn": "01a28534-101c-7e03-a986-fbf625d50400",
+          "rev": 2,
+          "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。",
+          "approval": {
+            "turn": "01a2853a-5dbc-77f2-9dd0-56ca41fef259",
+            "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。"
+          },
+          "scope": "版本范围",
+          "plan_version": "0.1",
+          "routes": {
+            "Y3-美术": {
+              "priority": "必需",
+              "note": "先讨论一张完整战斗画面，木材刚够造塔，B 列表打开，两路巨蝎来袭。沿用战斗界面 03，先不切图。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/03-美术与模型需求清单.md": "adb6ab5233f513237de95a6147301e72dc3ee4f24fc5c3c054fa55213d8fd354"
+              },
+              "state": "待接手"
+            },
+            "Y3-角色与模型": {
+              "priority": "可占位",
+              "note": "先对照活木、采集站和射击塔在游戏视距下的轮廓与大小。复用英雄和巨蝎，暂不制作或替换模型。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/分岗/模型需求.md": "3f13218af018e242756dad305ac7ec83c5ced4e9c3afccedd5bfb55b582660f0"
+              },
+              "state": "待接手"
+            },
+            "Y3-开发": {
+              "priority": "必需",
+              "note": "只核对规则、依赖和接手顺序。首个玩法环节是固定来敌与直墙绕行。保留原暂停项，不启动开发或实测。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/02-开发需求清单.md": "f66f9fb844b7b187d01f5bd7347ccdae9f002608e9fb82d2720ef80e56c1d853"
+              },
+              "state": "待接手"
+            }
+          }
+        },
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T02:37:22+08:00",
+          "action": "需求回执",
+          "id": "plan-v01-outpost",
+          "title": "V0.1 · 建立第一个生存据点",
+          "owner": "Y3-策划",
+          "state": "已确认",
+          "draft": {
+            "outputs/主策划/V0.1/第1稿/01-版本策划案.md": "3fc1f0cacb28fa9682b0630968ab062e1a9c8cf3fc08a0593a1ab713ff14fb39",
+            "outputs/主策划/V0.1/第1稿/04-玩法验收清单.md": "ad6185bc7080ecb52231307bcf0ba732f7b473d6c6ceb0de2ffb786a4f55699c"
+          },
+          "draft_turn": "01a28534-101c-7e03-a986-fbf625d50400",
+          "rev": 3,
+          "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。",
+          "approval": {
+            "turn": "01a2853a-5dbc-77f2-9dd0-56ca41fef259",
+            "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。"
+          },
+          "scope": "版本范围",
+          "plan_version": "0.1",
+          "routes": {
+            "Y3-美术": {
+              "priority": "必需",
+              "note": "先讨论一张完整战斗画面，木材刚够造塔，B 列表打开，两路巨蝎来袭。沿用战斗界面 03，先不切图。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/03-美术与模型需求清单.md": "adb6ab5233f513237de95a6147301e72dc3ee4f24fc5c3c054fa55213d8fd354"
+              },
+              "state": "已接手",
+              "receipt": {
+                "note": "先交一张 16:9 整屏。剩余 03:28，木材 4，三节墙挡东侧，北路开放，B 菜单悬停射击塔。只做视觉提案。",
+                "at": "2026-12-18T02:37:22+08:00",
+                "result": "已接手"
+              }
+            },
+            "Y3-角色与模型": {
+              "priority": "可占位",
+              "note": "先对照活木、采集站和射击塔在游戏视距下的轮廓与大小。复用英雄和巨蝎，暂不制作或替换模型。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/分岗/模型需求.md": "3f13218af018e242756dad305ac7ec83c5ced4e9c3afccedd5bfb55b582660f0"
+              },
+              "state": "待接手"
+            },
+            "Y3-开发": {
+              "priority": "必需",
+              "note": "只核对规则、依赖和接手顺序。首个玩法环节是固定来敌与直墙绕行。保留原暂停项，不启动开发或实测。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/02-开发需求清单.md": "f66f9fb844b7b187d01f5bd7347ccdae9f002608e9fb82d2720ef80e56c1d853"
+              },
+              "state": "待接手"
+            }
+          }
+        },
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T02:40:17+08:00",
+          "action": "需求回执",
+          "id": "plan-v01-outpost",
+          "title": "V0.1 · 建立第一个生存据点",
+          "owner": "Y3-策划",
+          "state": "已确认",
+          "draft": {
+            "outputs/主策划/V0.1/第1稿/01-版本策划案.md": "3fc1f0cacb28fa9682b0630968ab062e1a9c8cf3fc08a0593a1ab713ff14fb39",
+            "outputs/主策划/V0.1/第1稿/04-玩法验收清单.md": "ad6185bc7080ecb52231307bcf0ba732f7b473d6c6ceb0de2ffb786a4f55699c"
+          },
+          "draft_turn": "01a28534-101c-7e03-a986-fbf625d50400",
+          "rev": 4,
+          "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。",
+          "approval": {
+            "turn": "01a2853a-5dbc-77f2-9dd0-56ca41fef259",
+            "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。"
+          },
+          "scope": "版本范围",
+          "plan_version": "0.1",
+          "routes": {
+            "Y3-美术": {
+              "priority": "必需",
+              "note": "先讨论一张完整战斗画面，木材刚够造塔，B 列表打开，两路巨蝎来袭。沿用战斗界面 03，先不切图。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/03-美术与模型需求清单.md": "adb6ab5233f513237de95a6147301e72dc3ee4f24fc5c3c054fa55213d8fd354"
+              },
+              "state": "已交回",
+              "receipt": {
+                "note": "V0.1 据点整屏 01 已送审。三项首眼线索可辨，待确认自动出木与续墙选项是否够醒目。",
+                "at": "2026-12-18T02:40:17+08:00",
+                "output": "ui-v01-outpost",
+                "output_rev": 1,
+                "result": "已交回"
+              }
+            },
+            "Y3-角色与模型": {
+              "priority": "可占位",
+              "note": "先对照活木、采集站和射击塔在游戏视距下的轮廓与大小。复用英雄和巨蝎，暂不制作或替换模型。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/分岗/模型需求.md": "3f13218af018e242756dad305ac7ec83c5ced4e9c3afccedd5bfb55b582660f0"
+              },
+              "state": "待接手"
+            },
+            "Y3-开发": {
+              "priority": "必需",
+              "note": "只核对规则、依赖和接手顺序。首个玩法环节是固定来敌与直墙绕行。保留原暂停项，不启动开发或实测。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/02-开发需求清单.md": "f66f9fb844b7b187d01f5bd7347ccdae9f002608e9fb82d2720ef80e56c1d853"
+              },
+              "state": "待接手"
+            }
+          }
+        },
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T03:35:26+08:00",
+          "action": "需求回执",
+          "id": "plan-v01-outpost",
+          "title": "V0.1 · 建立第一个生存据点",
+          "owner": "Y3-策划",
+          "state": "已确认",
+          "draft": {
+            "outputs/主策划/V0.1/第1稿/01-版本策划案.md": "3fc1f0cacb28fa9682b0630968ab062e1a9c8cf3fc08a0593a1ab713ff14fb39",
+            "outputs/主策划/V0.1/第1稿/04-玩法验收清单.md": "ad6185bc7080ecb52231307bcf0ba732f7b473d6c6ceb0de2ffb786a4f55699c"
+          },
+          "draft_turn": "01a28534-101c-7e03-a986-fbf625d50400",
+          "rev": 5,
+          "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。",
+          "approval": {
+            "turn": "01a2853a-5dbc-77f2-9dd0-56ca41fef259",
+            "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。"
+          },
+          "scope": "版本范围",
+          "plan_version": "0.1",
+          "routes": {
+            "Y3-美术": {
+              "priority": "必需",
+              "note": "先讨论一张完整战斗画面，木材刚够造塔，B 列表打开，两路巨蝎来袭。沿用战斗界面 03，先不切图。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/03-美术与模型需求清单.md": "adb6ab5233f513237de95a6147301e72dc3ee4f24fc5c3c054fa55213d8fd354"
+              },
+              "state": "已交回",
+              "receipt": {
+                "note": "据点整屏 02 和三图对照已送审，原稿仍保留。常驻四建筑仅为布局候选，03.2.2 同版本实拍待下次正常验收补录。",
+                "at": "2026-12-18T03:35:26+08:00",
+                "output": "ui-v01-outpost",
+                "output_rev": 2,
+                "result": "已交回"
+              }
+            },
+            "Y3-角色与模型": {
+              "priority": "可占位",
+              "note": "先对照活木、采集站和射击塔在游戏视距下的轮廓与大小。复用英雄和巨蝎，暂不制作或替换模型。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/分岗/模型需求.md": "3f13218af018e242756dad305ac7ec83c5ced4e9c3afccedd5bfb55b582660f0"
+              },
+              "state": "待接手"
+            },
+            "Y3-开发": {
+              "priority": "必需",
+              "note": "只核对规则、依赖和接手顺序。首个玩法环节是固定来敌与直墙绕行。保留原暂停项，不启动开发或实测。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/02-开发需求清单.md": "f66f9fb844b7b187d01f5bd7347ccdae9f002608e9fb82d2720ef80e56c1d853"
+              },
+              "state": "待接手"
+            }
+          }
+        },
+        {
+          "by": "Y3-开发",
+          "at": "2026-12-18T05:09:07+08:00",
+          "action": "需求回执",
+          "id": "plan-v01-outpost",
+          "title": "V0.1 · 建立第一个生存据点",
+          "owner": "Y3-策划",
+          "state": "已确认",
+          "draft": {
+            "outputs/主策划/V0.1/第1稿/01-版本策划案.md": "3fc1f0cacb28fa9682b0630968ab062e1a9c8cf3fc08a0593a1ab713ff14fb39",
+            "outputs/主策划/V0.1/第1稿/04-玩法验收清单.md": "ad6185bc7080ecb52231307bcf0ba732f7b473d6c6ceb0de2ffb786a4f55699c"
+          },
+          "draft_turn": "01a28534-101c-7e03-a986-fbf625d50400",
+          "rev": 6,
+          "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。",
+          "approval": {
+            "turn": "01a2853a-5dbc-77f2-9dd0-56ca41fef259",
+            "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。"
+          },
+          "scope": "版本范围",
+          "plan_version": "0.1",
+          "routes": {
+            "Y3-美术": {
+              "priority": "必需",
+              "note": "先讨论一张完整战斗画面，木材刚够造塔，B 列表打开，两路巨蝎来袭。沿用战斗界面 03，先不切图。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/03-美术与模型需求清单.md": "adb6ab5233f513237de95a6147301e72dc3ee4f24fc5c3c054fa55213d8fd354"
+              },
+              "state": "已交回",
+              "receipt": {
+                "note": "据点整屏 02 和三图对照已送审，原稿仍保留。常驻四建筑仅为布局候选，03.2.2 同版本实拍待下次正常验收补录。",
+                "at": "2026-12-18T03:35:26+08:00",
+                "output": "ui-v01-outpost",
+                "output_rev": 2,
+                "result": "已交回"
+              }
+            },
+            "Y3-角色与模型": {
+              "priority": "可占位",
+              "note": "先对照活木、采集站和射击塔在游戏视距下的轮廓与大小。复用英雄和巨蝎，暂不制作或替换模型。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/分岗/模型需求.md": "3f13218af018e242756dad305ac7ec83c5ced4e9c3afccedd5bfb55b582660f0"
+              },
+              "state": "待接手"
+            },
+            "Y3-开发": {
+              "priority": "必需",
+              "note": "只核对规则、依赖和接手顺序。首个玩法环节是固定来敌与直墙绕行。保留原暂停项，不启动开发或实测。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/02-开发需求清单.md": "f66f9fb844b7b187d01f5bd7347ccdae9f002608e9fb82d2720ef80e56c1d853"
+              },
+              "state": "已接手",
+              "receipt": {
+                "note": "用户在开发窗口恢复首环和摆放修复。03.3.0 沿用 03.2.2 占位，先放墙，再验东侧一只和三只、绕行、战时施工与重开。后续依次为塔、采集、整局，均待另行授权。转角墙不做。",
+                "at": "2026-12-18T05:09:07+08:00",
+                "result": "已接手"
+              }
+            }
+          }
+        },
+        {
+          "by": "Y3-开发",
+          "at": "2026-12-18T05:22:09+08:00",
+          "action": "需求回执",
+          "id": "plan-v01-outpost",
+          "title": "V0.1 · 建立第一个生存据点",
+          "owner": "Y3-策划",
+          "state": "已确认",
+          "draft": {
+            "outputs/主策划/V0.1/第1稿/01-版本策划案.md": "3fc1f0cacb28fa9682b0630968ab062e1a9c8cf3fc08a0593a1ab713ff14fb39",
+            "outputs/主策划/V0.1/第1稿/04-玩法验收清单.md": "ad6185bc7080ecb52231307bcf0ba732f7b473d6c6ceb0de2ffb786a4f55699c"
+          },
+          "draft_turn": "01a28534-101c-7e03-a986-fbf625d50400",
+          "rev": 7,
+          "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。",
+          "approval": {
+            "turn": "01a2853a-5dbc-77f2-9dd0-56ca41fef259",
+            "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。"
+          },
+          "scope": "版本范围",
+          "plan_version": "0.1",
+          "routes": {
+            "Y3-美术": {
+              "priority": "必需",
+              "note": "先讨论一张完整战斗画面，木材刚够造塔，B 列表打开，两路巨蝎来袭。沿用战斗界面 03，先不切图。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/03-美术与模型需求清单.md": "adb6ab5233f513237de95a6147301e72dc3ee4f24fc5c3c054fa55213d8fd354"
+              },
+              "state": "已交回",
+              "receipt": {
+                "note": "据点整屏 02 和三图对照已送审，原稿仍保留。常驻四建筑仅为布局候选，03.2.2 同版本实拍待下次正常验收补录。",
+                "at": "2026-12-18T03:35:26+08:00",
+                "output": "ui-v01-outpost",
+                "output_rev": 2,
+                "result": "已交回"
+              }
+            },
+            "Y3-角色与模型": {
+              "priority": "可占位",
+              "note": "先对照活木、采集站和射击塔在游戏视距下的轮廓与大小。复用英雄和巨蝎，暂不制作或替换模型。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/分岗/模型需求.md": "3f13218af018e242756dad305ac7ec83c5ced4e9c3afccedd5bfb55b582660f0"
+              },
+              "state": "待接手"
+            },
+            "Y3-开发": {
+              "priority": "必需",
+              "note": "只核对规则、依赖和接手顺序。首个玩法环节是固定来敌与直墙绕行。保留原暂停项，不启动开发或实测。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/02-开发需求清单.md": "f66f9fb844b7b187d01f5bd7347ccdae9f002608e9fb82d2720ef80e56c1d853"
+              },
+              "state": "已接手",
+              "receipt": {
+                "note": "首环已交付「开始试玩-木墙与巨蝎」。修复落墙，固定东口一只/三只、直墙绕行、战中建造、R 重开已离线验证。生产记录-03.3.0.md 及 F7 六项待实机与玩家反馈。全版部分交回，塔、采集、完整怪潮和新美术未纳入。",
+                "at": "2026-12-18T05:22:09+08:00",
+                "version": "03.3.0",
+                "result": "已接手"
+              }
+            }
+          }
+        },
+        {
+          "by": "Y3-开发",
+          "at": "2026-12-18T05:39:47+08:00",
+          "action": "需求回执",
+          "id": "plan-v01-outpost",
+          "title": "V0.1 · 建立第一个生存据点",
+          "owner": "Y3-策划",
+          "state": "已确认",
+          "draft": {
+            "outputs/主策划/V0.1/第1稿/01-版本策划案.md": "3fc1f0cacb28fa9682b0630968ab062e1a9c8cf3fc08a0593a1ab713ff14fb39",
+            "outputs/主策划/V0.1/第1稿/04-玩法验收清单.md": "ad6185bc7080ecb52231307bcf0ba732f7b473d6c6ceb0de2ffb786a4f55699c"
+          },
+          "draft_turn": "01a28534-101c-7e03-a986-fbf625d50400",
+          "rev": 8,
+          "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。",
+          "approval": {
+            "turn": "01a2853a-5dbc-77f2-9dd0-56ca41fef259",
+            "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。"
+          },
+          "scope": "版本范围",
+          "plan_version": "0.1",
+          "routes": {
+            "Y3-美术": {
+              "priority": "必需",
+              "note": "先讨论一张完整战斗画面，木材刚够造塔，B 列表打开，两路巨蝎来袭。沿用战斗界面 03，先不切图。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/03-美术与模型需求清单.md": "adb6ab5233f513237de95a6147301e72dc3ee4f24fc5c3c054fa55213d8fd354"
+              },
+              "state": "已交回",
+              "receipt": {
+                "note": "据点整屏 02 和三图对照已送审，原稿仍保留。常驻四建筑仅为布局候选，03.2.2 同版本实拍待下次正常验收补录。",
+                "at": "2026-12-18T03:35:26+08:00",
+                "output": "ui-v01-outpost",
+                "output_rev": 2,
+                "result": "已交回"
+              }
+            },
+            "Y3-角色与模型": {
+              "priority": "可占位",
+              "note": "先对照活木、采集站和射击塔在游戏视距下的轮廓与大小。复用英雄和巨蝎，暂不制作或替换模型。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/分岗/模型需求.md": "3f13218af018e242756dad305ac7ec83c5ced4e9c3afccedd5bfb55b582660f0"
+              },
+              "state": "待接手"
+            },
+            "Y3-开发": {
+              "priority": "必需",
+              "note": "只核对规则、依赖和接手顺序。首个玩法环节是固定来敌与直墙绕行。保留原暂停项，不启动开发或实测。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/02-开发需求清单.md": "f66f9fb844b7b187d01f5bd7347ccdae9f002608e9fb82d2720ef80e56c1d853"
+              },
+              "state": "已接手",
+              "receipt": {
+                "note": "首环修订版「开始试玩-自由筑墙」已交付。按玩家反馈改每节自由放置、确认扣木取消退回；开面板可开局，F8 可调来敌和施工，敌人悬停提示。英雄 320/48、默认等待 10 秒为试调。已离线复验，详见生产记录-03.3.1.md。全版部分交回，塔、采集和怪潮待后续。",
+                "at": "2026-12-18T05:39:47+08:00",
+                "version": "03.3.1",
+                "result": "已接手"
+              }
+            }
+          }
+        },
+        {
+          "by": "Y3-开发",
+          "at": "2026-12-18T06:11:13+08:00",
+          "action": "需求回执",
+          "id": "plan-v01-outpost",
+          "title": "V0.1 · 建立第一个生存据点",
+          "owner": "Y3-策划",
+          "state": "已确认",
+          "draft": {
+            "outputs/主策划/V0.1/第1稿/01-版本策划案.md": "3fc1f0cacb28fa9682b0630968ab062e1a9c8cf3fc08a0593a1ab713ff14fb39",
+            "outputs/主策划/V0.1/第1稿/04-玩法验收清单.md": "ad6185bc7080ecb52231307bcf0ba732f7b473d6c6ceb0de2ffb786a4f55699c"
+          },
+          "draft_turn": "01a28534-101c-7e03-a986-fbf625d50400",
+          "rev": 9,
+          "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。",
+          "approval": {
+            "turn": "01a2853a-5dbc-77f2-9dd0-56ca41fef259",
+            "note": "用户要求「先把 V0.1 这个版本定下来」，整理四份资料供美术和模型讨论。定单人短局、手采与自动采集、四种建筑和巨蝎生存。参数供试调，未授权实施、替换或发布。"
+          },
+          "scope": "版本范围",
+          "plan_version": "0.1",
+          "routes": {
+            "Y3-美术": {
+              "priority": "必需",
+              "note": "先讨论一张完整战斗画面，木材刚够造塔，B 列表打开，两路巨蝎来袭。沿用战斗界面 03，先不切图。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/03-美术与模型需求清单.md": "adb6ab5233f513237de95a6147301e72dc3ee4f24fc5c3c054fa55213d8fd354"
+              },
+              "state": "已交回",
+              "receipt": {
+                "note": "据点整屏 02 和三图对照已送审，原稿仍保留。常驻四建筑仅为布局候选，03.2.2 同版本实拍待下次正常验收补录。",
+                "at": "2026-12-18T03:35:26+08:00",
+                "output": "ui-v01-outpost",
+                "output_rev": 2,
+                "result": "已交回"
+              }
+            },
+            "Y3-角色与模型": {
+              "priority": "可占位",
+              "note": "先对照活木、采集站和射击塔在游戏视距下的轮廓与大小。复用英雄和巨蝎，暂不制作或替换模型。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/分岗/模型需求.md": "3f13218af018e242756dad305ac7ec83c5ced4e9c3afccedd5bfb55b582660f0"
+              },
+              "state": "待接手"
+            },
+            "Y3-开发": {
+              "priority": "必需",
+              "note": "只核对规则、依赖和接手顺序。首个玩法环节是固定来敌与直墙绕行。保留原暂停项，不启动开发或实测。",
+              "files": {
+                "outputs/主策划/V0.1/第1稿/02-开发需求清单.md": "f66f9fb844b7b187d01f5bd7347ccdae9f002608e9fb82d2720ef80e56c1d853"
+              },
+              "state": "已接手",
+              "receipt": {
+                "note": "首环试玩「开始试玩-先建后战」已交付。按玩家反馈，仅在本试玩版支持进图自由施工、选 1 至 5 只、默认等待 0 秒、连放与实时调时。按 R 重开换布局，单墙转向不改变九格阻挡。独立复核与完整同局回放见生产记录-03.3.2.md。玩家实机待验。V0.1 部分交回，未扩展塔、采集和完整怪潮。",
+                "at": "2026-12-18T06:11:13+08:00",
+                "version": "03.3.2",
+                "result": "已接手"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "ui-v01-outpost": {
+      "id": "ui-v01-outpost",
+      "title": "V0.1 · 据点整屏 01",
+      "owner": "Y3-美术",
+      "state": "待确认",
+      "draft": {
+        "outputs/美术/V0.1/状态03-两路来袭/逆流-两路来袭.png": "e3113850928885128dd8da2dcf8c7921fa5e8317a4c19c4e0916ebbc80f00589"
+      },
+      "draft_turn": "01a288ea-2182-7b21-852c-a1464b52d6b0",
+      "rev": 3,
+      "note": "沿用《逆流》及《初遇巨蝎》的机位、地貌和底栏。剩余 03:28，三节墙、三只巨蝎、采集架和治疗核心，光标悬停 4 木射击塔。右下常驻四格沿用上稿候选，未验证操作，非 Y3 实拍，未授权接入。",
+      "history": [
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T02:40:16+08:00",
+          "action": "送审",
+          "id": "ui-v01-outpost",
+          "title": "V0.1 · 据点整屏 01",
+          "owner": "Y3-美术",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/V0.1/第1稿/据点-01-整屏.png": "20a2c1955f2bf4036f5a0ff1dcbbf60d1eb5ff51e5700504067ecf26d8912a3b",
+            "outputs/美术/V0.1/第1稿/画面说明.md": "b033a9853cc4746a0565e529e4bd82d980958b1530fa0431ba22ba177c66c52e"
+          },
+          "draft_turn": "01a2854a-6e4b-72b2-af11-2abc84c3826e",
+          "rev": 1,
+          "note": "木材刚够造塔，北面出现第三只巨蝎，V 悬停。只看整屏构图、信息和选项，未切图、未接入。"
+        },
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T03:35:16+08:00",
+          "action": "送审",
+          "id": "ui-v01-outpost",
+          "title": "V0.1 · 据点整屏 01",
+          "owner": "Y3-美术",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/V0.1/第2稿/据点-02-整屏.png": "4448b3aa5cf231b5ebed24bf0014893cb3365a77048168e30b852cd5583cdc2e",
+            "outputs/美术/V0.1/第2稿/三图对照.png": "f1432f3cac5860a2204b6cc24969dd4dfeab6fec00fc69ca152465f3621513f7",
+            "outputs/美术/V0.1/第2稿/三图对照.html": "0d3dd817e79076380d67b7e1ecbfc837a785b43b832e6f65035e8ba04fe22cce",
+            "outputs/美术/V0.1/第2稿/画面说明.md": "594eb9718fd1e9b221abcf262b17e8e6e0ca0691a7e8532e4d7fcea0310995a8",
+            "outputs/美术/V0.1/第2稿/原始参考/Dota2-35分22秒.png": "e79723922bddb4693d30fc86a3e70e49edbc756a5c8d894a1ba7d8744bcea9ad",
+            "outputs/美术/V0.1/第2稿/原始参考/Y3-Demo02-修正前实机.png": "58e725ae6317d98120e65bbbc0049174f571b066fc6c7ba8e54df7459d0c5cca",
+            "outputs/美术/V0.1/第2稿/原始参考/据点-01-整屏.png": "20a2c1955f2bf4036f5a0ff1dcbbf60d1eb5ff51e5700504067ecf26d8912a3b"
+          },
+          "draft_turn": "01a2857a-2eff-76a3-9986-69744dea93d5",
+          "rev": 2,
+          "note": "据点整屏 02，第一稿保留。右下常驻四建筑为新候选，沿用自由镜头。对照图使用 Demo 02 历史实机，03.2.2 尚缺实拍，未改游戏。"
+        },
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T19:32:08+08:00",
+          "action": "送审",
+          "id": "ui-v01-outpost",
+          "title": "V0.1 · 据点整屏 01",
+          "owner": "Y3-美术",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/V0.1/状态03-两路来袭/逆流-两路来袭.png": "e3113850928885128dd8da2dcf8c7921fa5e8317a4c19c4e0916ebbc80f00589"
+          },
+          "draft_turn": "01a288ea-2182-7b21-852c-a1464b52d6b0",
+          "rev": 3,
+          "note": "沿用《逆流》及《初遇巨蝎》的机位、地貌和底栏。剩余 03:28，三节墙、三只巨蝎、采集架和治疗核心，光标悬停 4 木射击塔。右下常驻四格沿用上稿候选，未验证操作，非 Y3 实拍，未授权接入。"
+        }
+      ]
+    },
+    "ui-v01-tower-preview": {
+      "id": "ui-v01-tower-preview",
+      "title": "V0.1 · 射击塔落点预览",
+      "owner": "Y3-美术",
+      "state": "待确认",
+      "draft": {
+        "outputs/美术/V0.1/第1稿/射击塔-落点预览-01.png": "23eea314ffa5bcc9aa60924eb03387d2458bdb8bcd96b2588defd12f99ea1817",
+        "outputs/美术/V0.1/第1稿/射击塔-落点说明.md": "e738b7bec016adafd260535482d8176e015a3a563bce7fa3fdb851d19ae279da"
+      },
+      "draft_turn": "01a28558-5f8a-73d2-ab5d-4941ad5293c4",
+      "rev": 1,
+      "note": "仅讨论选塔后的位置、占地与射程。玩家反馈按 V 不顺手，建造入口另议，第一稿保留。",
+      "history": [
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T02:53:09+08:00",
+          "action": "送审",
+          "id": "ui-v01-tower-preview",
+          "title": "V0.1 · 射击塔落点预览",
+          "owner": "Y3-美术",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/V0.1/第1稿/射击塔-落点预览-01.png": "23eea314ffa5bcc9aa60924eb03387d2458bdb8bcd96b2588defd12f99ea1817",
+            "outputs/美术/V0.1/第1稿/射击塔-落点说明.md": "e738b7bec016adafd260535482d8176e015a3a563bce7fa3fdb851d19ae279da"
+          },
+          "draft_turn": "01a28558-5f8a-73d2-ab5d-4941ad5293c4",
+          "rev": 1,
+          "note": "仅讨论选塔后的位置、占地与射程。玩家反馈按 V 不顺手，建造入口另议，第一稿保留。"
+        }
+      ]
+    },
+    "ui-v01-build-prototype": {
+      "id": "ui-v01-build-prototype",
+      "title": "V0.1 · 建造交互原型 01",
+      "owner": "Y3-美术",
+      "state": "待确认",
+      "draft": {
+        "outputs/美术/V0.1/建造交互01/开始试玩.html": "43bf504c2fb5c93888f7c25aa0557301a3fd0da662f77874bba19ea55cab9edb",
+        "outputs/美术/V0.1/建造交互01/两路来袭.png": "230f3a73f847f0a175f3316d51351eb6de1994a568613db013b272b8ea8144f5",
+        "outputs/美术/V0.1/建造交互01/试玩说明.md": "821b79508d94242db93ffbd47454ef3c548f7ed305b470fe25fef9e916546304"
+      },
+      "draft_turn": "01a28564-3d0d-7112-b8ea-2459eca7455c",
+      "rev": 1,
+      "note": "仅供玩家试手的本地网页原型。常驻建造栏、数字直选、预览取消与施工改令均为交互候选。第一稿保留，不替换原版或授权 Y3 接入。",
+      "history": [
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T03:13:21+08:00",
+          "action": "送审",
+          "id": "ui-v01-build-prototype",
+          "title": "V0.1 · 建造交互原型 01",
+          "owner": "Y3-美术",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/V0.1/建造交互01/开始试玩.html": "43bf504c2fb5c93888f7c25aa0557301a3fd0da662f77874bba19ea55cab9edb",
+            "outputs/美术/V0.1/建造交互01/两路来袭.png": "230f3a73f847f0a175f3316d51351eb6de1994a568613db013b272b8ea8144f5",
+            "outputs/美术/V0.1/建造交互01/试玩说明.md": "821b79508d94242db93ffbd47454ef3c548f7ed305b470fe25fef9e916546304"
+          },
+          "draft_turn": "01a28564-3d0d-7112-b8ea-2459eca7455c",
+          "rev": 1,
+          "note": "仅供玩家试手的本地网页原型。常驻建造栏、数字直选、预览取消与施工改令均为交互候选。第一稿保留，不替换原版或授权 Y3 接入。"
+        }
+      ]
+    },
+    "art-world-return": {
+      "id": "art-world-return",
+      "title": "世界观 · 深渊中层《归营》",
+      "owner": "Y3-美术",
+      "state": "待确认",
+      "draft": {
+        "outputs/美术/世界观/02-逆流/地底荧河-逆流.png": "57915aef5613b1783e7946a6ab4b8227a044e8a52d1704bfc486692949d5fb69",
+        "outputs/美术/世界观/02-逆流/画面说明.md": "0b392dc6dabca9b9edb85095aa6fb110cad619a9db96087d61875d1b58a9b714"
+      },
+      "draft_turn": "01a285a9-aff2-7f31-9cd5-9fb2067d95a4",
+      "rev": 2,
+      "note": "世界观 02《逆流》取代《归营》为当前讨论稿，前稿留存。仅看幽暗地底、多色荧光与异质生态，不定战斗镜头，不增 V0.1 内容。",
+      "history": [
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T04:18:21+08:00",
+          "action": "送审",
+          "id": "art-world-return",
+          "title": "世界观 · 深渊中层《归营》",
+          "owner": "Y3-美术",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/世界观/01-归营/深渊中层-归营.png": "1ec8469ebf207ccfa25f9a84d0f95125e6b291400315a55cee07e7d4ec31d5f0",
+            "outputs/美术/世界观/01-归营/画面说明.md": "2fa49410e7f8335704923a70bf180bb87aa609d3b8f578b7409082e25f8a6fd2"
+          },
+          "draft_turn": "01a285a5-d047-7042-a094-78b8ba80a10e",
+          "rev": 1,
+          "note": "环境概念 01，仅讨论自然、遗迹与回营氛围。远期双人场景不增加 V0.1 功能。保留据点两稿，未定版或接入。"
+        },
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T04:22:39+08:00",
+          "action": "送审",
+          "id": "art-world-return",
+          "title": "世界观 · 深渊中层《归营》",
+          "owner": "Y3-美术",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/世界观/02-逆流/地底荧河-逆流.png": "57915aef5613b1783e7946a6ab4b8227a044e8a52d1704bfc486692949d5fb69",
+            "outputs/美术/世界观/02-逆流/画面说明.md": "0b392dc6dabca9b9edb85095aa6fb110cad619a9db96087d61875d1b58a9b714"
+          },
+          "draft_turn": "01a285a9-aff2-7f31-9cd5-9fb2067d95a4",
+          "rev": 2,
+          "note": "世界观 02《逆流》取代《归营》为当前讨论稿，前稿留存。仅看幽暗地底、多色荧光与异质生态，不定战斗镜头，不增 V0.1 内容。"
+        }
+      ]
+    },
+    "art-first-terrain": {
+      "id": "art-first-terrain",
+      "title": "原始地貌 01 · 初抵",
+      "owner": "Y3-美术",
+      "state": "待确认",
+      "draft": {
+        "outputs/美术/原始地貌/02-根下/同机位植被对照.html": "020bd0218848fc7be7d2676feec92e3959bae9dcbe4789cce180adfb2db6fcf0",
+        "outputs/美术/原始地貌/02-根下/深渊初抵-植被调整.png": "2f1e2d014dd7ccc686cc7dc41e188720cd21d56134c1b717f7960b6cf8da84c7",
+        "outputs/美术/原始地貌/02-根下/调整说明.md": "40b23906b97ef5c57c3111e7c72abed2c7ff46e44d288903c4308c718cd43434",
+        "outputs/美术/原始地貌/01-初抵/深渊初抵-原始地貌.png": "1cc075bf5d09b2ccaf3b9c970237597910cee02d024f9e9e19cac5e528a9d662"
+      },
+      "draft_turn": "01a285c1-dfaf-79c2-bbee-9cfd6a580c01",
+      "rev": 2,
+      "note": "初抵 02 · 根下。只比较左上卷叶与暗色叶丛。对照页固定第一稿右侧和地面，保留两张原图。仅环境讨论，未定稿或接入。",
+      "history": [
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T04:46:08+08:00",
+          "action": "送审",
+          "id": "art-first-terrain",
+          "title": "原始地貌 01 · 初抵",
+          "owner": "Y3-美术",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/原始地貌/01-初抵/深渊初抵-原始地貌.png": "1cc075bf5d09b2ccaf3b9c970237597910cee02d024f9e9e19cac5e528a9d662",
+            "outputs/美术/原始地貌/01-初抵/取景与生成说明.md": "f68a7a96cd52a30be07fa8006f6422b804e4bdd23fa7975fa6484f5b5adbe2d3"
+          },
+          "draft_turn": "01a285be-3ccb-7da3-9f47-cf3d93934224",
+          "rev": 1,
+          "note": "玩家初入深渊的高位斜俯视地貌概念，沿用战斗界面 03 的取景和《逆流》生态。无人、无建筑、无界面。仅讨论画面，不作为 Y3 实拍或接入。"
+        },
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T04:49:39+08:00",
+          "action": "送审",
+          "id": "art-first-terrain",
+          "title": "原始地貌 01 · 初抵",
+          "owner": "Y3-美术",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/原始地貌/02-根下/同机位植被对照.html": "020bd0218848fc7be7d2676feec92e3959bae9dcbe4789cce180adfb2db6fcf0",
+            "outputs/美术/原始地貌/02-根下/深渊初抵-植被调整.png": "2f1e2d014dd7ccc686cc7dc41e188720cd21d56134c1b717f7960b6cf8da84c7",
+            "outputs/美术/原始地貌/02-根下/调整说明.md": "40b23906b97ef5c57c3111e7c72abed2c7ff46e44d288903c4308c718cd43434",
+            "outputs/美术/原始地貌/01-初抵/深渊初抵-原始地貌.png": "1cc075bf5d09b2ccaf3b9c970237597910cee02d024f9e9e19cac5e528a9d662"
+          },
+          "draft_turn": "01a285c1-dfaf-79c2-bbee-9cfd6a580c01",
+          "rev": 2,
+          "note": "初抵 02 · 根下。只比较左上卷叶与暗色叶丛。对照页固定第一稿右侧和地面，保留两张原图。仅环境讨论，未定稿或接入。"
+        }
+      ]
+    },
+    "ui-v01-entry": {
+      "id": "ui-v01-entry",
+      "title": "V0.1 · 初次进入 · 开局整屏",
+      "owner": "Y3-美术",
+      "state": "待确认",
+      "draft": {
+        "outputs/美术/V0.1/状态02-初次进入/初次进入-同机位整屏.png": "9e2b9fef40add2c18ac79db72c5b9701526874eb6fb013972ee9af4bdf333ff7",
+        "outputs/美术/V0.1/状态02-初次进入/初次进入-分层对照.html": "448f81c837ffa27ed10a0e53613d202f66c19ff9b7220f6bb6a567b2d93642ef",
+        "outputs/美术/V0.1/状态02-初次进入/画面说明.md": "46b92e65506d34b4ad0907c3c450a0589597e81468a0fa5db2c33a56529fe854",
+        "outputs/美术/V0.1/状态02-初次进入/初次进入-整屏.png": "ce4693384d3b529d985fe783da1ae3d46828a3dcc42e58026f103708ef26d1a8"
+      },
+      "draft_turn": "01a285cb-6d2d-7aa2-81d3-f8d4e930d968",
+      "rev": 1,
+      "note": "状态 02 供讨论。原地貌、单人和完整开局可同机位切换。剩余 06:00，持有 5 木，场上无建筑和敌人。小地图与四格常驻为候选，未接入 Y3。",
+      "history": [
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T05:11:25+08:00",
+          "action": "送审",
+          "id": "ui-v01-entry",
+          "title": "V0.1 · 初次进入 · 开局整屏",
+          "owner": "Y3-美术",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/V0.1/状态02-初次进入/初次进入-同机位整屏.png": "9e2b9fef40add2c18ac79db72c5b9701526874eb6fb013972ee9af4bdf333ff7",
+            "outputs/美术/V0.1/状态02-初次进入/初次进入-分层对照.html": "448f81c837ffa27ed10a0e53613d202f66c19ff9b7220f6bb6a567b2d93642ef",
+            "outputs/美术/V0.1/状态02-初次进入/画面说明.md": "46b92e65506d34b4ad0907c3c450a0589597e81468a0fa5db2c33a56529fe854",
+            "outputs/美术/V0.1/状态02-初次进入/初次进入-整屏.png": "ce4693384d3b529d985fe783da1ae3d46828a3dcc42e58026f103708ef26d1a8"
+          },
+          "draft_turn": "01a285cb-6d2d-7aa2-81d3-f8d4e930d968",
+          "rev": 1,
+          "note": "状态 02 供讨论。原地貌、单人和完整开局可同机位切换。剩余 06:00，持有 5 木，场上无建筑和敌人。小地图与四格常驻为候选，未接入 Y3。"
+        }
+      ]
+    },
+    "ui-v01-entry-light": {
+      "id": "ui-v01-entry-light",
+      "title": "V0.1 · 逆流 · 开局动态光效",
+      "owner": "Y3-美术",
+      "state": "待确认",
+      "draft": {
+        "outputs/美术/V0.1/状态02-动态光效/逆流-18秒动态光效.mp4": "95be7a4dae82793bdc8b87d2f1465f994c7a5a7004cf32ca82f113dc775715ef",
+        "outputs/美术/V0.1/状态02-动态光效/逆流-同机位光效对照.html": "088cd25e26bfd40ecf30b29c6137ea5095e7b586a817de4b4293f0991744e266",
+        "outputs/美术/V0.1/状态02-动态光效/预览说明.md": "500a2a4be8043d2e38192b9e95ba7bab54b943a1f9b110f701f41882bb74b8b3"
+      },
+      "draft_turn": "01a285e2-5235-71d1-8448-826de84afb47",
+      "rev": 1,
+      "note": "同机位光照预览，18 秒、1080p、60 帧。采用 206612 同模型实拍，保留静态界面。仅供讨论，未实机接入。",
+      "history": [
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T05:44:49+08:00",
+          "action": "送审",
+          "id": "ui-v01-entry-light",
+          "title": "V0.1 · 逆流 · 开局动态光效",
+          "owner": "Y3-美术",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/V0.1/状态02-动态光效/逆流-18秒动态光效.mp4": "95be7a4dae82793bdc8b87d2f1465f994c7a5a7004cf32ca82f113dc775715ef",
+            "outputs/美术/V0.1/状态02-动态光效/逆流-同机位光效对照.html": "088cd25e26bfd40ecf30b29c6137ea5095e7b586a817de4b4293f0991744e266",
+            "outputs/美术/V0.1/状态02-动态光效/预览说明.md": "500a2a4be8043d2e38192b9e95ba7bab54b943a1f9b110f701f41882bb74b8b3"
+          },
+          "draft_turn": "01a285e2-5235-71d1-8448-826de84afb47",
+          "rev": 1,
+          "note": "同机位光照预览，18 秒、1080p、60 帧。采用 206612 同模型实拍，保留静态界面。仅供讨论，未实机接入。"
+        }
+      ]
+    },
+    "ui-art01-terrain": {
+      "id": "ui-art01-terrain",
+      "title": "Demo Art 01 · 深渊地貌和动态光试景",
+      "owner": "Y3-美术",
+      "state": "待确认",
+      "draft": {
+        "outputs/美术/V0.1/Demo-Art-01/资源盘点.md": "dde386ebb988d65fcff9a0873507d0d78375abd27e8ac39c7155c8e789708206",
+        "outputs/美术/V0.1/Demo-Art-01/看实机.html": "845516b5a5fdd05eb409bc37dbc315028ff2d0e4630d6c22e49a7bc1e187fecd",
+        "outputs/美术/V0.1/Demo-Art-01/实测结论.md": "f774b8aa6674523b83ee0cd1e961976234cde791e9827486f2d1aba14ed47a30",
+        "outputs/美术/V0.1/Demo-Art-01/Art01-Y3实录.mp4": "0309be4aba55bdbf62dcfe4ca6bbdedef2405632c8a25db25c664ac071ca6fa9",
+        "outputs/美术/V0.1/Demo-Art-01/实测记录.txt": "f8cdbbadeacbfd069eeeca22e0ba047769f5eb9b615faf53a15e41b316f9cae5",
+        "outputs/美术/V0.1/Demo-Art-01/采样.csv": "5a56b91d632d1b53f06b501f3136d4b67c578850ad2fc90a8a5e65e71ce1c21f",
+        "outputs/美术/V0.1/Demo-Art-01/原始文件校验.json": "9d31427c9368d167a6af6ff1b64936b5c4880141f264ec9528e801aa0a24d7c3",
+        "outputs/美术/V0.1/Demo-Art-01/原帧/D_high.png": "911f030a6eb0400f0a89711a2f4e74ec0fdab09d4b037d673ba9bd1339e4311c",
+        "outputs/美术/V0.1/Demo-Art-01/原帧/A.png": "64b945772d9a66ad5a2bbd214df24e9ba6e8718d8915b82c33b6451070f60a91",
+        "outputs/美术/V0.1/Demo-Art-01/原帧/B.png": "58207ce442f1b1a1bc61b1aa7b14bc0e2e17d277d6cbc6a2c1405d37e9609ceb",
+        "outputs/美术/V0.1/Demo-Art-01/原帧/C_low.png": "1477e75ac3d5341f783c8329f66634bacfb5aec03d1df109a4ad6435d8cf7488",
+        "outputs/美术/V0.1/Demo-Art-01/原帧/C_high.png": "eb6930432405eca7d0001fff3ba5d85fb004d47b3df2efe460df3a86062ca60b",
+        "outputs/美术/V0.1/Demo-Art-01/原帧/D_low.png": "738c31ecde94ff440fb0418259d3b34c44f1ebaa7239266dc44bd9995b1720b8",
+        "outputs/美术/V0.1/Demo-Art-01/原帧/near.png": "aa9c0cf4a1d213dd7f6b84adc5ed971806fa543b154d966c7c86182295608df6",
+        "outputs/美术/V0.1/Demo-Art-01/原帧/return.png": "70ad58372e5becfbe109c2c819c32afcfee483e9fe481dbbcdde1a3e6a4d1182",
+        "outputs/美术/V0.1/Demo-Art-01/原帧/pan.png": "84ce7551116c60d7310a3b411d48960a6befe26c7a91c9ae30002d0970568661",
+        "outputs/美术/V0.1/Demo-Art-01/原帧/wide.png": "442128b5332b028a3e0ebb1963ffec2d9e6b1daabce50616d2fe12f1d9d57f99"
+      },
+      "draft_turn": "01a28607-762a-7a33-85ab-fa692bbb3464",
+      "rev": 1,
+      "note": "Y3 独立实测。10 张原帧与 8 秒采样，局部冷暖光成立，地貌与最大视距边界待改。仅讨论试景方向，未接入主试玩包。",
+      "history": [
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T06:19:26+08:00",
+          "action": "送审",
+          "id": "ui-art01-terrain",
+          "title": "Demo Art 01 · 深渊地貌和动态光试景",
+          "owner": "Y3-美术",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/V0.1/Demo-Art-01/资源盘点.md": "dde386ebb988d65fcff9a0873507d0d78375abd27e8ac39c7155c8e789708206",
+            "outputs/美术/V0.1/Demo-Art-01/看实机.html": "845516b5a5fdd05eb409bc37dbc315028ff2d0e4630d6c22e49a7bc1e187fecd",
+            "outputs/美术/V0.1/Demo-Art-01/实测结论.md": "f774b8aa6674523b83ee0cd1e961976234cde791e9827486f2d1aba14ed47a30",
+            "outputs/美术/V0.1/Demo-Art-01/Art01-Y3实录.mp4": "0309be4aba55bdbf62dcfe4ca6bbdedef2405632c8a25db25c664ac071ca6fa9",
+            "outputs/美术/V0.1/Demo-Art-01/实测记录.txt": "f8cdbbadeacbfd069eeeca22e0ba047769f5eb9b615faf53a15e41b316f9cae5",
+            "outputs/美术/V0.1/Demo-Art-01/采样.csv": "5a56b91d632d1b53f06b501f3136d4b67c578850ad2fc90a8a5e65e71ce1c21f",
+            "outputs/美术/V0.1/Demo-Art-01/原始文件校验.json": "9d31427c9368d167a6af6ff1b64936b5c4880141f264ec9528e801aa0a24d7c3",
+            "outputs/美术/V0.1/Demo-Art-01/原帧/D_high.png": "911f030a6eb0400f0a89711a2f4e74ec0fdab09d4b037d673ba9bd1339e4311c",
+            "outputs/美术/V0.1/Demo-Art-01/原帧/A.png": "64b945772d9a66ad5a2bbd214df24e9ba6e8718d8915b82c33b6451070f60a91",
+            "outputs/美术/V0.1/Demo-Art-01/原帧/B.png": "58207ce442f1b1a1bc61b1aa7b14bc0e2e17d277d6cbc6a2c1405d37e9609ceb",
+            "outputs/美术/V0.1/Demo-Art-01/原帧/C_low.png": "1477e75ac3d5341f783c8329f66634bacfb5aec03d1df109a4ad6435d8cf7488",
+            "outputs/美术/V0.1/Demo-Art-01/原帧/C_high.png": "eb6930432405eca7d0001fff3ba5d85fb004d47b3df2efe460df3a86062ca60b",
+            "outputs/美术/V0.1/Demo-Art-01/原帧/D_low.png": "738c31ecde94ff440fb0418259d3b34c44f1ebaa7239266dc44bd9995b1720b8",
+            "outputs/美术/V0.1/Demo-Art-01/原帧/near.png": "aa9c0cf4a1d213dd7f6b84adc5ed971806fa543b154d966c7c86182295608df6",
+            "outputs/美术/V0.1/Demo-Art-01/原帧/return.png": "70ad58372e5becfbe109c2c819c32afcfee483e9fe481dbbcdde1a3e6a4d1182",
+            "outputs/美术/V0.1/Demo-Art-01/原帧/pan.png": "84ce7551116c60d7310a3b411d48960a6befe26c7a91c9ae30002d0970568661",
+            "outputs/美术/V0.1/Demo-Art-01/原帧/wide.png": "442128b5332b028a3e0ebb1963ffec2d9e6b1daabce50616d2fe12f1d9d57f99"
+          },
+          "draft_turn": "01a28607-762a-7a33-85ab-fa692bbb3464",
+          "rev": 1,
+          "note": "Y3 独立实测。10 张原帧与 8 秒采样，局部冷暖光成立，地貌与最大视距边界待改。仅讨论试景方向，未接入主试玩包。"
+        }
+      ]
+    },
+    "ui-art02-rift": {
+      "id": "ui-art02-rift",
+      "title": "Demo Art 02 · 无特效岩壁与裂口",
+      "owner": "Y3-美术",
+      "state": "待确认",
+      "draft": {
+        "outputs/美术/V0.1/Demo-Art-02/岩壁对照.html": "e2207a7af216548a95ba6d4811b3a33c1bf83aceba23a7c452357984cb06aea7",
+        "outputs/美术/V0.1/Demo-Art-02/修正版核验.md": "82e36ef15e1d5edd5b444ea5a4b1622ebf4d5bd3323b80c059f56a514d165f64",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/记录.txt": "39a3e019f630129fc443a2f41e18cce3e099a770fb1b4c1e1101e3c307863a6d",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/SHA256.json": "0a0db33d5eb733a4745ef9d4f62139d79aacba9852683495d66f87fd085bf256",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/差异计数.json": "27d5cdfc5e5ef79a819adfd925fa0ab052a5556bbe18b60d206e69edad59daed",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/mineral_night.png": "0a4b1f5e9a54e6d3c9ad201dc7083daccdbc82688f59ab7bdcd0bbb7fcd393d1",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/flat_night.png": "ef330521200f819a7ab7302222c10c11e18fe09e5846d35a91766b9db9d7511d",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/mineral_day.png": "c689fc262cfccf5156e58cd7cb2caba262c1df972ac875fa6dc6d4e7f12d704b",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/flat_day.png": "8d609e63c3cc3498643b66a42cb4cd7c58a9cb20de407190a4f52b2ea5dda6ac",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/raw_day.png": "dd9eb0a8872099a741f21b3d973765fe3f3d979bead12f94bdd9bf69d6ff7434",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/cut_day.png": "c00b96468777e2bcea160186acdf79c084de71a020545a26c58293211058de4f",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/raw_night.png": "c6dc6344a0bd8960ffc0098a6034f0da63930001cccd09482e2b30b9ef32f141",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/cut_night.png": "1a5a268c46b650100a12eba0badc7a0dab1f08ee2cfe42594ebdac6b9f5f73af",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/floor_night.png": "5bdebfefadd1b0ad062ac3659ca43af9ad89dd33ebbd6fcda0b4991db6df3dda",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/floor_close.png": "c311230e4b0bd79f8730a811aa71aa7e8060ba2c12441bd6a9ae20e833d5bc55",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/flat_close.png": "0f997fc7e01e0903279b633225e5d9b82249f1abe448488ceb21c6a5aa11787f",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/base_night.png": "6d819495f30baa1f48e7203831c76c60757dbe2f6057d60f1ff49a85099b6f38",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/cut_pan.png": "dccb0641f6277bc3b70b0f9a3d5b44ae6d1649efb4514dc33497b43c963c2a78",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/cut_wide.png": "a7c4b9e3ddc60fff337748e4b7c29c51d1a720bf105b146f97aa4af0cad886c7",
+        "outputs/美术/V0.1/Demo-Art-02/修正版/cut_close.png": "5f8cf533962bd5e2b6e0c78a2933f406ae48e6b1c71a0b02befe3779d4307e08",
+        "outputs/美术/V0.1/Demo-Art-02/首轮核验.md": "be66facd22d8e43d80a4825d52112fcc2a88db669c87ee4ee55d6299b2b79e6b",
+        "outputs/美术/V0.1/Demo-Art-02/首轮对照.html": "83c6751e8ed7144efd6967d661f02094e60ae6c354aa9cf1d791f84d891292f9",
+        "outputs/美术/V0.1/Demo-Art-02/首轮/记录.txt": "ff9b93f79a79f7007e18f913056e241dffb942bb4c491bbcbee23f2a6877b033",
+        "outputs/美术/V0.1/Demo-Art-02/首轮/SHA256.json": "1b043da280011d2de52e7b3a685729f49c88a56cc3397fe71f823f998b050bad",
+        "outputs/美术/V0.1/Demo-Art-02/首轮/差异计数.json": "ce7b7ef3468aa3cff99b110bc36af08f45cb0f25a2f7acafd5c06570dfd16c57",
+        "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_close.png": "a0a0e2e75d9ddc9f90b680258c1ed963565e61c33e4bc9cd95e1f2dbf679d3af",
+        "outputs/美术/V0.1/Demo-Art-02/首轮/base_night.png": "65927ee52e6e8632071e475d92cd673134839fe57cf4ab809ce4069786d98538",
+        "outputs/美术/V0.1/Demo-Art-02/首轮/mass_night.png": "b97b4c084c353efaac7702f3c2548ae2688ffceab6027d05d0a77fac1b0f37c6",
+        "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_night.png": "6bb41e011779f032a023f6101c819b822c4003f5f552a270ec5808660ae3fa8a",
+        "outputs/美术/V0.1/Demo-Art-02/首轮/y_night.png": "2a6b54efb40dd1a4eba5823fb3db40172cafeb595767fc20bf8177d8a23e3d47",
+        "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_day.png": "c930bc0f7d204341c2c64ff46e44ef003590f540c1d8b2d04716465828f3c1fc",
+        "outputs/美术/V0.1/Demo-Art-02/首轮/local_night.png": "efafe76d399a085b5993a8264209d5e4a94b74edb2aab0dede66c2894edcbcec",
+        "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_wide.png": "b7ca8960a8d00848aae48ee4ec97a70dceb28b440cc1503e9c94a32a0c269d13"
+      },
+      "draft_turn": "01a28627-13a9-7780-bbc6-100aa225ad24",
+      "rev": 2,
+      "note": "修正版实测 22 帧。轻染岩面可继续，裂口仍像石路。仅用于讨论，不接入主试玩。",
+      "history": [
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T06:35:21+08:00",
+          "action": "送审",
+          "id": "ui-art02-rift",
+          "title": "Demo Art 02 · 无特效岩壁与裂口",
+          "owner": "Y3-美术",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/V0.1/Demo-Art-02/首轮核验.md": "be66facd22d8e43d80a4825d52112fcc2a88db669c87ee4ee55d6299b2b79e6b",
+            "outputs/美术/V0.1/Demo-Art-02/首轮对照.html": "83c6751e8ed7144efd6967d661f02094e60ae6c354aa9cf1d791f84d891292f9",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/记录.txt": "ff9b93f79a79f7007e18f913056e241dffb942bb4c491bbcbee23f2a6877b033",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/SHA256.json": "1b043da280011d2de52e7b3a685729f49c88a56cc3397fe71f823f998b050bad",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/差异计数.json": "ce7b7ef3468aa3cff99b110bc36af08f45cb0f25a2f7acafd5c06570dfd16c57",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_close.png": "a0a0e2e75d9ddc9f90b680258c1ed963565e61c33e4bc9cd95e1f2dbf679d3af",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/base_night.png": "65927ee52e6e8632071e475d92cd673134839fe57cf4ab809ce4069786d98538",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/mass_night.png": "b97b4c084c353efaac7702f3c2548ae2688ffceab6027d05d0a77fac1b0f37c6",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_night.png": "6bb41e011779f032a023f6101c819b822c4003f5f552a270ec5808660ae3fa8a",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/y_night.png": "2a6b54efb40dd1a4eba5823fb3db40172cafeb595767fc20bf8177d8a23e3d47",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_day.png": "c930bc0f7d204341c2c64ff46e44ef003590f540c1d8b2d04716465828f3c1fc",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/local_night.png": "efafe76d399a085b5993a8264209d5e4a94b74edb2aab0dede66c2894edcbcec",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_wide.png": "b7ca8960a8d00848aae48ee4ec97a70dceb28b440cc1503e9c94a32a0c269d13"
+          },
+          "draft_turn": "01a28619-bfbe-77c2-a5fb-6ab2570319b6",
+          "rev": 1,
+          "note": "首轮实机原帧及未通过原因。灰岩可见，缝底和石地未得到有效实拍，不接入试玩版。"
+        },
+        {
+          "by": "Y3-美术",
+          "at": "2026-12-18T06:40:42+08:00",
+          "action": "送审",
+          "id": "ui-art02-rift",
+          "title": "Demo Art 02 · 无特效岩壁与裂口",
+          "owner": "Y3-美术",
+          "state": "待确认",
+          "draft": {
+            "outputs/美术/V0.1/Demo-Art-02/岩壁对照.html": "e2207a7af216548a95ba6d4811b3a33c1bf83aceba23a7c452357984cb06aea7",
+            "outputs/美术/V0.1/Demo-Art-02/修正版核验.md": "82e36ef15e1d5edd5b444ea5a4b1622ebf4d5bd3323b80c059f56a514d165f64",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/记录.txt": "39a3e019f630129fc443a2f41e18cce3e099a770fb1b4c1e1101e3c307863a6d",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/SHA256.json": "0a0db33d5eb733a4745ef9d4f62139d79aacba9852683495d66f87fd085bf256",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/差异计数.json": "27d5cdfc5e5ef79a819adfd925fa0ab052a5556bbe18b60d206e69edad59daed",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/mineral_night.png": "0a4b1f5e9a54e6d3c9ad201dc7083daccdbc82688f59ab7bdcd0bbb7fcd393d1",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/flat_night.png": "ef330521200f819a7ab7302222c10c11e18fe09e5846d35a91766b9db9d7511d",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/mineral_day.png": "c689fc262cfccf5156e58cd7cb2caba262c1df972ac875fa6dc6d4e7f12d704b",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/flat_day.png": "8d609e63c3cc3498643b66a42cb4cd7c58a9cb20de407190a4f52b2ea5dda6ac",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/raw_day.png": "dd9eb0a8872099a741f21b3d973765fe3f3d979bead12f94bdd9bf69d6ff7434",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/cut_day.png": "c00b96468777e2bcea160186acdf79c084de71a020545a26c58293211058de4f",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/raw_night.png": "c6dc6344a0bd8960ffc0098a6034f0da63930001cccd09482e2b30b9ef32f141",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/cut_night.png": "1a5a268c46b650100a12eba0badc7a0dab1f08ee2cfe42594ebdac6b9f5f73af",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/floor_night.png": "5bdebfefadd1b0ad062ac3659ca43af9ad89dd33ebbd6fcda0b4991db6df3dda",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/floor_close.png": "c311230e4b0bd79f8730a811aa71aa7e8060ba2c12441bd6a9ae20e833d5bc55",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/flat_close.png": "0f997fc7e01e0903279b633225e5d9b82249f1abe448488ceb21c6a5aa11787f",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/base_night.png": "6d819495f30baa1f48e7203831c76c60757dbe2f6057d60f1ff49a85099b6f38",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/cut_pan.png": "dccb0641f6277bc3b70b0f9a3d5b44ae6d1649efb4514dc33497b43c963c2a78",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/cut_wide.png": "a7c4b9e3ddc60fff337748e4b7c29c51d1a720bf105b146f97aa4af0cad886c7",
+            "outputs/美术/V0.1/Demo-Art-02/修正版/cut_close.png": "5f8cf533962bd5e2b6e0c78a2933f406ae48e6b1c71a0b02befe3779d4307e08",
+            "outputs/美术/V0.1/Demo-Art-02/首轮核验.md": "be66facd22d8e43d80a4825d52112fcc2a88db669c87ee4ee55d6299b2b79e6b",
+            "outputs/美术/V0.1/Demo-Art-02/首轮对照.html": "83c6751e8ed7144efd6967d661f02094e60ae6c354aa9cf1d791f84d891292f9",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/记录.txt": "ff9b93f79a79f7007e18f913056e241dffb942bb4c491bbcbee23f2a6877b033",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/SHA256.json": "1b043da280011d2de52e7b3a685729f49c88a56cc3397fe71f823f998b050bad",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/差异计数.json": "ce7b7ef3468aa3cff99b110bc36af08f45cb0f25a2f7acafd5c06570dfd16c57",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_close.png": "a0a0e2e75d9ddc9f90b680258c1ed963565e61c33e4bc9cd95e1f2dbf679d3af",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/base_night.png": "65927ee52e6e8632071e475d92cd673134839fe57cf4ab809ce4069786d98538",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/mass_night.png": "b97b4c084c353efaac7702f3c2548ae2688ffceab6027d05d0a77fac1b0f37c6",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_night.png": "6bb41e011779f032a023f6101c819b822c4003f5f552a270ec5808660ae3fa8a",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/y_night.png": "2a6b54efb40dd1a4eba5823fb3db40172cafeb595767fc20bf8177d8a23e3d47",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_day.png": "c930bc0f7d204341c2c64ff46e44ef003590f540c1d8b2d04716465828f3c1fc",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/local_night.png": "efafe76d399a085b5993a8264209d5e4a94b74edb2aab0dede66c2894edcbcec",
+            "outputs/美术/V0.1/Demo-Art-02/首轮/ridge_wide.png": "b7ca8960a8d00848aae48ee4ec97a70dceb28b440cc1503e9c94a32a0c269d13"
+          },
+          "draft_turn": "01a28627-13a9-7780-bbc6-100aa225ad24",
+          "rev": 2,
+          "note": "修正版实测 22 帧。轻染岩面可继续，裂口仍像石路。仅用于讨论，不接入主试玩。"
+        }
+      ]
+    }
+  },
+  "scans": [
+    {
+      "at": "2026-12-18T01:37:37+08:00",
+      "by": "Y3-开发",
+      "stage": "开工",
+      "version": "03.2.2",
+      "seen": {
+        "ui-console": 3,
+        "ui-hud-03": 3
+      }
+    },
+    {
+      "at": "2026-12-18T01:44:46+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.2.2",
+      "seen": {
+        "ui-console": 4,
+        "ui-hud-03": 4
+      }
+    },
+    {
+      "at": "2026-12-18T01:45:35+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.2.2",
+      "seen": {
+        "ui-console": 4,
+        "ui-hud-03": 4
+      }
+    },
+    {
+      "at": "2026-12-18T01:47:29+08:00",
+      "by": "Y3-开发",
+      "stage": "打包前",
+      "version": "03.2.2",
+      "seen": {
+        "ui-console": 4,
+        "ui-hud-03": 4
+      },
+      "manifest": {
+        "ui-console": 4,
+        "ui-hud-03": 4
+      },
+      "unresolved": [
+        "ui-console 仍需接入、退回或说明延期",
+        "ui-hud-03 仍需接入、退回或说明延期"
+      ]
+    },
+    {
+      "at": "2026-12-18T01:49:44+08:00",
+      "by": "Y3-开发",
+      "stage": "打包前",
+      "version": "03.2.2",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      },
+      "manifest": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      },
+      "unresolved": []
+    },
+    {
+      "at": "2026-12-18T05:09:08+08:00",
+      "by": "Y3-开发",
+      "stage": "开工",
+      "version": "03.3.0",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T05:13:08+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.3.0",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T05:16:44+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.3.0",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T05:16:58+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.3.0",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T05:16:58+08:00",
+      "by": "Y3-开发",
+      "stage": "打包前",
+      "version": "03.3.0",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      },
+      "manifest": {},
+      "unresolved": []
+    },
+    {
+      "at": "2026-12-18T05:19:06+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.3.0",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T05:19:06+08:00",
+      "by": "Y3-开发",
+      "stage": "打包前",
+      "version": "03.3.0",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      },
+      "manifest": {},
+      "unresolved": []
+    },
+    {
+      "at": "2026-12-18T05:29:37+08:00",
+      "by": "Y3-开发",
+      "stage": "开工",
+      "version": "03.3.1",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T05:34:47+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.3.1",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T05:35:44+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.3.1",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T05:35:44+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.3.1",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T05:35:44+08:00",
+      "by": "Y3-开发",
+      "stage": "打包前",
+      "version": "03.3.1",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      },
+      "manifest": {},
+      "unresolved": []
+    },
+    {
+      "at": "2026-12-18T05:37:40+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.3.1",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T05:37:40+08:00",
+      "by": "Y3-开发",
+      "stage": "打包前",
+      "version": "03.3.1",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      },
+      "manifest": {},
+      "unresolved": []
+    },
+    {
+      "at": "2026-12-18T05:47:59+08:00",
+      "by": "Y3-开发",
+      "stage": "开工",
+      "version": "03.3.2",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T05:50:34+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.3.2",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T05:51:47+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.3.2",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T05:51:47+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.3.2",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T05:52:48+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.3.2",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T05:52:48+08:00",
+      "by": "Y3-开发",
+      "stage": "打包前",
+      "version": "03.3.2",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      },
+      "manifest": {},
+      "unresolved": []
+    },
+    {
+      "at": "2026-12-18T06:03:03+08:00",
+      "by": "Y3-开发",
+      "stage": "开工",
+      "version": "03.3.2",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T06:06:50+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.3.2",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T06:06:50+08:00",
+      "by": "Y3-开发",
+      "stage": "打包前",
+      "version": "03.3.2",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      },
+      "manifest": {},
+      "unresolved": []
+    },
+    {
+      "at": "2026-12-18T06:08:04+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.3.2",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T06:08:04+08:00",
+      "by": "Y3-开发",
+      "stage": "打包前",
+      "version": "03.3.2",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      },
+      "manifest": {},
+      "unresolved": []
+    },
+    {
+      "at": "2026-12-18T06:29:12+08:00",
+      "by": "Y3-开发",
+      "stage": "开工",
+      "version": "03.3.3",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T16:50:07+08:00",
+      "by": "Y3-开发",
+      "stage": "开工",
+      "version": "03.3.3",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    },
+    {
+      "at": "2026-12-18T16:53:18+08:00",
+      "by": "Y3-开发",
+      "stage": "功能完成",
+      "version": "03.3.3",
+      "seen": {
+        "ui-console": 5,
+        "ui-hud-03": 5
+      }
+    }
+  ]
+}

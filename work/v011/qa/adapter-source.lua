@@ -1,0 +1,1513 @@
+-- Offline Lua 5.4, cwd = candidate's maps/EntryMap/script, arg[1] = work/duel/review/probe.lua
+-- Reuse the legacy mock API adapter and exercise the actual subscriptions in y3.
+local localMode=arg[2]~='sync'
+local main=arg[3] or 'main.lua'
+if arg[4] then package.path=arg[4]..';'..package.path end
+local f=assert(io.open(arg[1],"rb"))
+local source=f:read('a')
+f:close()
+local mock=assert(source:match("^(.-)dofile%('main.lua'%)"))
+local units,emit,errors,logs,fake,callbacks=assert(load(mock..'return units,emit,errors,logs,fake,callbacks'))()
+local old=arg[7]=='old'
+local inventory=dofile(arg[8])
+script_path=arg[9]..'/?.lua;'..arg[9]..'/?/init.lua'
+local rawOpen=io.open
+io.open=function(path,mode)
+    assert(path==arg[9]..'/abyss_tune_0331_1.json' or path==arg[9]..'/abyss_tune_0331_2.json' or path==arg[9]..'/abyss_checklist_0331_1.txt' or path==arg[9]..'/abyss_checklist_0331_2.txt' or path==arg[9]..'/abyss_camera_1.json' or path==arg[9]..'/abyss_camera_2.json', 'Unexpected file '..path)
+    return rawOpen(path,mode)
+end
+local now,seq,queue=0,0,{}
+local function add(delay,fn,period,count)
+    seq=seq+1
+    local h={when=now+delay,fn=fn,period=period,tick=0,limit=count,id=seq}
+    function h:remove() self.cancel=true end
+    queue[#queue+1]=h
+    return h
+end
+local function advance(dt)
+    local target=now+dt
+    while #queue>0 do
+        table.sort(queue,function(a,b) return a.when<b.when or (a.when==b.when and a.id<b.id) end)
+        if queue[1].when>target then break end
+        local h=table.remove(queue,1)
+        now=h.when
+        if not h.cancel then
+            h.tick=h.tick+1
+            h.fn(h,h.tick)
+            if h.period and not h.cancel and (not h.limit or h.tick<h.limit) then
+                h.when=now+h.period
+                queue[#queue+1]=h
+            end
+        end
+    end
+    now=target
+end
+y3.timer.wait=function(dt,fn)return add(dt,fn) end
+y3.timer.loop=function(dt,fn)return add(dt,fn,dt) end
+y3.timer.count_loop=function(dt,count,fn)return add(dt,fn,dt,count) end
+y3.game.current_game_run_time=function()return now end
+y3.sync={isSingleMode=function()return true end}
+local edge,focus,rect,distance,looks=false,nil,nil,nil,0
+local width,height=tonumber(arg[5]) or 1920,tonumber(arg[6]) or 1080
+if localMode and not old then
+    os.clock_banned=function()return now end
+    y3.reload={getCurrentIncludeName=function() return 'main' end}
+    y3.ctimer=require 'y3.util.client_timer'
+    add(1/60,y3.ctimer.update_frame,1/60)
+end
+local function at(p,x,y) return p and p:get_x()==x and p:get_y()==y end
+local mouseX,mouseY,held=.5,.5,{}
+local function coordinate(value)
+    if width==2560 and localMode and not old then
+        return {float=function() return value end}
+    end
+    return value
+end
+function GameAPI.get_local_role_ui_x_per() return coordinate(mouseX) end
+function GameAPI.get_local_role_ui_y_per() return coordinate(mouseY) end
+if width==1366 and not localMode and not old then
+    GameAPI.get_local_role_ui_x_per=nil
+    GameAPI.get_local_role_ui_y_per=nil
+end
+require 'y3.object.runtime_object.damage_instance'
+local adjustedDamage
+Fix32=function(v) return v end
+GameAPI.set_cur_damage=function(v) adjustedDamage=v end
+local wx,wy=150,105
+local player=y3.player
+y3.player=function(id)
+    local p=player(id)
+    function p:get_mouse_pos() assert(y3.config.sync.mouse);return y3.point.create(wx,wy) end
+    function p:get_mouse_ui_x_percent() assert(y3.config.sync.mouse);return mouseX end
+    function p:get_mouse_ui_y_percent() assert(y3.config.sync.mouse);return mouseY end
+    function p:is_key_pressed(k) assert(y3.config.sync.key);return held[y3.const.KeyboardKey[k] or y3.const.MouseKey[k] or k] or false end
+    return p
+end
+if localMode and not old then
+    local ctor=y3.player
+    y3.player=setmetatable({get_local=function()return ctor(1)end},{__call=function(_,id)return ctor(id)end})
+end
+local cells={}
+local function cell(p)
+    local x,y=p:get_x(),p:get_y()
+    assert(x%50==25 and y%50==25)
+    return x..','..y
+end
+y3.ground={
+    get_collision=function(p)
+        local x,y=math.floor(p:get_x()/50)*50+25,math.floor(p:get_y()/50)*50+25
+        return cells[x..','..y] or 0
+    end,
+    set_collision=function(p,on,land,air)
+        assert(type(on)=='boolean' and land and air==false)
+        cells[cell(p)]=on and 1 or nil
+    end
+}
+local function countCells()
+    local n=0
+    for _,v in pairs(cells) do if v>0 then n=n+1 end end
+    return n
+end
+local function living(k)
+    local n,last=0,nil
+    for _,u in ipairs(units) do if u.exist and (not k or u.key==k) then n=n+1;last=u end end
+    return n,last
+end
+y3.area={create_rectangle_area=function(p,w,h) return {p=p,w=w,h=h} end}
+GameAPI.force_enable_camera_sync=function()end
+local camera=y3.camera
+function camera.cancel_camera_follow_unit()end
+function camera.enable_camera_move()end
+function camera.limit_in_rectangle_area(_,r)rect=r end
+function camera.set_moving_with_mouse(_,b)edge=b end
+function camera.set_distance(_,d)distance=d end
+function camera.look_at_point() error('unexpected camera rotation') end
+local lastDuration=0
+function camera.linear_move_by_time(_,point,dt,a) assert(dt>=0 and dt<=.6 and a==0);lastDuration=dt;focus=point; looks=looks+1 end
+function camera.get_camera_center_raycast()assert(y3.config.sync.camera);return focus end
+local mockDistance
+function camera.get_attr_integer(k)
+    local attrs={focus_distance=mockDistance or math.floor((distance or 2700)/100),min_focus_dist=9,max_focus_dist=42}
+    return assert(attrs[k],k)
+end
+function camera.get_attr_real(k)return assert(({pitch=.977,yaw=6.283,roll=0,fov=.611})[k],k) end
+GameAPI.get_camera_attr_integer=camera.get_attr_integer
+GameAPI.get_camera_attr_real_num=camera.get_attr_real
+if localMode then GameAPI.get_local_player_camera_focus=function()return focus end end
+y3.point.get_by_handle=function(p)return p end
+y3.game.world_pos_to_camera_pos=function(p)
+    return width/2+(p:get_x()-focus:get_x())*.5,height/2+(p:get_y()-focus:get_y()+.75*p:get_z())*.5
+end
+y3.ui.get_window_width=function()return width end
+y3.ui.get_window_height=function()return height end
+if arg[10]=='windows' and arg[11]~='missing' then
+    y3.ui.get_screen_width=function()return tonumber(arg[11]) end
+    y3.ui.get_screen_height=function()return tonumber(arg[12]) end
+end
+local windows={}
+function y3.ui.set_window_mode(p,mode)
+    assert(p:get_id()==1 and (mode=='window_mode_full_screen' or mode=='full_screen'),mode)
+    windows[#windows+1]=mode
+end
+local markers,buttons,ui={},{},{}
+y3.particle={create=function(opt)
+    local fx=fake{pos=opt.target}
+    function fx:remove() assert(not self.gone) self.gone=true end
+    markers[#markers+1]=fx
+    return fx
+end}
+local children={}
+local function makeNode(id)
+    local obj=fake{id=id,events={}}
+    function obj:add_local_event(name,fn)
+        assert(y3.const.UIEventMap[name] and not self.events[name],name)
+        self.events[name]=fn
+    end
+    function obj:add_fast_event(name,fn)
+        assert(name=='左键-按下' and not buttons[id])
+        buttons[id]=fn
+    end
+    function obj:set_image(id) self.image=id end
+    function obj:set_anchor(x,y) self.ax=x;self.ay=y end
+    function obj:set_z_order(z) self.z=z end
+    function obj:set_image_color(r,g,b,a) self.alpha=a end
+    function obj:set_font_size(s) self.font=s end
+    function obj:set_progress_bar_value(n) self.progress=n end
+    function obj:set_max_progress_bar_value(n) self.max=n end
+    function obj:set_text(s)self.text=s end
+    function obj:set_widget_relative_scale(x,y)self.sx=x;self.sy=y end
+    function obj:set_text_color(r,g,b,a)self.alpha=a;self.red=r;self.green=g end
+    function obj:set_visible(v)self.visible=v end
+    function obj:set_intercepts_operations(v)self.intercepts=v end
+    function obj:set_pos(x,y)self.x=x;self.y=y end
+    function obj:set_ui_size(w,h)self.w=w; self.h=h end
+    function obj:get_width()return self.w or (id=='GameHUD.mini_map' and 248 or width*1080/height-248) end
+    function obj:get_height()return self.h or 248 end
+    function obj:create_child(kind)
+        local name='child'..(#children+1)
+        local child=makeNode(name)
+        child.kind=assert(y3.const.UIComponentType[kind],kind)
+        child.parent=self
+        children[#children+1]=child
+        return child
+    end
+    return obj
+end
+y3.ui.get_ui=function(_,id)
+    assert(inventory[id],'Missing HUD reference '..id)
+    if not ui[id] then ui[id]=makeNode(id) end
+    return ui[id]
+end
+y3.point.create=function(x,y,z)
+    return {handle={x=x,y=y},get_x=function()return x end,get_y=function()return y end,get_z=function()return z or 0 end,
+        get_angle_with=function(_,p)return math.deg(math.atan(p:get_x()-x,p:get_y()-y)) end}
+end
+local ghosts={}
+function GameAPI.create_model_on_point(key,point,angle)
+    assert((key==134268084 or key==134270153) and point.x and point.y and (angle==90 or angle==0))
+    local ghost={point=point,key=key,angle=angle}
+    ghosts[ghost]=true
+    return ghost
+end
+function GameAPI.delete_model_entity(ghost)
+    assert(ghosts[ghost])
+    ghosts[ghost]=nil
+end
+local create=y3.unit.create_unit
+local drift=nil
+y3.unit.create_unit=function(p,k,pos,yaw)
+    local u=create(p,k,pos,yaw)
+    if k==520002 and drift then
+        u.pos=y3.point.create(pos:get_x()+50,pos:get_y())
+        function u:set_point(p,b)
+            assert(not b)
+            self.corrected=true
+            if drift=='recover' then self.pos=p end
+        end
+    end
+    u.yaw=yaw
+    u.handle=u.id
+    function u:add_state(s) assert(y3.const.UnitEnumState[s],s); self.states=self.states or {}; self.states[s]=true end
+    u.attrs={}
+    function u:set_attr(k,v) self.attrs[k]=v end
+    function u:get_attr(k) return self.attrs[k] end
+    function u:get_key()return k end
+    function u:get_icon()return k==520010 and 903952 or 906203 end
+    function u:get_name()return k==520010 and '营地探险者' or '裂口杂兵' end
+    function u:set_collision_radius(r) self.radius=r end
+    function u:get_facing()return yaw end
+    function u:set_outline_visible(b)self.outline=b end
+    function u:move_to_pos(p)self.cmd='move';self.dest=p end
+    function u:is_moving()return self.cmd=='move' and not self.blocked and self.dest~=self.pos end
+    return u
+end
+local function ground(x,y,ui,role) wx,wy=x,y
+    emit('ET_MOUSE_KEY_DOWN_EVENT:241',{__role_id=role or 1,__pointing_world_pos=y3.point.create(x,y),
+        __is_click_swallowed_by_ui=ui})
+end
+local function pick(u,left)
+    emit('MOUSE_KEY_DOWN_UNIT_EVENT:'..(left and 240 or 241),{__role_id=1,__unit_id=u.id})
+end
+local function down(k,role)
+    if not role or role==1 then held[y3.const.KeyboardKey[k]]=true end
+    emit('ET_KEYBOARD_KEY_DOWN_EVENT:'..y3.const.KeyboardKey[k],{__role_id=role or 1})
+end
+local function up(k,role)
+    if not role or role==1 then held[y3.const.KeyboardKey[k]]=false end
+    emit('ET_KEYBOARD_KEY_UP_EVENT:'..y3.const.KeyboardKey[k],{__role_id=role or 1})
+end
+local function key(k)
+    down(k)
+    if k=='F1' and not old then up(k) end
+end
+local function hit(src,dst)
+    dst.hp=dst.hp-18
+    emit('ET_UNIT_BE_HURT_COMPLETE',{__damage=18,__source_unit=src,__target_unit=dst,__unit_id=dst.id})
+end
+local function any_log(text)
+    for _,v in ipairs(logs) do if v:find(text,1,true) then return true end end
+end
+local function map(x,y,role)
+    emit('ET_ON_CLICK_MINI_MAP_PANEL:0',{__role_id=role or 1,__mini_map_touched_world_pos=y3.point.create(x,y)})
+end
+local function middle(action,x,y,swallowed,role)
+    local tag = action=='move' and (localMode and 'ET_ASYNC_MOUSE_MOVE_EVENT' or 'MOUSE_MOVE_EVENT')
+        or ((localMode and 'ET_ASYNC_MOUSE_KEY_' or 'ET_MOUSE_KEY_')..action..'_EVENT:242')
+    emit(tag,{__role_id=role or 1,__pointing_world_pos=y3.point.create(x,y),__is_click_swallowed_by_ui=swallowed or false})
+end
+local function left(x,y,swallowed) wx,wy=x,y
+    emit('ET_MOUSE_KEY_DOWN_EVENT:240',{__role_id=1,__pointing_world_pos=y3.point.create(x,y),
+        __is_click_swallowed_by_ui=swallowed or false})
+end
+local function arrow()
+    for _,n in ipairs(children) do if n.text=='◆' then return n end end
+    error('Missing marker glyph')
+end
+local bad,total=0,0
+local function check(label,ok)
+    total=total+1
+    if not ok then bad=bad+1 end
+    print(ok and 'PASS' or 'FAIL',label)
+end
+-- Use shipping SDK's Y3 ground adapter, event decoder, damage interface and, for local mode, client timer.
+-- Only native calls, UI nodes, simple kinematics and game time are simulated.
+local scenario,baseline=arg[10],arg[11]=='baseline'
+local function nativePoint(p) return y3.point.create(p.x,p.y) end
+local gridMock=y3.ground
+local fault,modelFault
+local nativeEdge,priorBlock
+function GameAPI.get_point_ground_collision(h)
+    local x,y=math.floor(h.x/50)*50+25,math.floor(h.y/50)*50+25
+    if priorBlock and x==priorBlock.x and y==priorBlock.y then return 1 end
+    if nativeEdge then
+        for _,u in ipairs(units) do
+            if u.key==520002 and u.exist and x==u.pos:get_x() and y==u.pos:get_y()+100 then return 1 end
+        end
+    end
+    return gridMock.get_collision(nativePoint(h))
+end
+function GameAPI.set_point_collision(h,on,land,air)
+    if fault=='collision' and on and countCells()==4 then error('Injected collision fault') end
+    return gridMock.set_collision(nativePoint(h),on,land,air)
+end
+y3.ground=require 'y3.game.ground'
+local createModel=GameAPI.create_model_on_point
+local function preview(key,p,angle)
+    if modelFault=='nil' then return nil end
+    if modelFault=='error' then error('Injected display model failure') end
+    return createModel(key,p,angle)
+end
+local oldCreate=y3.unit.create_unit
+y3.unit.create_unit=function(owner,key,point,angle)
+    if fault=='spawn' and key==520002 then return nil end
+    local u=oldCreate(owner,key,point,angle)
+    function u:set_outlined_color(r,g,b) self.rgb={r,g,b} end
+    function u:is_casting() return self.casting or false end
+    u.start=point
+    u.owner=owner
+    u.issued={}
+    local walk,attack,stop=u.move_to_pos,u.attack_target,u.stop
+    function u:move_to_pos(dest,range)
+        self.issued[#self.issued+1]={kind='walk',dest=dest,t=now}
+        return walk(self,dest,range)
+    end
+    function u:attack_target(target,range)
+        assert(target and target.exist and target.hp>0,'issued an attack against a dead or missing target')
+        self.issued[#self.issued+1]={kind='attack',target=target,t=now}
+        return attack(self,target,range)
+    end
+    function u:stop()
+        self.issued[#self.issued+1]={kind='stop',t=now}
+        return stop(self)
+    end
+    return u
+end
+-- Observe exactly the values handed to the live HUD. All HUD methods still run.
+local view={}
+local mount=require 'field_hud'
+package.loaded.field_hud=function(...)
+    local paint,blocked=mount(...)
+    return function(stage,order,selected,hp,bhp,aim,hunting,building,...)
+        view.stage,view.order,view.selected,view.hp,view.bhp,view.aim,view.build=stage,order,selected,hp,bhp,aim,building
+        return paint(stage,order,selected,hp,bhp,aim,hunting,building,...)
+    end,blocked
+end
+
+dofile(main)
+-- Point dispatch in 1080-unit UI space. All targets come from the design,
+-- not production button references. Simulate both UI and raw ground reports.
+local W=width*1080/height
+local cs=math.min(1080/942,W/596)
+local hs=math.min(1080/941,W/1672)
+local panel=require 'camera_panel'
+local store=require 'camera_store'
+local function visible(n)
+    while n do
+        if n.visible==false then return false end
+        n=n.parent
+    end
+    return true
+end
+local function bounds(n)
+    local x,y=0,0
+    while n do
+        x=x+(n.x or 0)-(n.ax or 0)*(n.w or 0)
+        y=y+(n.y or 0)-(n.ay or 0)*(n.h or 0)
+        n=n.parent
+    end
+    return x,y
+end
+local function nodeText()
+    local list={}
+    for _,n in ipairs(children) do if visible(n) and n.text then list[#list+1]=n.text end end
+    return table.concat(list,' | ')
+end
+local function has(s) return nodeText():gsub(' ',''):find(s:gsub(' ',''),1,true)~=nil end
+local function locate(x,y)
+    local hit,layer
+    for _,n in ipairs(children) do
+        if n.intercepts and visible(n) then
+            local l,b=bounds(n)
+            if x>=l and y>=b and x<l+(n.w or 0) and y<b+(n.h or 0) then
+                local z=0
+                local p=n
+                while p and p.id~='CommandHUD' do z=z/1000+(p.z or 0)+.000001;p=p.parent end
+                if not layer or z>=layer then hit,layer=n,z end
+            end
+        end
+    end
+    return hit
+end
+local function event(n,key)
+    if n and n.events[key] then n.events[key](y3.player(1));return true end
+end
+local function cursor(x,y)
+    mouseX=x/W;mouseY=y/1080
+end
+local function cn(x,y) return (16+x)*cs,1080-(88+y)*cs end
+local function press(x,y)
+    held[240]=true
+    cursor(x,y)
+    local n=assert(locate(x,y),('UI miss (%.1f, %.1f) %s'):format(x,y,nodeText()))
+    event(n,'鼠标-移入')
+    event(n,'左键-按下')
+    if buttons[n.id] then buttons[n.id](y3.player(1)) end
+    left(175,125,true)
+    return n
+end
+local function release(n)
+    held[240]=false
+    if n==locate(mouseX*W,mouseY*1080) then
+        event(n,'左键-抬起')
+        event(n,'左键-点击')
+    end
+    for _,tag in ipairs({'ET_ASYNC_MOUSE_KEY_UP_EVENT:240','ET_MOUSE_KEY_UP_EVENT:240'}) do
+        if callbacks[tag] then emit(tag,{__role_id=1,__pointing_world_pos=y3.point.create(wx,wy)}) end
+    end
+    event(n,'鼠标-移出')
+    mouseX,mouseY=.5,.5
+    advance(.13)
+end
+local function click(x,y)
+    local n=press(x,y)
+    advance(.02)
+    release(n)
+end
+local function tap(x,y) click(cn(x,y)) end
+local function button(i)
+    local dx=({227,104,173,31,127})[i]
+    click(W-dx*hs,(i==5 and 26 or 73)*hs)
+end
+local function listClick(i,pass) tap(pass and 438 or 514,80+(i-1)*48) end
+local function page(tab)
+    if tab=='off' then
+        if panel.open then tap(529,25) end
+        assert(not panel.open)
+    else
+        key(tab=='list' and 'F7' or 'F8');advance(.04)
+        assert(panel.open and not panel.collapsed and panel.page==tab,tab..' vs '..tostring(panel.page)..' '..nodeText())
+    end
+end
+emit('ET_GAME_INIT',{})
+
+local wall=require 'wall'
+local cam=require 'camera02'
+local P=y3.point.create
+local h,started,spawned
+local preparation=10
+local function tunePage()
+    if panel.open then page('off') end
+    page('camera');tap(90,260)
+end
+local function changeTime(t)
+    local idx=assert(({[0]=0,[3]=1,[5]=2,[10]=3,[15]=4,[20]=5,[30]=6,[45]=7,[60]=8})[t])
+    tunePage();tap(200+41*idx,126);page('off')
+    assert(require('tune').delay()==t,'tuning did not change delay '..nodeText())
+    preparation=t
+end
+local function right(x,y) wx,wy=x,y;ground(x,y);advance(.12) end
+local function place(x,y,ui)
+    wx,wy=x,y
+    left(x,y,ui);advance(.12)
+end
+local function pressKey(k) key(k);advance(.12) end
+local function monsters()
+    local out={}
+    for _,u in ipairs(units) do
+        if u.exist and u.key==520020 and u.hp>0 then out[#out+1]=u end
+    end
+    return out
+end
+local function die(u)
+    u.hp=0
+    emit('ET_UNIT_DIE',{__unit_id=u.id,__unit=u})
+    advance(.12)
+end
+local function reset()
+    if panel.open then page('off') end
+    cursor(W/2,540)
+    wx,wy=-3200,2200
+    pressKey('R')
+    h=units[#units]
+    check('R left one healthy hero and no build or collisions',
+        h.key==520010 and (baseline or (h.hp==320 and h.attrs['物理攻击']==48)) and living()==1 and at(h.pos,-260,105) and
+        wall.wood()==5 and wall.count()==0 and wall.count('core')==0 and next(ghosts)==nil
+        and countCells()==0 and not view.build and (baseline or view.stage=='ready'))
+end
+local function start(n,prefix)
+    assert(not panel.open)
+    pressKey((prefix or 'KEY_')..n)
+    check('selected east group '..n,has(n..' 只巨蝎'))
+    started=now
+    pressKey('SPACE')
+    assert(view.stage=='prep' and #monsters()==0,view.stage)
+end
+local function to(t)
+    assert(now<t,'clock already at '..now..', target '..t)
+    advance(t-now)
+end
+local function spawn(n)
+    to(started+preparation-.04)
+    check('no early spawn',#monsters()==0 and view.stage=='prep')
+    to(started+preparation+0.17)
+    spawned=started+preparation
+    local group=monsters()
+    assert(#group==n and view.stage=='fight',('fight expected %d, got %d in %s'):format(n,#group,view.stage))
+    local ys={[105]=true,[-115]=n==3,[325]=n==3}
+    for _,u in ipairs(group) do
+        local y=u.start:get_y()
+        check('unique fixed east point '..y,u.start:get_x()==940 and ys[y] and u.owner:get_id()==31 and u.hp==162 and u.attrs['物理攻击']==18)
+        ys[y]=false
+    end
+    to(spawned+.92)
+    for _,u in ipairs(group) do check('no pursuit before 1s',u.cmd=='idle' or u.cmd=='stop') end
+    to(spawned+1.25)
+    return group
+end
+local function select(kind,x,y)
+    wx,wy=x,y
+    pressKey('B')
+    assert(view.build=='menu','B not opening menu in '..tostring(view.stage))
+    pressKey(kind=='wall' and 'Q' or 'E')
+    assert(view.build=='preview' and wall.kind()==kind,nodeText())
+end
+local function grid(x,y,valid)
+    local found={}
+    for _,n in ipairs(children) do
+        if visible(n) and n.text=='■' and not n.intercepts and (n.green>n.red)==valid then
+            local a=(n.x*height/1080-width/2)*2+focus:get_x()
+            local b=(n.y*height/1080-height/2)*2+focus:get_y()
+            found[('%d,%d'):format(math.floor(a+.5),math.floor(b+.5))]=true
+        end
+    end
+    for i=-1,1 do for j=-1,1 do if not found[(x+i*50)..','..(y+j*50)] then return false end end end
+    return true
+end
+local function footprint(x,y)
+    for i=-1,1 do for j=-1,1 do if not cells[(x+i*50)..','..(y+j*50)] then return false end end end
+    return true
+end
+local function ghost(key,x,y,yaw)
+    for obj in pairs(ghosts) do
+        if obj.key==key and obj.point.x==x and obj.point.y==y and obj.angle==yaw then return true end
+    end
+end
+local function dist(a,b)
+    return ((a:get_x()-b:get_x())^2+(a:get_y()-b:get_y())^2)^.5
+end
+-- Integrate real issued waypoints with fixed test speed. Never jump directly over a wall.
+local function drive(u,seconds,goal)
+    for i=1,math.ceil(seconds/.04) do
+        local d=u.cmd=='move' and u.dest or (goal and u.cmd==goal and goal.pos)
+        if not d then return false end
+        local old=u.pos
+        local length=dist(old,d)
+        if goal and u.cmd==goal and length<=115 then return true end
+        if length>0 then
+            local step=math.min(1,14/length)
+            local q=P(old:get_x()+(d:get_x()-old:get_x())*step,old:get_y()+(d:get_y()-old:get_y())*step)
+            assert(y3.ground.get_collision(q)==0,'path cuts through occupied cells')
+            u.pos=step==1 and d or q
+        end
+        advance(.04)
+    end
+    return false
+end
+local function arrive()
+    assert(h.cmd=='move' or tostring(wall.status()):find('施工'),'no approach '..nodeText())
+    drive(h,6)
+    assert(tostring(wall.status()):find('施工'),'did not reach work '..tostring(wall.status()))
+end
+local function build(kind,x,y,turn)
+    local cost=kind=='wall' and 1 or 2
+    local wood,count,collision=wall.wood(),wall.count(kind),countCells()
+    select(kind,x,y)
+    if turn then pressKey('T') end
+    place(x,y)
+    check('valid left press immediately charges '..cost,wall.wood()==wood-cost)
+    arrive()
+    advance(1.72)
+    check('paid once, no early collision',wall.wood()==wood-cost and wall.count(kind)==count and countCells()==collision)
+    advance(.5)
+    local ok=wall.count(kind)==count+1 and wall.wood()==wood-cost and not view.build
+    if kind=='wall' then
+        local amount,u=living(520002)
+        ok=ok and amount==count+1 and at(u.pos,x,y) and footprint(x,y) and countCells()==collision+9
+    else
+        ok=ok and ghost(134270153,x,y,0) and countCells()==collision
+    end
+    check('committed once '..kind..' '..x..','..y,ok)
+    assert(ok,nodeText())
+end
+local cases={}
+function cases.fallback()
+    for _,condition in ipairs({'normal','nil','error','missing'}) do
+        reset()
+        start(1)
+        modelFault=condition
+        GameAPI.create_model_on_point=condition~='missing' and preview or nil
+        select('wall',175,125)
+        check('projected green 3x3 with preview '..condition,grid(175,125,true))
+        place(175,125)
+        print('TRACE',condition,'after click',view.build,h.cmd,wall.status(),nodeText())
+        check(condition..' preview allows walk',h.cmd=='move')
+        if h.cmd=='move' then arrive();advance(2.24) end
+        check(condition..' preview allows actual wall',wall.count()==1 and living(520002)==1 and wall.wood()==4 and footprint(175,125))
+        modelFault=nil
+        GameAPI.create_model_on_point=createModel
+    end
+end
+function cases.menu()
+    if not panel.open then page('list') end
+    pressKey('KEY_3')
+    check('F7 permits number key 3',has('3 只巨蝎'))
+    pressKey('SPACE')
+    check('F7 permits starting',view.stage=='prep')
+    reset()
+    page('camera');pressKey('NUM_1')
+    check('F8 permits number key 1',has('1 只巨蝎'))
+    pressKey('SPACE')
+    check('F8 permits starting',view.stage=='prep')
+    reset();page('camera')
+    pressKey('ESCAPE')
+    check('ESC dismisses panel',not panel.open)
+    pressKey('B');pressKey('Q');right(540,105)
+    check('no building or movement before start',not view.build and h.cmd~='move' and not wall.kind())
+    button(2)
+    check('explicit HUD start enters prep',view.stage=='prep')
+    pressKey('Q');pressKey('E')
+    check('quick keys ignored outside menu',not wall.kind() and not view.build)
+    wx,wy=151,111
+    button(4)
+    check('HUD B opens just menu',has('建造列表') and not next(ghosts) and view.build=='menu')
+    click(W-161*hs,172*hs)
+    check('HUD row enters preview with no click-through',view.build=='preview' and h.cmd~='move'
+        and ghost(134268084,175,125,90) and grid(175,125,true) and not has('建造列表'))
+    page('camera');cursor(cn(230,176));place(175,125)
+    check('unswallowed panel click cannot land construction',view.build=='preview' and h.cmd~='move')
+    page('off')
+    place(175,125,true)
+    check('swallowed field click ignored',view.build=='preview' and h.cmd~='move')
+    wx,wy=-260,105;advance(.18)
+    check('red under hero',grid(-275,125,false))
+    for _,p in ipairs({{-260,105},{940,105},{940,325},{940,-115},{3500,105},{-3500,105}}) do
+        place(p[1],p[2])
+        check(('forbidden footprint %d,%d rejected'):format(table.unpack(p)),wall.wood()==5 and countCells()==0 and view.build=='preview' and h.cmd~='move')
+    end
+    wx,wy=151,111;advance(.19)
+    check('valid grid recovers',grid(175,125,true))
+    pressKey('T')
+    check('turn rotates model around same grid',ghost(134268084,175,125,0))
+    place(151,111)
+    check('walk issued after good click',h.cmd=='move')
+    advance(2.12)
+    check('paid while en route, no build from time alone',wall.count()==0 and countCells()==0 and wall.wood()==4)
+    arrive();advance(2.16)
+    local n,u=living(520002)
+    check('built wall and 9 collisions match preview',n==1 and at(u.pos,175,125) and u.yaw==0 and footprint(175,125) and wall.wood()==4 and not next(ghosts))
+    select('wall',325,125);pressKey('T')
+    check('fresh wall can be rotated independently',ghost(134268084,325,125,0))
+    place(325,125);arrive();advance(2.16)
+    check('east continuation follows original axis',wall.count()==2 and footprint(325,125) and countCells()==18)
+end
+function cases.cancel()
+    for _,phase in ipairs({'menu','preview','walk','work'}) do
+        for _,input in ipairs({'RIGHT','B','S'}) do
+            reset();start(1)
+            if phase=='menu' then pressKey('B') else select('wall',175,125) end
+            if phase=='walk' or phase=='work' then place(175,125) end
+            if phase=='work' then arrive();advance(1.12) end
+            check('cost follows accepted click, phase '..phase,wall.wood()==((phase=='menu' or phase=='preview') and 5 or 4))
+            local mode,cmd,dest=view.build,h.cmd,h.dest
+            pressKey('SPACE');pressKey('M')
+            check(phase..' ignores space and M',view.build==mode and not view.aim and h.cmd==cmd and h.dest==dest)
+            if input=='RIGHT' then right(373,862) else pressKey(input) end
+            advance(2.25)
+            check(phase..' '..input..' cancels without moving or spending',
+              h.cmd~='move' and not view.build and not wall.kind() and wall.wood()==5 and not next(ghosts) and countCells()==0)
+        end
+    end
+    for _,errorKind in ipairs({'spawn','collision','drift'}) do
+        reset();start(1)
+        fault=errorKind;drift=errorKind=='drift' and 'fail' or nil
+        select('wall',175,125);place(175,125);arrive();advance(2.28)
+        check(errorKind..' failure rolls back partial construction',living(520002)==0 and countCells()==0 and wall.wood()==5 and wall.count()==0 and not next(ghosts))
+        drift=nil;fault=nil
+    end
+end
+local function before(a,b)
+    adjustedDamage=nil
+    emit('ET_UNIT_BE_HURT_BEFORE_APPLY',{__damage=18,__source_unit=a,__target_unit=b,__unit_id=b.id})
+    return adjustedDamage
+end
+local function route(u,goal,label)
+    local a,b=u.pos,goal.pos
+    local ok=drive(u,10,goal)
+    local points={}
+    for _,issued in ipairs(u.issued) do
+        if issued.kind=='walk' then
+            table.insert(points,('%.1f,%.1f'):format(issued.dest:get_x(),issued.dest:get_y()))
+        end
+    end
+    print('ROUTE',label,table.concat(points,' / '),'reached',ok,'attacks',u.attacks)
+    check(label..' gets around wall and closes to attack',ok and u.cmd==goal and before(u,goal)==nil)
+    return ok
+end
+function cases.walls()
+    changeTime(30)
+    for _,run in ipairs({{1,1},{3,1},{3,-1}}) do
+        local n,sign=table.unpack(run)
+        reset();start(n)
+        build('wall',175,125)
+        select('wall',175,125);place(175,125)
+        check('duplicate stays in preview',view.build=='preview' and wall.wood()==4)
+        place(325,125)
+        check('right-angle extension accepted and paid',view.build=='work' and countCells()==9 and wall.wood()==3)
+        pressKey('S')
+        build('wall',175,125+150*sign)
+        build('wall',175,125+300*sign)
+        h.pos=P(-260,105)
+        map(1900,-700)
+        local group=spawn(n)
+        local center
+        for _,u in ipairs(group) do
+            if u.start:get_y()==105 then center=u end
+        end
+        assert(center)
+        check('pre-hit melee veto both ways across wall',before(h,center)==0 and before(center,h)==0)
+        for i,u in ipairs(group) do
+            route(u,h,('sign %d group %d monster %d'):format(sign,n,i))
+        end
+        for _,u in ipairs(group) do u.pos=u.start end
+        pick(center);advance(.1)
+        route(h,center,('hero versus group %d sign %d'):format(n,sign))
+    end
+    reset();start(1)
+    for _,y in ipairs({125,275,-25,425,-175}) do build('wall',175,y) end
+    check('5 segments / 45 unique grid cells / zero wood',countCells()==45 and wall.wood()==0 and wall.count()==5)
+    pressKey('B');pressKey('Q');pressKey('E')
+    check('zero wood permits browsing but not committing',view.build=='menu' and has('已建满') and has('还差 2 木') and not wall.kind())
+end
+function cases.core()
+    reset();start(1)
+    build('core',-75,-75)
+    select('wall',-75,-75);place(-75,-75)
+    check('nonblocking core still has footprint',view.build=='preview' and countCells()==0 and wall.wood()==3)
+    pressKey('B');pressKey('B');pressKey('E')
+    check('core limit explained',view.build=='menu' and has('已建满'))
+    pressKey('B')
+    h.pos=P(-260,105);h.hp=110
+    to(started+preparation-.2)
+    check('no prep healing',h.hp==110)
+    local m=spawn(1)[1]
+    check('one heal at 1s',h.hp==114)
+    h.pos=P(-75,-426)
+    advance(1)
+    check('no heal at radius 351',h.hp==114)
+    h.pos=P(-75,-425)
+    advance(1)
+    check('heal at radius 350',h.hp==118)
+    h.hp=318;advance(1)
+    check('capped at full HP, HUD effective amount',h.hp==320 and has('累计回血 10'))
+    hit(m,h);advance(.15)
+    check('first hit and live HP',has('首次受击') and h.hp==302 and has('302 / 320'))
+    die(m);advance(3)
+    check('win freezes healing',view.stage=='win' and h.hp==302)
+    reset();start(1)
+    check('previous first hit survives reset',has('上局首次受击'))
+end
+function cases.pursuit()
+    for _,n in ipairs({1,3}) do
+        reset();start(n,'NUM_')
+        pressKey('SPACE');pressKey(n==3 and 'KEY_1' or 'NUM_3')
+        right(-970,-480)
+        h.pos=h.dest
+        map(3450,-3400)
+        page('list')
+        local group=spawn(n)
+        check('timer and spawn continue while F7 is open',panel.open and #monsters()==n)
+        page('off')
+        for _,u in ipairs(group) do
+            check('each monster proactively targets hero',u.cmd==h and u.attacks>=1)
+            check('open field chase can reach hero',drive(u,9,h))
+        end
+        local first=group[1]
+        pressKey('S');hit(first,h);advance(.52)
+        check('manual stop respected while hit',h.cmd=='stop')
+        right(770,-350);hit(first,h);advance(.4)
+        check('move respected while hit',h.cmd=='move' and at(h.dest,770,-350))
+        pressKey('M');place(-202,500)
+        check('M and left walk',h.cmd=='move' and at(h.dest,-202,500))
+        h.pos=h.dest;advance(1.1)
+        first.pos=P(-22,500)
+        hit(first,h);advance(.28)
+        check('idle victim returns fire',h.cmd==first and h.hp==266)
+        die(h);advance(.25)
+        check('defeat freezes living units',has('倒下') and view.stage~='fight' and first.cmd=='stop')
+        check('post-defeat damage blocked',before(first,h)==0)
+        pressKey('B');pressKey('SPACE');right(510,410)
+        check('no post-defeat building or orders',not view.build and h.cmd~='move')
+    end
+end
+function cases.targets()
+    reset();start(3)
+    local g=spawn(3)
+    local a,b,c=table.unpack(g)
+    a.pos=P(130,120);b.pos=P(710,480);c.pos=P(-45,-65)
+    local initial=h.attacks
+    ground(130,120);pick(b);advance(.12)
+    check('native unit wins over conflicting ground event once',h.cmd==b and h.attacks==initial+1)
+    pick(a);ground(710,480);advance(.12)
+    check('reversed order switches targets once',h.cmd==a and h.attacks==initial+2)
+    pick(b);ground(710,480,true);advance(.12)
+    check('swallowed event consumes companion unit report',h.cmd==a and h.attacks==initial+2)
+    pressKey('SPACE')
+    check('space keeps valid target',h.cmd==a)
+    right(710,480)
+    check('ground body selects second target',h.cmd==b)
+    -- Build a projected point from the known raised claw geometry, not pointer.hit.
+    c.pos=P(-760,-620)
+    local r=math.rad(c.yaw)
+    local dx=(225*math.sin(r)+117*math.cos(r))*1.2
+    local dy=(225*math.cos(r)-117*math.sin(r)+72*.75)*1.2
+    right(-760+dx,-620+dy)
+    check('raised claw selects its owner',h.cmd==c)
+    right(-1490,-720)
+    check('adjacent empty ground means move',h.cmd=='move' and at(h.dest,-1490,-720))
+    pick(c);advance(.12)
+    die(c)
+    check('target death does not end three-enemy encounter',view.stage=='fight' and has('剩余巨蝎 2 / 3') and #monsters()==2)
+    pressKey('SPACE')
+    check('dead target replaced by nearest living enemy',h.cmd==a)
+    die(b)
+    check('unrelated death leaves last lock active',view.stage=='fight' and h.cmd==a and has('剩余巨蝎 1 / 3'))
+    die(a)
+    check('last death wins exactly once',view.stage=='win' and has('胜利') and h.cmd=='stop')
+    pressKey('SPACE');pressKey('B');right(105,462)
+    check('no post-win movement, construction or respawn',view.stage=='win' and #monsters()==0 and h.cmd=='stop' and not view.build)
+    reset();start(1)
+    a=spawn(1)[1]
+    h.hp=0;die(a)
+    check('simultaneous deaths lose',has('倒下') and view.stage~='win')
+end
+function cases.construction()
+    reset();start(3)
+    local enemies=spawn(3)
+    local a,b=table.unpack(enemies)
+    button(4);hit(a,h);advance(.2)
+    check('can build while attacked, no invulnerability',view.build=='menu' and h.hp==302 and h.cmd~='move' and h.attacks==0)
+    wx,wy=175,125
+    click(W-161*hs,172*hs)
+    hit(a,h);advance(.2)
+    check('preview takes damage without retaliation',view.build=='preview' and h.hp==284 and h.attacks==0)
+    place(175,125);hit(a,h);advance(.15)
+    check('approach not replaced by retaliation',h.cmd=='move' and view.build=='work')
+    arrive();advance(1)
+    hit(a,h);advance(.16)
+    check('construction not replaced by retaliation',h.cmd=='stop' and h.attacks==0 and view.build=='work')
+    b.pos=P(175,125)
+    advance(1.21)
+    check('enemy walking into site before commit cancels it free',wall.count()==0 and countCells()==0 and wall.wood()==5 and not next(ghosts))
+    b.pos=b.start
+    h.pos=P(-260,105)
+    build('wall',175,125)
+    h.pos=P(-260,105)
+    advance(.25)
+    for _,u in ipairs(enemies) do
+        if u.start:get_y()==105 then
+            check('in-flight chase reroutes after first wall',u.cmd=='move' and before(u,h)==0)
+            route(u,h,'active combat new wall')
+        end
+    end
+    reset();start(1)
+    local m=spawn(1)[1]
+    select('wall',175,125);place(175,125);arrive();advance(.62)
+    die(m);advance(3)
+    check('victory cancels unfinished construction',wall.count()==0 and countCells()==0 and wall.wood()==5 and not next(ghosts))
+end
+function cases.reset()
+    changeTime(30)
+    reset();start(3)
+    to(started+preparation-.1);reset();advance(3)
+    check('pre-spawn R kills old timer',living()==1 and view.stage=='ready')
+    start(3);to(started+preparation+0.23)
+    local old=monsters()
+    assert(#old==3)
+    reset();advance(1.6)
+    for _,u in ipairs(old) do check('R removes old unit and pending pursuit',not u.exist and u.attacks==0) end
+    start(3);build('wall',175,125);build('core',-325,-175)
+    local stale=spawn(3)[1]
+    local prior=h
+    select('wall',175,275);place(175,275);arrive();advance(.8)
+    reset();advance(3)
+    emit('ET_UNIT_DIE',{__unit_id=stale.id,__unit=stale})
+    emit('ET_UNIT_BE_HURT_COMPLETE',{__damage=18,__source_unit=stale,__target_unit=prior,__unit_id=prior.id})
+    advance(.3)
+    check('no delayed construction, healing, death or attack',living()==1 and h.hp==320 and h.attacks==0 and wall.wood()==5 and view.stage=='ready' and countCells()==0 and not next(ghosts))
+    for i=1,24 do
+        key('R');key('KEY_3');key('SPACE');key('B');key('Q');left(175,125);key('R')
+    end
+    advance(32)
+    check('24 rapid restarts drain old events',living()==1 and view.stage=='ready' and not view.build and wall.wood()==5 and countCells()==0 and not next(ghosts))
+    start(1)
+    local a=spawn(1)[1]
+    check('one fresh attack after repeated restarts',a.attacks==1)
+end
+local function imageOnce(id)
+    local found
+    for _,n in ipairs(children) do
+        if n.image==id and visible(n) then assert(not found,'duplicate image '..id);found=n end
+    end
+    return found
+end
+local function box(n,x,y,w,h)
+    if not n or not visible(n) then return false end
+    local a,b=bounds(n)
+    return math.abs(a-x)<.1 and math.abs(b-y)<.1 and math.abs(n.w-w)<.1 and math.abs(n.h-h)<.1
+end
+function cases.console()
+    local ids=require 'ui_images'
+    local hp=ui['CommandHUD.hp_clip']
+    local x=W/2-400*hs
+    local function near(v,r) return math.abs(v-r)<.1 end
+    check('adopted camera profile, 4200 fast and immediate center',distance==4200 and store.load().seq==10 and store.load().speed==3 and store.load().center_ms==0)
+    check('borderless startup',windows[1]=='window_mode_full_screen')
+    check('deck and status anchored',box(imageOnce(ids.deck),x,0,800*hs,142*hs) and box(imageOnce(ids.top),W/2-362*hs,1080-48*hs,724*hs,48*hs))
+    check('minimap is real, deck and restart have margins',
+        box(ui['GameHUD.mini_map.mini_map_o.mini_map_1'],0,0,202*hs,202*hs) and
+        x>264*hs and x+800*hs<W-254*hs and box(imageOnce(ids.reset),W-254*hs,0,254*hs,91*hs))
+    check('portrait and power, empty skills',imageOnce(ids.portrait).parent==ui['CommandHUD.portrait_clip']
+        and has('48') and has(h:get_name()) and not ui['CommandHUD.block'].visible and not imageOnce(906203))
+    check('health full and clipped',box(hp,x+187*hs,34*hs,356*hs,20*hs) and has('320 / 320') and imageOnce(ids.health_fill).parent==hp)
+    page('off')
+    map(-6000,5100);advance(.2)
+    check('minimap clamp',at(focus,-3500,3500))
+    pressKey('F1');pressKey('F1')
+    check('double F1',at(focus,-260,105))
+    map(1990,-1500);down('F1');advance(.23)
+    check('no premature follow',at(focus,1990,-1500))
+    advance(.42)
+    check('long press to follow',at(focus,-260,105))
+    up('F1');map(1223,-1350);advance(.5)
+    check('release F1 restores free pan',at(focus,1223,-1350))
+    middle('DOWN',0,0);middle('move',75,-100);middle('UP',75,-100)
+    check('middle drag',at(focus,1148,-1250))
+    map(0,3500);mouseY=.999;advance(.23)
+    check('edge badge at boundary',has('镜头已到地图边界') and focus:get_y()==3500)
+    mouseY=.001;advance(.13)
+    check('reverse edge moves immediately',not has('镜头已到地图边界') and focus:get_y()<3500)
+    mouseY=-.08;advance(.28)
+    check('outside window disarms edge',cam.edgeReport():find('edge=window_exit'))
+    mouseY=.5;advance(.2)
+    page('camera')
+    check('console at designated position',box(imageOnce(ids.panel),16*cs,1080-544*cs,564*cs,456*cs))
+    local slider=press(cn(369,86));advance(.09)
+    check('live preview, no writes on drag',distance==2550 and store.load().seq==10 and panel.captured)
+    local fx,fy=focus:get_x(),focus:get_y()
+    cursor(2,200);ground(310,105);map(1350,10);advance(.12)
+    check('saturated drag suppresses move, minimap and edge',distance==900 and at(focus,fx,fy) and h.cmd~='move')
+    release(slider)
+    check('drag commits once on release',store.load().seq==11 and store.load().distance==900 and not panel.captured)
+    tap(52,427)
+    check('undo restores 4200',distance==4200 and store.load().seq==12)
+    tap(510,139)
+    local seq=store.load().seq
+    tap(303,189)
+    check('disabled speed unavailable',store.load().edge==0 and store.load().seq==seq and imageOnce(ids.rail).alpha==95)
+    tap(510,139)
+    check('restores fast profile on re-enable',store.load().edge==1 and store.load().speed==3)
+    local title=press(cn(180,25));cursor(W,0);advance(.08)
+    local ox,oy=bounds(imageOnce(ids.panel))
+    check('title drag clamped',near(ox+564*cs,W) and oy>=271.9)
+    key('ESCAPE');release(title)
+    check('Escape restores panel position',box(imageOnce(ids.panel),16*cs,1080-544*cs,564*cs,456*cs))
+    tap(477,25)
+    check('collapse retains only title',panel.collapsed and imageOnce(ids.header) and not imageOnce(ids.panel))
+    tap(477,25)
+    tap(355,427);tap(355,427)
+    check('manual window toggle back and forth',windows[2]=='full_screen' and windows[3]=='window_mode_full_screen')
+    page('off');start(3)
+    local g=spawn(3)
+    pressKey('S');page('camera')
+    local b=g[2]
+    for _,pos in ipairs({{W/2,15},{25*hs,45*hs},{232*hs,44*hs},{W-26,42},{W/2,1060},{66*hs,1080-24*hs},{cn(300,200)}}) do
+        cursor(table.unpack(pos));pick(b,true);ground(555,555);pick(b);advance(.04)
+        check(('unswallowed UI blocks native + ground %.0f %.0f'):format(table.unpack(pos)),h.cmd=='stop' and h.attacks==0 and not b.outline)
+    end
+    cursor(100*hs,100*hs);map(1734,1489);advance(.06)
+    check('minimap pans with panel open',at(focus,1734,1489))
+    cursor(305*hs,38*hs);right(-380,210)
+    check('visible field by minimap receives movement',h.cmd=='move' and at(h.dest,-380,210))
+    page('off')
+    pick(b,true);advance(.13)
+    check('left selects, no attack or HP swap',b.outline and h.attacks==0 and has('320 / 320'))
+    click(x+89*hs,60*hs)
+    check('portrait restores hero, no camera move',not b.outline and at(focus,1734,1489))
+    h.hp=160;advance(.18)
+    check('half HP reflected',box(hp,x+187*hs,34*hs,178*hs,20*hs) and has('160 / 320'))
+    die(h)
+    check('zero HP hides bar',not hp.visible and has('0 / 320'))
+    local w0,h0=width,height
+    width,height=1440,900
+    advance(.2)
+    local sc=math.min(1080/941,width*1080/height/1672)
+    check('post-loss resize keeps deck centered and restart aligned',box(imageOnce(ids.deck),width*540/height-400*sc,0,800*sc,142*sc)
+        and box(imageOnce(ids.reset),width*1080/height-254*sc,0,254*sc,91*sc) and not hp.visible)
+    width,height=w0,h0;advance(.2)
+    button(5)
+    check('HUD reset clears roster and restores HP',living()==1 and not h.exist and not b.exist and not imageOnce(906203) and has('320 / 320') and hp.visible)
+end
+local function disk()
+    local seq,marks,body=0,nil,nil
+    for i=1,2 do
+        local fp=io.open(arg[9]..'/abyss_checklist_0331_'..i..'.txt','rb')
+        if fp then
+            local raw=fp:read('a');fp:close()
+            local n,flags,data,tail=raw:match('^ABYSS0331 (%d+) ([012]+)\n(.-)END (%d+)\n$')
+            assert(n and n==tail and #flags==6,raw)
+            if tonumber(n)>seq then seq,marks,body=tonumber(n),flags,data end
+        end
+    end
+    return marks,body
+end
+function cases.feedback()
+    if not panel.open or panel.page~='list' then page('list') end
+    check('separate 0331 feedback starts all pending',has('0/6') and not disk())
+    for i=1,6 do listClick(i,false) end
+    local marks,body=disk()
+    check('six explicit failures save to 0331',marks=='222222' and has('6/6'))
+    assert(body,nodeText())
+    print('FEEDBACK',body)
+    local rows=0
+    for line in body:gmatch('[^\n]+') do
+        rows=rows+1
+        check('diagnostics '..rows,line:match('round=%d+') and line:match('stage=ready') and line:find('view='..width..'x'..height,1,true)
+            and line:find('wood=5') and line:find('live=0') and not line:find('unavailable'))
+    end
+    check('six diagnostic records',rows==6)
+    listClick(2,true);listClick(3,false)
+    check('verdict replacement and withdrawal',disk()=='210222' and has('5/6'))
+    page('camera')
+    tap(515,86);key('KEY_3');key('R');key('B');key('SPACE');key('KEY_1');advance(.16)
+    check('numeric entry consumes keys without restart or building',panel.typing() and h.exist and view.stage=='ready' and not view.build)
+    key('ESCAPE')
+    check('escape cancels numeric entry only',not panel.typing() and distance==4200 and panel.open)
+    tap(513,86);key('KEY_3');key('KEY_4');key('KEY_5');key('KEY_3');key('BACKSPACE');key('NUM_6');key('NUM_ENTER')
+    check('exact manual distance saved',distance==3456 and store.load().distance==3456)
+    tap(515,86);key('KEY_2');key('R')
+    check('R blocked while typing',panel.typing() and h.exist)
+    button(5)
+    check('mouse restart clears typing state',not h.exist and not panel.typing() and store.load().distance==3456)
+    reset()
+    page('list')
+    check('same-version feedback and camera survive R',disk()=='210222' and has('5/6') and distance==3456)
+    page('off')
+    start(1);page('camera')
+    tap(515,86);key('B');key('Q');key('R');key('M');key('SPACE');advance(.15)
+    check('numeric edit during prep blocks all gameplay commands',view.stage=='prep' and not view.build and not view.aim and h.exist)
+    key('ESCAPE');tap(488,427)
+    check('panel restart clears active round',view.stage=='ready' and not h.exist and disk()=='210222')
+end
+function cases.edge()
+    -- Regression: near the upper boundary, native movement may end 30cm short of a waypoint.
+    -- Mirror across each axis. Use only live B/Q/T/left inputs and primary pursuit loop.
+    for _,sx in ipairs({1,-1}) do for _,sy in ipairs({1,-1}) do
+        reset();start(1)
+        h.pos=P(1775*sx,3325*sy)
+        map(2175*sx,3325*sy)
+        build('wall',2175*sx,3325*sy)
+        h.pos=P(1999*sx,3341*sy)
+        to(started+preparation+0.26)
+        local u=assert(monsters()[1])
+        u.pos=P(2975*sx,3243*sy)
+        to(started+preparation+1.28)
+        local via=u.dest
+        local reached=false
+        for step=1,200 do
+            local a=u.pos
+            local target=u.cmd=='move' and u.dest or u.cmd==h and h.pos
+            if target then
+                local len=dist(a,target)
+                local stop=u.cmd=='move' and 30 or 105
+                if len<=stop+.001 and u.cmd==h then reached=before(u,h)==nil;break end
+                if len>stop+.001 then
+                    local dx,dy=target:get_x()-a:get_x(),target:get_y()-a:get_y()
+                    local k=math.min(18,len-stop)/len
+                    for i=1,6 do
+                        local p=P(a:get_x()+dx*k*i/6,a:get_y()+dy*k*i/6)
+                        assert(y3.ground.get_collision(p)==0,'edge path cut through occupied wall')
+                        assert(math.abs(p:get_y())<=3500 and math.abs(p:get_x())<=3500)
+                        u.pos=p
+                    end
+                end
+            end
+            advance(.05)
+        end
+        print(('EDGE sx=%d sy=%d first=%.2f,%.2f final=%.2f,%.2f reached=%s'):format(
+            sx,sy,via and via:get_x() or 0,via and via:get_y() or 0,u.pos:get_x(),u.pos:get_y(),tostring(reached)))
+        check('edge pursuit reaches contact despite early stop',reached)
+    end end
+end
+function cases.detours()
+    local function march(group,label)
+        local reached={}
+        local function step(u,i)
+            if reached[i] then return end
+            local a=u.pos
+            local b=u.cmd=='move' and u.dest or u.cmd==h and h.pos
+            if not b then return end
+            local len=dist(a,b)
+            local margin=u.cmd=='move' and 30 or 105
+            if len<=margin+.001 then
+                if u.cmd==h and before(u,h)==nil then reached[i]=true end
+                return
+            end
+            local dx,dy=b:get_x()-a:get_x(),b:get_y()-a:get_y()
+            local k=math.min(18,len-margin)/len
+            for j=1,6 do
+                local p=P(a:get_x()+dx*k*j/6,a:get_y()+dy*k*j/6)
+                assert(y3.ground.get_collision(p)==0,'foldback crossed an occupied tile')
+                u.pos=p
+            end
+        end
+        for frame=1,210 do
+            for i,u in ipairs(group) do step(u,i) end
+            advance(.05)
+            if #reached==#group and reached[1] and (#group==1 or reached[2]) then break end
+        end
+        for i,u in ipairs(group) do
+            local route={}
+            for _,order in ipairs(u.issued) do
+                if order.kind=='walk' and #route<12 then
+                    route[#route+1]=('%.0f,%.0f'):format(order.dest:get_x(),order.dest:get_y())
+                end
+            end
+            print('DETOUR',label,i,table.concat(route,' -> '),'reached',not not reached[i],'orders',#u.issued)
+            check('no waypoint oscillation '..label..' '..i,reached[i] and #u.issued<30)
+        end
+    end
+    reset();start(1)
+    h.pos=P(-3100,3325);map(-2725,3325)
+    build('wall',-2725,3325)
+    h.pos=P(-2857,3479)
+    to(started+10.2)
+    local first=assert(monsters()[1])
+    first.pos=P(-2238,3170)
+    to(started+11.29)
+    march({first},'upper edge')
+    reset();changeTime(60);start(3)
+    for _,p in ipairs({{175,-175},{175,425},{-25,-325},{425,275},{475,-125}}) do
+        h.pos=P(-260,105)
+        build('wall',p[1],p[2])
+    end
+    h.pos=P(-260,105)
+    march(spawn(3),'five walls')
+end
+function cases.restart()
+    local flags=table.concat(require('checklist').marks)
+    print('REOPEN',flags)
+    check('second process restores settings and list',distance==3456 and has('5/6') and flags=='210222')
+end
+function cases.recover()
+    local flags=table.concat(require('checklist').marks)
+    print('REOPEN',flags)
+    check('damaged latest record falls back to valid previous',distance==3456 and has('6/6') and flags=='212222')
+end
+function cases.pressure()
+    -- Simultaneous motion at editor speed 2.1 m/s without native separation, attack rolls or physics.
+    changeTime(30)
+    for _,sign in ipairs({-1,1}) do
+        reset();start(3)
+        build('core',-525,125)
+        for i=0,2 do build('wall',175,125+sign*150*i) end
+        h.pos=P(-260,105)
+        local g=spawn(3)
+        local times={}
+        for i=1,240 do
+            local all=true
+            for j,u in ipairs(g) do
+                if not times[j] then
+                    all=false
+                    local a=u.pos
+                    local b=u.cmd=='move' and u.dest or u.cmd==h and h.pos
+                    if b then
+                        local d=dist(a,b)
+                        if u.cmd==h and d<=110 then
+                            times[j]=now-spawned
+                            check('simultaneous arrival open line '..j,before(u,h)==nil and u:get_id()~=h:get_id())
+                            hit(u,h)
+                        elseif d>0 then
+                            local step=math.min(1,8.4/d)
+                            local pos=step==1 and b or P(a:get_x()+(b:get_x()-a:get_x())*step,a:get_y()+(b:get_y()-a:get_y())*step)
+                            assert(y3.ground.get_collision(pos)==0,'group motion crossed a blocked cell')
+                            u.pos=pos
+                        end
+                    end
+                end
+            end
+            advance(.04)
+            if all then break end
+        end
+        check('all 3 close to 110 cm, no isolated straggler '..sign,times[1] and times[2] and times[3] and h.hp<320 and h.hp>=266)
+        print('PARALLEL',sign,'synthetic arrivals seconds',times[1],times[2],times[3],'HP',h.hp)
+        check('real telemetry recorded damage and routes',any_log('INCOMING') and any_log('heal_between=') and any_log('PATH round='))
+    end
+end
+function cases.adversarial()
+    reset();start(1)
+    GameAPI.create_model_on_point=preview
+    modelFault='nil'
+    select('core',-525,125);place(-525,125)
+    check('missing core model still allows nearby construction',view.build=='work' and wall.wood()==3 and tostring(wall.status()):find('施工'))
+    pressKey('S')
+    local created,removed=0,0
+    function GameAPI.create_model_in_scene(key,p,yaw)
+        created=created+1
+        return createModel(key,p,yaw)
+    end
+    function GameAPI.destroy_model_in_scene(obj)
+        removed=removed+1
+        GameAPI.delete_model_entity(obj)
+    end
+    build('core',-525,125)
+    reset()
+    check('secondary SDK creation paired with its own destructor',created>0 and created==removed and not next(ghosts))
+    modelFault=nil
+    GameAPI.create_model_on_point=createModel
+    GameAPI.create_model_in_scene=nil
+    GameAPI.destroy_model_in_scene=nil
+    start(3)
+    select('wall',175,125)
+    pick(h,true);wx,wy=-425,625;advance(.13)
+    check('unit-only mouse event uses initial ground coordinate',h.cmd=='move' and at(h.dest,-60,125))
+    pressKey('S')
+    select('wall',175,125)
+    left(175,125);cursor(W/2,15);wx,wy=675,475;advance(.14)
+    check('cursor entering HUD after click does not discard placement',h.cmd=='move' and at(h.dest,-60,125))
+    cursor(W/2,540);pressKey('S')
+    select('wall',175,125)
+    place(175,125);arrive()
+    h.pos=P(h.dest:get_x()+65,h.dest:get_y())
+    advance(2.15)
+    check('displacement cancels active work',not view.build and countCells()==0 and wall.wood()==5 and not next(ghosts))
+    h.pos=P(-260,105)
+    local g=spawn(3)
+    local a=g[1]
+    a.cmd='stop';advance(1.46)
+    check('restores dropped long-range pursuit',a.cmd==h)
+    a.pos=P(-180,105)
+    local strikes=a.attacks
+    advance(2.2)
+    check('does not interrupt close attack with repeated commands',a.attacks==strikes)
+    a.pos=a.start
+    emit('ET_UNIT_BE_HURT_COMPLETE',{__damage=0,__source_unit=a,__target_unit=h,__unit_id=h.id})
+    advance(.3)
+    check('zero damage no first-hit, no retaliation',not has('首次受击') and h.attacks==0)
+    build('wall',175,125)
+    build('wall',175,275)
+    build('wall',175,-25)
+    h.pos=P(-260,105);advance(.27)
+    check('route updated after extending both ends',a.cmd=='move' and (a.dest:get_y()>350 or a.dest:get_y()<-100))
+    route(a,h,'active pursuit through two changes')
+    h.pos=P(-260,105)
+    right(175,125)
+    check('wall click moves to reachable side',h.cmd=='move' and h.dest:get_x()<100 and y3.ground.get_collision(h.dest)==0)
+    pressKey('S')
+    pick(g[2]);advance(.17)
+    pressKey('S');advance(.3)
+    check('manual stop clears active pursuit route',h.cmd=='stop')
+    reset();start(3)
+    to(started+preparation-1.2)
+    select('wall',175,125);place(175,125);arrive()
+    advance(2.23)
+    check('prep-to-fight transition preserves construction',view.stage=='fight' and #monsters()==3 and wall.count()==1 and wall.wood()==4)
+end
+function cases.fieldlog()
+    -- Recorded 0330 native exception, hero positions and click coordinates, no in-game commands run.
+    local failure="error during Python call: AttributeError: 'BlackBoxClient' object has no attribute 'model_entity_controller'"
+    local attempts={0,0}
+    GameAPI.create_model_on_point=function() attempts[1]=attempts[1]+1;error(failure) end
+    GameAPI.create_model_in_scene=function() attempts[2]=attempts[2]+1;error(failure) end
+    GameAPI.destroy_model_in_scene=function()error('nothing created')end
+    reset();start(3)
+    h.pos=P(-382,-124)
+    select('wall',34.7,-570)
+    place(34.7,-570)
+    check('round 1 first legal wall pays on confirmation',wall.wood()==4 and view.build=='work')
+    arrive();advance(2.25)
+    check('round 1 first legal wall is solid',footprint(25,-575) and wall.wood()==4 and wall.count()==1)
+    h.pos=P(-307,-165)
+    select('wall',-210.3,-634)
+    pressKey('T')
+    place(-210.3,-634)
+    print('REPLAY',1,'second wall',view.build,wall.status(),wall.wood())
+    check('formerly refused free point accepted and charged',view.build=='work' and wall.wood()==3)
+    if view.build=='work' then
+        arrive();advance(2.18)
+        local n,b=living(520002)
+        check('independent wall at expected center and yaw',n==2 and at(b.pos,-225,-625) and b.yaw==0 and footprint(-225,-625))
+    end
+    reset();start(1)
+    select('core',-525,125);place(-525,125)
+    print('REPLAY','core',view.build,wall.status(),wall.wood(),'primary',attempts[1],'secondary',attempts[2])
+    check('core fallback accepts confirmation for 2 wood',wall.wood()==3 and view.build=='work')
+    if view.build=='work' then
+        pressKey('S');advance(.3)
+        check('core fallback cancellation refunds full 2 wood',wall.wood()==5 and countCells()==0 and wall.count('core')==0)
+        select('core',-525,125);place(-525,125)
+        arrive();advance(2.25)
+        check('fallback core persists with no collision',wall.wood()==3 and wall.count('core')==1 and countCells()==0)
+        print('CORE_INDICATOR',nodeText())
+        check('fallback core visibly identified',has('治疗') or has('核心') or has('✚') or has('＋') or living()>1)
+        h.hp=252
+        local m=spawn(1)[1]
+        check('fallback core heals 4 HP on first second',h.hp==256 and wall.nearCore(h) and countCells()==0)
+        die(m);advance(1.3)
+        check('no fallback healing after result',h.hp==256)
+    end
+    reset()
+    check('core and all ephemeral markers removed',wall.count('core')==0 and not has('治疗核心') and living()==1)
+end
+function cases.hover()
+    reset();start(3)
+    local g=spawn(3)
+    local a,b,c=table.unpack(g)
+    a.pos=P(125,125);b.pos=P(575,-425);c.pos=P(-700,-430)
+    local function aim(x,y)
+        wx,wy=x,y
+        cursor(W*.55,510)
+        advance(.19)
+    end
+    local function red(u)
+        return u.outline and u.rgb and u.rgb[1]>180 and u.rgb[2]<150 and u.rgb[3]<150
+    end
+    local function prompt()
+        local label,ring,cross
+        for _,node in ipairs(children) do
+            if visible(node) and node.text and node.red and node.red>180 and not node.intercepts then
+                if node.text:gsub(' ',''):find('右键攻击') then label=node end
+                if node.text=='○' and node.green<160 then ring=node end
+                if node.text=='十' and node.green<160 then cross=node end
+            end
+        end
+        return label and ring and cross and math.abs(ring.x-cross.x)<1 and math.abs(label.y-cross.y)<40
+    end
+    aim(125,125)
+    check('red body hover and noninteractive prompt without command',red(a) and prompt() and h.attacks==0)
+    aim(575,-425)
+    check('moving hover unhighlights previous body',not red(a) and red(b) and prompt() and h.attacks==0)
+    local r=math.rad(c.yaw)
+    local dx=(225*math.sin(r)+117*math.cos(r))*1.2
+    local dy=(225*math.cos(r)-117*math.sin(r)+72*.75)*1.2
+    aim(-700+dx,-430+dy)
+    check('projected claw points to third monster',red(c) and prompt() and not red(b))
+    right(-700+dx,-430+dy)
+    check('hover and click choose same claw target',h.cmd==c)
+    pressKey('S')
+    aim(1800,1430)
+    check('no prompt on empty ground',not prompt())
+    aim(575,-425)
+    pressKey('M');advance(.18)
+    check('explicit movement hides attack affordance',not prompt())
+    pressKey('M')
+    pressKey('B');advance(.17)
+    check('building hides attack prompt',not prompt())
+    pressKey('S');page('camera');cursor(cn(235,137));wx,wy=575,-425;advance(.25)
+    check('panel under pointer hides attack prompt',not prompt())
+    page('off');aim(575,-425)
+    check('hover resumes over field',prompt() and red(b))
+    local n=h.attacks
+    ground(575,-425);pick(a);advance(.11)
+    check('native picked unit beats ground/hover once',h.cmd==a and h.attacks==n+1)
+    pressKey('S');aim(575,-425);die(b)
+    check('dead unit removes hint immediately',not prompt())
+    aim(125,125)
+    reset();advance(.23)
+    check('no hover survives R',not prompt())
+end
+function cases.tune_restart()
+    local T=require 'tune'
+    check('fresh process restores both tuning values',T.delay()==45 and T.seconds()==5)
+    check('camera preferences independent of tuning',distance==4200 and store.load().seq==10)
+end
+function cases.spill()
+    reset();start(1)
+    nativeEdge=true
+    priorBlock={x=75,y=125}
+    build('wall',175,125)
+    check('simulated native adjacent block exists',y3.ground.get_collision(P(175,225))==1)
+    select('wall',25,125)
+    h.pos=P(-500,0)
+    place(25,125)
+    check('pre-existing external terrain blockage cannot be overridden',view.build=='preview' and wall.wood()==4 and countCells()==9)
+    pressKey('S')
+    build('wall',175,275)
+    check('new per-unit edge can be joined despite adjacent blockage',footprint(175,125) and footprint(175,275) and countCells()==18 and wall.count()==2)
+    reset()
+    check('unit removal drops native spill but preserves prior terrain',y3.ground.get_collision(P(175,225))==0 and y3.ground.get_collision(P(75,125))==1)
+end
+function cases.reschedule()
+    local T=require 'tune'
+    reset();changeTime(60);start(3)
+    select('wall',175,125);place(175,125);arrive()
+    tunePage();tap(196+37*9,230);page('off')
+    advance(2.4)
+    check('raising duration while working delays completion',view.build=='work' and wall.count()==0 and wall.wood()==4)
+    tunePage()
+    local slider=press(cn(196,230))
+    advance(.14)
+    check('drag preview does not shorten job prematurely',T.seconds()==5 and wall.count()==0)
+    key('ESCAPE');release(slider)
+    check('Esc leaves construction duration and charge alone',T.seconds()==5 and wall.wood()==4 and wall.count()==0)
+    tap(196,230);advance(.25)
+    check('shortening duration uses existing time and charges once',T.seconds()==.5 and wall.count()==1 and wall.wood()==4)
+    tap(200+41*8,126)
+    check('changing duration never forced a wave',view.stage=='prep' and #monsters()==0)
+    tap(485,303);advance(.28)
+    check('immediate button after work starts one correct group',view.stage=='fight' and #monsters()==3)
+    tap(200,126);advance(.27)
+    check('delay changed during fight cannot duplicate wave',living(520020)==3)
+    reset()
+    pressKey('SPACE');advance(.17)
+    check('next round uses changed zero delay',#monsters()==3 and view.stage=='fight')
+end
+function cases.tuning()
+    local T=require 'tune'
+    check('10s preparation, 2s construction by default',T.delay()==10 and T.seconds()==2)
+    reset();tunePage()
+    tap(485,303)
+    check('immediate arrival button disabled before start',view.stage=='ready' and #monsters()==0)
+    for i,value in ipairs({0,3,5,10,15,20,30,45,60}) do
+        tap(200+41*(i-1),126)
+        check('prep setting '..value,T.delay()==value and view.stage=='ready')
+    end
+    for i=0,9 do
+        tap(196+37*i,230)
+        check('construction setting '..(i+1)*.5,T.seconds()==(i+1)*.5)
+    end
+    tap(63,427)
+    check('tuning own undo leaves camera intact',T.seconds()==4.5 and distance==4200 and store.load().seq==10)
+    tap(493,367)
+    check('restore defaults',T.delay()==10 and T.seconds()==2)
+    pressKey('KEY_3');pressKey('SPACE')
+    advance(3.21)
+    local slider=press(cn(200,126));advance(.2)
+    check('dragging past time does not release early',view.stage=='prep' and #monsters()==0)
+    cursor(cn(200+41,126));advance(.13);release(slider)
+    check('chosen total delay already passed triggers immediate wave',view.stage=='fight' and #monsters()==3)
+    tap(485,303)
+    check('cannot duplicate active wave',#monsters()==3 and living(520020)==3)
+    reset();changeTime(60)
+    start(1);tunePage();tap(485,303)
+    check('one-click arrival acts during prep',view.stage=='fight' and #monsters()==1)
+    reset();changeTime(0)
+    pressKey('KEY_3');pressKey('SPACE');advance(.18)
+    check('zero preparation starts fight immediately',view.stage=='fight' and #monsters()==3)
+    reset();changeTime(45)
+    tunePage();tap(196,230);page('off')
+    check('short work setting retained',T.seconds()==.5)
+    start(1);select('wall',175,125);place(175,125);arrive();advance(.26)
+    check('half-second construction not instant',wall.count()==0 and wall.wood()==4)
+    advance(.38)
+    check('half-second timing applies to actual wall',wall.count()==1 and footprint(175,125))
+    tunePage();tap(196+37*9,230);page('off')
+    select('core',-525,125);place(-525,125);arrive();advance(4.65)
+    check('long work not finished early',wall.count('core')==0 and wall.wood()==2)
+    advance(.6)
+    check('5s applies to core',wall.count('core')==1 and wall.wood()==2)
+    reset()
+    check('R preserves timings without preserving buildings',T.delay()==45 and T.seconds()==5 and wall.wood()==5)
+end
+function cases.free()
+    reset();changeTime(60);start(3)
+    for i,pos in ipairs({{175,125},{525,-375},{325,125},{325,275},{-625,475}}) do
+        build('wall',pos[1],pos[2],i%2==0)
+        local _,u=living(520002)
+        check('independent pose '..i,u.yaw==(i%2==0 and 0 or 90))
+    end
+    check('all five arbitrary footprints retained',countCells()==45 and wall.count()==5 and wall.wood()==0)
+    check('clear gap between distinct walls',wall.lineClear(P(-400,-175),P(780,-175)))
+    check('horizontal and vertical strikes intersect their own walls',not wall.lineClear(P(-400,125),P(780,125)) and not wall.lineClear(P(525,-725),P(525,-150)))
+    h.pos=P(-260,105)
+    local g=spawn(3)
+    for i,u in ipairs(g) do route(u,h,'free placement chase '..i) end
+    reset();start(1)
+    select('wall',175,125);place(175,125)
+    check('immediate pay reflected in HUD',wall.wood()==4 and has('4 木'))
+    place(175,125)
+    check('double-click no repeat charge',wall.wood()==4)
+    pressKey('B');pressKey('S');advance(2.4)
+    check('cancel never double-refunds',wall.wood()==5 and has('5 木') and wall.count()==0)
+end
+advance(1.45)
+h=units[1]
+print('START',scenario,nodeText())
+local ok,reason=xpcall(assert(cases[scenario],scenario),debug.traceback)
+for _,s in ipairs(logs) do
+    print('LOG',s)
+    if s:find('_ERROR') and not (scenario=='cancel' and s:find('WALL_ERROR')) then check('no runtime errors '..s,false) end
+end
+assert(ok,reason)
+assert(#errors==0)
+print('RESULT',arg[2],width,height,scenario,total-bad,total)
+assert(bad==0,'failed assertions '..bad)

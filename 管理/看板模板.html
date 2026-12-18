@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>成果库 · 来自深渊</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f9;color:#18283c;font:15px/1.65 "Microsoft YaHei UI",sans-serif}main{width:min(1440px,92vw);margin:auto;padding:42px 0 80px}header{display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;gap:24px;padding-bottom:28px;border-bottom:1px solid #cbd4e1}h1,h2,h3,p{margin:0}h1{font-size:36px;letter-spacing:.05em}h2{font-size:21px;margin:32px 0 16px}h3{font-size:21px;line-height:1.45;margin:10px 0}small,.muted,dt,details p{color:#596b81}.brand{display:flex;align-items:center;gap:12px;font-size:16px;font-weight:bold}.brand svg{width:26px}input,select{background:#fff;color:#213951;border:1px solid #bccbdd;padding:10px;border-radius:8px;font:inherit;min-width:0;max-width:100%}form{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(366px,100%),1fr));gap:20px;align-items:start}article{background:white;border:1px solid #d6deea;border-radius:15px;overflow:hidden;overflow-wrap:anywhere;box-shadow:0 4px 14px #233e6806}article:target{outline:3px solid #2563eb}.body{padding:22px}.top,.tags{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.top{color:#2057bf;font-weight:600}.tags{justify-content:start;font-size:13px}.tags>*{padding:4px 9px;border-radius:6px;background:#eff3f8}.tags b{color:#2057bf;background:#eaf1ff}img,video{width:100%;aspect-ratio:16/9;object-fit:contain;background:#121c2b;display:block}dl{display:grid;grid-template-columns:50px 1fr;gap:9px;margin:18px 0}dd{margin:0}details{border-top:1px solid #e4e9f1;padding-top:14px}summary,a{color:#2057bf;cursor:pointer;text-underline-offset:4px}details span,details a{display:block;margin-top:8px}details p{font-size:14px;margin-top:10px;white-space:pre-line}input:focus-visible,select:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #ffb642}
+</style></head><body><main>
+<header><div><div class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" fill="#2563eb" rx="7"/><path fill="#c5daff" d="M4 16 14 11 24 16 14 22Z"/><path fill="white" d="M4 11 14 6 24 11 14 16Z"/></svg>来自深渊</div>
+<h1>成果库</h1><div class="muted">先看采用范围和实机状态，再打开原件继续迭代。</div></div>
+<form role="search"><input type="search" aria-label="搜索成果" placeholder="搜索成果、文件或决定"><select aria-label="筛选分类"><option value="">全部分类</option><!--options--></select><output aria-live="polite"></output></form></header>
+<!--sections-->
+<p id="empty" hidden>没有找到相符的成果，请清空搜索或切回全部分类。</p>
+</main><script>
+const form=document.querySelector('form'),q=form.querySelector('input'),cat=form.querySelector('select');
+function filter(){
+ const needle=q.value.trim().toLowerCase();let count=0;
+ for(const section of document.querySelectorAll('section')){
+  let matches=0;
+  for(const item of section.querySelectorAll('article')){
+   item.hidden=!!((cat.value&&cat.value!==item.dataset.cat)||!item.textContent.toLowerCase().includes(needle));
+   if(!item.hidden)matches++;
+  }
+  section.hidden=!matches;count+=matches;
+ }
+ form.querySelector('output').textContent=count+' 项';
+ document.getElementById('empty').hidden=count>0;
+}
+form.onsubmit=e=>e.preventDefault();q.oninput=cat.onchange=filter;filter();
+</script></body></html>
