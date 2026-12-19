@@ -1,0 +1,19 @@
+{
+  "id": "sandbox-c2",
+  "title": "生存沙盒 C2 · 试玩控制台与连续建造",
+  "category": "开发",
+  "design": "独立试玩候选",
+  "technical": "离线复核通过 · 真实退出及手感待验",
+  "inherit": "沿用沙盒 C1 和美术 10A、10B。重排调试层、底栏，修复采集与建造输入，调整活木及建筑体积，单局退出由启动器处理。",
+  "next": "隔离实机核对明暗背景、采集首击、施工、攻击范围及退出进程。",
+  "source": "开发会话 01a2890d-3f5a-7bb1-975f-885307c3d154，用户明确要求「开始执行，全权按上述方案推进」。",
+  "files": [
+    "outputs/生存沙盒C2-试玩清单.md",
+    "outputs/开始试玩-生存沙盒C2.lnk",
+    "outputs/生存沙盒C2/Y3-Abyss-SandboxC2.zip",
+    "outputs/生存沙盒C2/离线预览/1920x1080-F8.png",
+    "outputs/生存沙盒C2/离线预览/1920x1080-fold.png",
+    "work/sboxC2/bundle.py",
+    "work/sboxC2/verify.py"
+  ]
+}

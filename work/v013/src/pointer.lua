@@ -156,7 +156,7 @@ local function createCursor(player)
         n:set_text_color(r,g,b,255)
         n:set_font_size(size)
         n:set_text(label)
-        attackCursor[#attackCursor+1]={n,dx,dy}
+        attackCursor[#attackCursor+1]={n,dx,dy,caption=label=='右键攻击'}
     end
     -- 使用原生字形叠出红色准星，阴影在明亮地面上也可读。
     for i=0,1 do
@@ -168,7 +168,7 @@ local function createCursor(player)
     end
 end
 local cursorShown=false
-function M.hover(player,point)
+function M.hover(player,point,index)
     local x,y,w,h
     if point then
         w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
@@ -183,9 +183,13 @@ function M.hover(player,point)
     if #attackCursor==0 then createCursor(player) end
     local k=1080/h
     x,y=x*k,y*k
-    x=x+(x>w*k-94 and -48 or 48)
+    x=x+(x>w*k-116 and -54 or 54)
     y=math.min(1080-20,math.max(44,y+10))
     for _,c in ipairs(attackCursor) do
+        if c.caption and c.index~=index then
+            c[1]:set_text(index and ('右键攻击%d号'):format(index) or '右键攻击')
+            c.index=index
+        end
         c[1]:set_pos(x+c[2],y+c[3])
         if not cursorShown then c[1]:set_visible(true) end
     end

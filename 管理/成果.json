@@ -364,6 +364,66 @@
     ]
   },
   {
+    "id": "ui-console-f8",
+    "title": "试玩控制台 05 · F8 试玩调试",
+    "category": "美术",
+    "design": "已确认 · 方向",
+    "technical": "已确认",
+    "inherit": "给 Y3-开发｜用户要求「告知开发，调试面板样子」。外观以 10A 展开、10B 折叠为准。默认右上对齐，保留 07 透明透色、横排页签和青绿高亮。数值用连续滑轨，数量取整，开关项用开关。折叠保留参数摘要、局内状态、左侧重开和右侧立即来敌。图中参数仅为示例。仅确认外观方向，未授权替换现版、修改数值规则或发布。",
+    "next": "给 Y3-开发｜用户要求「告知开发，调试面板样子」。外观以 10A 展开、10B 折叠为准。默认右上对齐，保留 07 透明透色、横排页签和青绿高亮。数值用连续滑轨，数量取整，开关项用开关。折叠保留参数摘要、局内状态、左侧重开和右侧立即来敌。图中参数仅为示例。仅确认外观方向，未授权替换现版、修改数值规则或发布。",
+    "source": "交付记录 ui-console-f8 · 01a28921-ec4f-7313-9b8a-0d92e05bd20b",
+    "files": [
+      "outputs/美术/试玩控制台-10A-展开.png",
+      "outputs/美术/试玩控制台-10B-折叠.png"
+    ]
+  },
+  {
+    "id": "ui-console-f8-r1",
+    "title": "试玩控制台 05 · F8 试玩调试 · r1",
+    "category": "历史稿件",
+    "design": "历史归档",
+    "technical": "保留原记录",
+    "inherit": "沿用控制台 04，按 v013 camera_panel 和 tune 的准备阶段绘制，选 2 只、等待 0 秒、施工 1 秒。扩大面板并分开恢复默认与立即来敌。背景沿用旧稿，非实拍，遮挡和误点待验，未接入。",
+    "next": "仅供追溯，详见 ui-console-f8",
+    "source": "2026-12-18T20:12:18+08:00",
+    "files": [
+      "outputs/美术/试玩控制台-05-F8整屏.png"
+    ]
+  },
+  {
+    "id": "ui-console-f8-r2",
+    "title": "试玩控制台 05 · F8 试玩调试 · r2",
+    "category": "历史稿件",
+    "design": "历史归档",
+    "technical": "保留原记录",
+    "inherit": "沿用05战场，2只、等待0秒、施工1秒，两轨刻度核对一致。06经典、07极简、08机械、09深渊均为候选。07约占屏宽三分之一，08微调和单项重置为建议。未接入，遮挡和误点待验。",
+    "next": "仅供追溯，详见 ui-console-f8",
+    "source": "2026-12-18T20:18:53+08:00",
+    "files": [
+      "outputs/美术/试玩控制台-06-经典.png",
+      "outputs/美术/试玩控制台-07-极简.png",
+      "outputs/美术/试玩控制台-08-机械.png",
+      "outputs/美术/试玩控制台-09-深渊.png"
+    ]
+  },
+  {
+    "id": "ui-training-build-focus",
+    "title": "战斗交互 01 · 建墙与转火三帧",
+    "category": "美术",
+    "design": "候选",
+    "technical": "待确认",
+    "inherit": "按 03.3.2 训练规则，沿用英雄底栏 03 与《逆流》地貌。B 菜单悬停、连放重叠三格、预览转火后命中。仅静态候选。连续滑轨、纠错和锁定表现待实机验证，未接入。",
+    "next": "保留原稿，按用户决定更新采用范围。",
+    "source": "交付记录 ui-training-build-focus · 01a28939-9f00-7933-90cc-7d0d815bd854",
+    "files": [
+      "outputs/美术/战斗交互01/01-打开建造.png",
+      "outputs/美术/战斗交互01/02-重叠禁放.png",
+      "outputs/美术/战斗交互01/03-转火巨蝎.png",
+      "outputs/美术/战斗交互01/三帧对照.html",
+      "outputs/美术/战斗交互01/交互说明.md"
+    ]
+  },
+  {
     "id": "Y3-Abyss-Demo01",
     "title": "Y3-Abyss-Demo01",
     "category": "历史试玩",
@@ -652,6 +712,78 @@
       "outputs/美术/角色/建筑者/04/04-重开.png",
       "outputs/美术/角色/建筑者/04/验证记录.md",
       "outputs/美术/角色/建筑者/04/建筑者04-Y3试玩.zip"
+    ]
+  },
+  {
+    "id": "sandbox-c1",
+    "title": "生存沙盒 C1 · 指令与逐击采集",
+    "category": "开发",
+    "design": "独立试玩",
+    "technical": "离线复核通过 · 实机待验",
+    "inherit": "沿用沙盒 C。用户要求按体验清单并行开发、合并沙盒规则、逐击采集。参考 ui-console-f8 第 4 次修订的外观方向，未替换主线。",
+    "next": "实测选中属性、连续建造、放怪、动作同步、面板可读性和退出。",
+    "source": "开发会话 01a2890d-3f5a-7bb1-975f-885307c3d154，用户要求「就按照这个清单并行开发吧」。美术确认轮次 01a28921-ec4f-7313-9b8a-0d92e05bd20b。",
+    "files": [
+      "outputs/生存沙盒C1-试玩清单.md",
+      "outputs/开始试玩-生存沙盒C1.lnk",
+      "outputs/生存沙盒C1/Y3-Abyss-SandboxC1.zip",
+      "outputs/生存沙盒C1/离线预览/1920x1080-wave.png",
+      "outputs/生存沙盒C1/离线预览/1920x1080-fold.png",
+      "work/sboxC1/bundle.py",
+      "work/sboxC1/verify.py"
+    ]
+  },
+  {
+    "id": "sandbox-c2",
+    "title": "生存沙盒 C2 · 试玩控制台与连续建造",
+    "category": "开发",
+    "design": "独立试玩候选",
+    "technical": "离线复核通过 · 真实退出及手感待验",
+    "inherit": "沿用沙盒 C1 和美术 10A、10B。重排调试层、底栏，修复采集与建造输入，调整活木及建筑体积，单局退出由启动器处理。",
+    "next": "隔离实机核对明暗背景、采集首击、施工、攻击范围及退出进程。",
+    "source": "开发会话 01a2890d-3f5a-7bb1-975f-885307c3d154，用户明确要求「开始执行，全权按上述方案推进」。",
+    "files": [
+      "outputs/生存沙盒C2-试玩清单.md",
+      "outputs/开始试玩-生存沙盒C2.lnk",
+      "outputs/生存沙盒C2/Y3-Abyss-SandboxC2.zip",
+      "outputs/生存沙盒C2/离线预览/1920x1080-F8.png",
+      "outputs/生存沙盒C2/离线预览/1920x1080-fold.png",
+      "work/sboxC2/bundle.py",
+      "work/sboxC2/verify.py"
+    ]
+  },
+  {
+    "id": "sandbox-c3",
+    "title": "生存沙盒 C3 · 对象调试与参数方案",
+    "category": "开发",
+    "design": "独立试玩候选",
+    "technical": "离线回放及独立复核通过 · 实机待验",
+    "inherit": "承接 C2 与美术 10A、10B。共用面板、按对象调参、连续撤销、三套方案、范围与移动引导、首击反馈。未替换主线。",
+    "next": "隔离实机验证选怪调参、易读性、移动与滚轮、暂停、逐击手感和退出。",
+    "source": "开发会话 01a2890d-3f5a-7bb1-975f-885307c3d154，用户要求「就按照这个方案并行开发沙盒C3吧」。",
+    "files": [
+      "outputs/生存沙盒C3-试玩清单.md",
+      "outputs/开始试玩-生存沙盒C3.lnk",
+      "outputs/生存沙盒C3/Y3-Abyss-SandboxC3.zip",
+      "outputs/生存沙盒C3/离线预览/1920x1080-F8.png",
+      "outputs/生存沙盒C3/离线预览/1920x1080-fold.png",
+      "work/sboxC3/bundle.py",
+      "work/sboxC3/verify.py",
+      "outputs/生存沙盒C3/离线预览/1920x1080-enemy.png",
+      "outputs/生存沙盒C3/离线预览/1920x1080-presets.png"
+    ]
+  },
+  {
+    "id": "ui-execution-01",
+    "title": "游戏界面设计执行清单 01",
+    "category": "美术",
+    "design": "设计计划",
+    "technical": "未接入",
+    "inherit": "保留英雄底栏 03、《逆流》方向和右上透明调试台 10A、10B。",
+    "next": "先核同版底图与输入，再做建墙转火三帧。",
+    "source": "用户委托美术自主设计游戏界面并列执行清单，轮次 01a28935-9b12-7030-9fd0-c7fc711fc064",
+    "files": [
+      "outputs/美术/游戏界面设计执行清单-01.md"
     ]
   }
 ]

@@ -1,0 +1,21 @@
+{
+  "id": "sandbox-c3",
+  "title": "生存沙盒 C3 · 对象调试与参数方案",
+  "category": "开发",
+  "design": "独立试玩候选",
+  "technical": "离线回放及独立复核通过 · 实机待验",
+  "inherit": "承接 C2 与美术 10A、10B。共用面板、按对象调参、连续撤销、三套方案、范围与移动引导、首击反馈。未替换主线。",
+  "next": "隔离实机验证选怪调参、易读性、移动与滚轮、暂停、逐击手感和退出。",
+  "source": "开发会话 01a2890d-3f5a-7bb1-975f-885307c3d154，用户要求「就按照这个方案并行开发沙盒C3吧」。",
+  "files": [
+    "outputs/生存沙盒C3-试玩清单.md",
+    "outputs/开始试玩-生存沙盒C3.lnk",
+    "outputs/生存沙盒C3/Y3-Abyss-SandboxC3.zip",
+    "outputs/生存沙盒C3/离线预览/1920x1080-F8.png",
+    "outputs/生存沙盒C3/离线预览/1920x1080-fold.png",
+    "work/sboxC3/bundle.py",
+    "work/sboxC3/verify.py",
+    "outputs/生存沙盒C3/离线预览/1920x1080-enemy.png",
+    "outputs/生存沙盒C3/离线预览/1920x1080-presets.png"
+  ]
+}

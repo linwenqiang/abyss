@@ -1,0 +1,19 @@
+{
+  "id": "sandbox-c1",
+  "title": "生存沙盒 C1 · 指令与逐击采集",
+  "category": "开发",
+  "design": "独立试玩",
+  "technical": "离线复核通过 · 实机待验",
+  "inherit": "沿用沙盒 C。用户要求按体验清单并行开发、合并沙盒规则、逐击采集。参考 ui-console-f8 第 4 次修订的外观方向，未替换主线。",
+  "next": "实测选中属性、连续建造、放怪、动作同步、面板可读性和退出。",
+  "source": "开发会话 01a2890d-3f5a-7bb1-975f-885307c3d154，用户要求「就按照这个清单并行开发吧」。美术确认轮次 01a28921-ec4f-7313-9b8a-0d92e05bd20b。",
+  "files": [
+    "outputs/生存沙盒C1-试玩清单.md",
+    "outputs/开始试玩-生存沙盒C1.lnk",
+    "outputs/生存沙盒C1/Y3-Abyss-SandboxC1.zip",
+    "outputs/生存沙盒C1/离线预览/1920x1080-wave.png",
+    "outputs/生存沙盒C1/离线预览/1920x1080-fold.png",
+    "work/sboxC1/bundle.py",
+    "work/sboxC1/verify.py"
+  ]
+}

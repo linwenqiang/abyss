@@ -1,0 +1,60 @@
+-- Run after journey.lua, with a fresh round and its input helpers.
+do
+    local actor
+    for _,u in ipairs(units) do
+        if u.exist and u.owner==1 and u.hp==420 then actor=u;break end
+    end
+    assert(actor)
+    btn('B')
+    route(750,220)
+    map(-350,300)
+    advance(.2)
+    ok(view.build=='menu' and has('藤木墙'),'camera and pointer keep build menu')
+    R(450,125)
+    ok(view.build=='menu' and view.order=='move' and actor.cmd=='move','menu ground moves immediately')
+    btn('Q')
+    R(450,425)
+    ok(view.build=='menu' and not wall.kind() and actor.cmd=='move' and actor.dest:get_y()==125,
+        'preview ground only removes ghost')
+    L(-765,105)
+    ok(view.build=='menu' and view.selected=='wood' and not grove.active,'menu inspects wood')
+    R(-765,105)
+    ok(view.build=='menu' and grove.active==grove.nodes[1],'menu first press gathers')
+    travel(actor,.2)
+    local start=grove.active.started
+    btn('Q')
+    ground(-765,105,true);advance(.09)
+    ok(view.build=='preview' and grove.active.started==start,'UI click cannot cancel preview')
+    R(-765,105)
+    ok(view.build=='menu' and start and grove.active.started==start,'same tree preserves swing')
+    btn('S')
+    ok(not grove.active and view.build=='menu','stop keeps menu')
+    btn('Q')
+    L(-765,105)
+    ok(view.selected=='wood' and not grove.active and view.build=='preview','preview inspects tree')
+    R(-980,680)
+    ok(view.build=='menu' and grove.active==grove.nodes[2] and view.order=='harvest','preview first press gathers')
+    btn('B')
+    ok(not view.build and grove.active==grove.nodes[2],'closing menu retains harvest')
+    btn('R')
+    btn('B');btn('Q');btn('T')
+    L(275,225)
+    held[y3.const.KeyboardKey.LSHIFT]=true
+    L(425,225)
+    held[y3.const.KeyboardKey.LSHIFT]=false
+    ok(wall.queueCount()==2 and wall.wood()==3,'reserve before cancelling queue')
+    R(800,600)
+    R(-765,105);btn('ESCAPE')
+    ok(view.build=='work' and wall.wood()==3 and wall.queueCount()==2,'right click never refunds working jobs')
+    btn('B')
+    ok(wall.wood()==5 and wall.queueCount()==0,'refund queued jobs once')
+    btn('R')
+    btn('SPACE')
+    local enemy=foes()
+    enemy.pos=point(-405,50)
+    btn('B');btn('Q')
+    R(-405,50)
+    ok(view.build=='menu' and view.order=='attack','preview first press attacks')
+    btn('R')
+    print('PASS build menu actions')
+end

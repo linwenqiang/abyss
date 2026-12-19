@@ -184,7 +184,7 @@ end
 local function outlines()
     for _,u in ipairs(enemies) do
         local locked=order=='attack' and u==beast
-        if hovered==u then outline(u,true,255,50,27)
+        if hovered==u and not locked then outline(u,true,255,50,27)
         else outline(u,locked or (selected=='enemy' and u==focus),255,locked and 118 or 183,42) end
     end
 end
@@ -435,7 +435,13 @@ local function hoverTick()
         hovered=u
         outlines()
     end
-    pointer.hover(player,p)
+    local index
+    if u then
+        for i,enemy in ipairs(enemies) do
+            if enemy==u then index=i; break end
+        end
+    end
+    pointer.hover(player,p,index)
 end
 local function click(button,d)
     if not mine(d) or d.blocked or not live(hero) then return end
