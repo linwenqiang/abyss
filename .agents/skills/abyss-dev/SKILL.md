@@ -20,7 +20,7 @@ description: >-
 
 ### 1. 建特性分支与底座设计
 - 从当前目标基线建分支：`feat/<单号>-<简短英文名>` 或 `fix/<单号>-<简短英文名>`。
-- **底座优先（深模块）**：按需读取 `.agents/skills/codebase-design/SKILL.md`，优先把逻辑收进既有深模块（`buildings.lua`、`wall.lua`、`field_hud.lua`、`pointer.lua`、`rules.lua` 等），不另起平行状态机。
+- **底座优先（深模块）**：按需读取 `.agents/skills/codebase-design/SKILL.md`，优先把逻辑收进既有深模块（`buildings.lua`、`wall.lua`、`field_hud.lua`、`pointer.lua`、`rules.lua` 等），不另起平行状态机。**UI 与镜头改动必须基于最新实机验证底座（当前 `work/v01_arch/src/`）增量演进，绝不从零重写已校准的坐标引擎。**
 - **改共享底座必证影响半径（Blast Radius）**：修改多处依赖的模块、数据表或物编结构前，不能只停留在 `grep` 猜测安全；必须追到下游调用链与 JSON/脚本打包段，并用可运行的测试脚本证明未破坏既有场景。
 
 ### 2. 分场景实施（严格红→绿，绝不盲改）
