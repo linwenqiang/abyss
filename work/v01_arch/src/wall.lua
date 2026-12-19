@@ -56,7 +56,7 @@ function M.sources(points)
     end
 end
 function M.isWorking()
-    return draft~=nil and draft.site~=nil
+    return draft~=nil and draft.site~=nil and draft.ticks~=nil
 end
 function M.previewing()
     return draft~=nil and draft.site==nil
@@ -666,7 +666,7 @@ function M.begin(player,hero,kind,yaw)
     M.stop(hero)
     local spawn=primaryEntry()
     local d={player=player,hero=hero,spawn=spawn,middle=at((spawn:get_x()-260)/2,(spawn:get_y()+105)/2),
-        kind=kind,spec=spec,yaw=spec.rotate and yaw or spec.yaw,
+        kind=kind,spec=spec,yaw=spec.rotate and (yaw~=nil and yaw or spec.yaw) or spec.yaw,
         duration=math.floor(spec.seconds/STEP+.5)}
     draft=d
     trace('PREVIEW kind=%s wood=%d',kind,wood)

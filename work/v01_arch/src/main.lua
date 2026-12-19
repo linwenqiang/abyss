@@ -405,6 +405,9 @@ local function command(k)
     end
     if k == 'INTERNAL_TOGGLE_SPAWN' then
         spawnPaused = not spawnPaused
+        if not spawnPaused and (stage == 'prep' or stage == 'rest') then
+            phaseEnd = now() + (info.eta or 0)
+        end
         say(spawnPaused and '刷怪倒计时已暂停' or '刷怪倒计时已继续')
         trace('DEBUG spawnPaused=%s', tostring(spawnPaused))
         paint()
@@ -704,7 +707,7 @@ local function start()
     started = true
     player, enemy = y3.player(1), y3.player(31)
     tune.init()
-    tune.bind(function() command('INTERNAL_NEXT_WAVE') end, function() end, function() return total end)
+    tune.bind(function() command('INTERNAL_NEXT_WAVE') end, function() end, function() return WAVE_COUNTS[waveIndex] or 1 end)
     fitWindow(false)
     y3.game.set_globale_view(true)
     y3.game.toggle_day_night_time(false)
