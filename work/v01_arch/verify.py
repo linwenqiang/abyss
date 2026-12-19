@@ -326,11 +326,32 @@ step(1.5)
 assertEq(wall.wood(), 2, 'initial wood must be 2')
 assertEq(B.initialWood, 2, 'buildings.initialWood must be 2')
 assertEq(grove.state().left, 5, 'grove initial stock must be 5')
-assertTrue(findUiText('建材  2') ~= nil, 'HUD must display 建材  2')
-assertTrue(findUiText('第 1/3 波') ~= nil, 'HUD must display 第 1/3 波')
+assertTrue(findUiText('建材 2 · 活木 5/5') ~= nil, 'HUD must display 建材 2 · 活木 5/5')
+assertTrue(findUiText('能量 · 预留') ~= nil, 'HUD must display 能量 · 预留')
+assertTrue(findUiText('1 工事') ~= nil, 'HUD must display 1 工事')
+assertTrue(findUiText('藤木墙') ~= nil, 'HUD must display 藤木墙')
+assertTrue(findUiText('第 1/3 波 · 余敌 0') ~= nil, 'HUD must display 第 1/3 波 · 余敌 0')
+assertTrue(findUiText('F8 调试') ~= nil, 'HUD must display F8 调试')
 assertTrue(findUiText('重开本局') ~= nil, 'HUD must display 重开本局')
 assertTrue(findUiText('重开本局  R') == nil, 'HUD/panel must NOT display 重开本局  R')
-print('PASS initial state wood=2 grove=5 hud_texts=ok')
+assertTrue(findUiText('验收清单') == nil, 'deprecated F7 checklist tab must NOT exist')
+-- 真实打开 F8 调试台并切换两页，确认零 nil 崩溃（单机模式下由 F8 驱动，联机 sync 模式跳过单机面板断言）
+local cpanel = require 'camera_panel'
+if mode == 'local' then
+    fireEvent('键盘-按下:F8', { player = playerObj })
+    step(0.1)
+    assertTrue(cpanel.open == true, 'F8 must open debug panel')
+    cpanel.show(true, 'camera')
+    step(0.1)
+    assertEq(cpanel.page, 'camera', 'switch to camera page must succeed')
+    cpanel.show(true, 'tune')
+    step(0.1)
+    assertEq(cpanel.page, 'tune', 'switch back to tune page must succeed')
+    fireEvent('键盘-按下:F8', { player = playerObj })
+    step(0.1)
+    assertTrue(cpanel.open == false, 'second F8 must close debug panel')
+end
+print('PASS initial state wood=2 grove=5 hud_texts=ok debug_panel=2pages_ok')
 
 -- 2. 活木手采 2 秒/次、储量 5、枯竭后 15 秒再生、中途打断不扣储量
 local function getHero()
@@ -362,7 +383,7 @@ assertEq(wall.wood(), 7, 'wood should be 2+5=7')
 -- 15 秒再生
 step(15.2)
 assertEq(grove.state().left, 5, 'grove regenerated to 5 after 15s')
-assertTrue(findUiText('建材  7') ~= nil, 'HUD must update to 建材  7 after harvesting')
+assertTrue(findUiText('建材 7 · 活木 5/5') ~= nil, 'HUD must update to 建材 7 · 活木 5/5 after harvesting')
 print('PASS grove gather interrupt deplete regen')
 
 -- 3. 藤木墙 3×3 吸附、旋转、活木重叠拒建、保护距离、账目不变量
