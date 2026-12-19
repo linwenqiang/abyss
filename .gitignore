@@ -18,6 +18,11 @@ __pycache__/
 !/work/project-home/
 !/work/flowcheck/
 !/work/v01*/
+!/work/v01_arch/
+!/work/v01_arch/Play.cmd
+!/work/v01_arch/play.txt
+!/work/v01_arch/.gitignore
+/work/v01_arch/adapter.lua
 !/work/sboxC/
 !/work/sboxC1/
 !/work/sboxC2/
