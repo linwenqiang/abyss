@@ -401,7 +401,7 @@ local function selecting() return stage == 'ready' or stage == 'prep' or stage =
 local function command(k)
     pending = {}
     if k == 'F8' then camera.toggle('tune'); paint(); return end
-    if k == 'F7' then camera.toggle('list'); paint(); return end
+    if k == 'F7' then return end -- 按制作人拍板，废弃调试台内 F7 验收勾选页
     if k == 'ESCAPE' then
         if camera.escape() then paint(); return end
         if building then cancelBuild(); return end
