@@ -70,11 +70,11 @@ local function move(x,y)
     top=clamp(y,60*scale,1080-272-456*scale)
     bg:set_pos(left,1080-top-bodyH*scale)
 end
-local function layout(ww,wh)
+    local function layout(ww,wh)
     local width=ww and wh and ww>0 and wh>0 and ww*1080/wh or screen or 1920
     local height=M.collapsed and 50 or 456
     if width==screen and bodyH==height then return end
-    local x,y=left and left/scale or 16,top and top/scale or 88
+    local x,y=left and left/scale or (width/math.min(1080/942,width/596)-564-14),top and top/scale or 62
     screen,bodyH,scale=width,height,math.min(1080/942,width/596)
     bg:set_image(M.collapsed and images.header or images.panel)
     bg:set_ui_size(564*scale,height*scale)
@@ -331,6 +331,8 @@ local function activate(o)
     elseif k=='reset' then checkSaved=list.change()
     elseif k=='immediate' then tune.immediate()
     elseif k=='count' then tune.choose(o.count)
+    elseif k and k:sub(1,9)=='INTERNAL_' then
+        if _G.AbyssV01Debug and _G.AbyssV01Debug.command then _G.AbyssV01Debug.command(k) end
     elseif M.page=='tune' and (k=='undo' or k=='defaults') then tune.commit(k)
     elseif k then action(k) end
     refresh()
@@ -534,16 +536,15 @@ local function buildTrial()
         end
         hit('tune',x-gap/2,y-17,gap*#values,51).track=key
     end
-    text('tune','巨蝎数量',181,68,82,17)
-    countLabel=text('tune','',181,90,82,15,cyan)
-    for n=1,5 do
-        local b=button('tune','count',tostring(n),265+(n-1)*56,58,50,40,18)
-        b.count=n
-        countButtons[n]=b
-    end
-    for _,y in ipairs({107,208,346}) do image('tune','line',181,y,364,1) end
-    scaleRow('delay','来敌等待',200,170,41)
-    scaleRow('seconds','施工时长',196,264,37)
+    text('tune','对局快捷调试',181,64,220,17)
+    button('tune','INTERNAL_ADD_WOOD','+10 建材',181,84,114,38,15)
+    button('tune','INTERNAL_HEAL_HERO','回满血',305,84,114,38,15)
+    button('tune','INTERNAL_TOGGLE_GOD','无敌开关',429,84,118,38,15)
+    button('tune','INTERNAL_TOGGLE_SPAWN','暂停/继续刷怪',181,130,176,38,15)
+    button('tune','INTERNAL_CLEAR_ENEMIES','一键清怪',369,130,178,38,15)
+    for _,y in ipairs({184,346}) do image('tune','line',181,y,364,1) end
+    scaleRow('delay','来敌等待',200,238,41)
+    scaleRow('seconds','施工时长',196,294,37)
     phaseLabel=text('tune','',181,322,236,16,dim)
     go=button('tune','immediate','立即来敌',423,303,124,38)
     text('tune','点选或拖动，松开生效',181,367,240,15,dim)

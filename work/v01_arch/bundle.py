@@ -32,6 +32,11 @@ FOLDER_INFO_FILES = [
     'folder_info/custom_res_icon_folder_info.py',
     'folder_info/custom_res_model_folder_info.py',
 ]
+BUILDER_EDITOR_TABLES = [
+    f'editor_table/editormodel/{BUILDER_MODEL_ID}.json',
+    f'editor_table/model/{BUILDER_MODEL_ID}.json',
+    f'editor_table/resmodel/{BUILDER_MODEL_ID}.json',
+]
 
 
 def _merge_resource_repository(dst_repo: Path, src_repo: Path) -> int:
@@ -155,7 +160,17 @@ def integrate_builder_model(root: Path, proj_dir: Path) -> None:
         b_custom / 'CustomImportRepo.local/resource.repository',
     )
     _merge_folder_info(dst_custom, b_custom)
-    print(f'MERGED builder custom repo_items={repo_total} model={BUILDER_MODEL_ID}')
+
+    # 补齐工程根目录 editor_table/ 下 3 个建筑者物编 JSON 并硬断言合法可解析（防止角色隐身）
+    b_proj = root / 'work/builderGame/release/BuilderNative'
+    for rel in BUILDER_EDITOR_TABLES:
+        s, d = b_proj / rel, proj_dir / rel
+        assert s.is_file(), f'missing builder editor_table file: {s}'
+        d.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(s, d)
+        parsed = json.loads(d.read_text(encoding='utf-8'))
+        assert isinstance(parsed, dict) and parsed, f'invalid builder editor_table JSON: {d}'
+    print(f'MERGED builder custom repo_items={repo_total} editor_tables={len(BUILDER_EDITOR_TABLES)} model={BUILDER_MODEL_ID}')
 
     entry = proj_dir / 'maps/EntryMap'
     gmp_path = next(entry.glob('*.gmp'))
@@ -228,9 +243,13 @@ assert check.inventory(dst) == check.inventory(stage)
 a = check.inventory(baseline)
 b = check.inventory(dst / p.name)
 gmp, = [k for k in b if k.endswith('.gmp')]
+allowed_editor_tables = set(BUILDER_EDITOR_TABLES)
 for f in set(a) | set(b):
-    if f not in (gmp, 'header.project', f'{check.ENTRY}cloudresdependence.json') and not f.startswith(check.SCRIPT) and not f.startswith('custom/'):
+    if f not in (gmp, 'header.project', f'{check.ENTRY}cloudresdependence.json') and not f.startswith(check.SCRIPT) and not f.startswith('custom/') and f not in allowed_editor_tables:
         assert a[f] == b[f], f'unexpected file diff: {f}'
+for rel in BUILDER_EDITOR_TABLES:
+    assert rel in b, f'builder editor_table missing from extracted ZIP: {rel}'
+    assert json.loads(b[rel].decode('utf-8')), f'empty builder editor_table in ZIP: {rel}'
 
 head, sections = check.parse(b[gmp])
 h0, s0 = check.parse(a[gmp])

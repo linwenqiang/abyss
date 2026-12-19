@@ -150,11 +150,28 @@ local function paint()
     info.targetMax = 162
     info.targetAtk = 18
     info.targetName = '巨蝎'
+    info.spawnPaused = spawnPaused
+    local gs = grove.state()
+    info.woodStock = gs and gs.left or 0
+    info.heroCard = {
+        [3] = ('攻击 %d'):format(power),
+        [4] = ('建材 %d'):format(wall.wood()),
+        [6] = ('活木 %d/5'):format(info.woodStock),
+        [7] = ('墙 %d/%d'):format(wall.count('wall'), catalog.wall.max),
+    }
+    local current = live(focus) and focus or live(beast) and beast or (live(hero) and nearest() or nil)
+    if selected == 'enemy' and live(current) then
+        info.card = {
+            '巨蝎', ('生命 %d/162'):format(hp(current)), '攻击 18', '近战追击',
+            '敌方单位', '右键攻击', '按 Esc 退回', 'F1 选回主角',
+        }
+    else
+        info.card = info.heroCard
+    end
     if not hud then return end
     if notice and now() >= noticeUntil then notice = nil end
     info.panel = camera.expanded()
     info.alive = aliveCount()
-    local current = live(focus) and focus or live(beast) and beast or (live(hero) and nearest() or nil)
     local ok, e = pcall(hud, stage, order, selected, hp(hero), hp(current), aim, hunting, building, wall.count(),
         notice or (building and wall.status() or nil), wall.wood(), wall.count('core'), wall.kind(),
         false, hero, current, info)
