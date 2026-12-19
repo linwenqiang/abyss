@@ -444,6 +444,134 @@ local hAfterRecover = getHero()
 assertEq(hAfterRecover:get_model(), 134255026, 'next reset recovers builder model')
 assertTrue(hAfterRecover._bar ~= '无', 'recovered hero keeps default health bar')
 print('PASS builder model 134255026 anims bar fallback')
+
+-- 6. #13 三波巨蝎（1/2/3 只 + 12s 准备 + 10s 休整）、同刻优先判败、调试台控制与 10 次重开彻底清场
+local dbg = assert(_G.AbyssV01Debug, 'debug bridge exported')
+local function aliveEnemies()
+    local list = {}
+    for _, u in pairs(units) do
+        if u._owner == enemyObj and u._key == 520020 and u:is_alive() then list[#list + 1] = u end
+    end
+    return list
+end
+
+-- 完整三波赢局：12s 准备 -> 波1(1只) -> 10s 休整 -> 波2(2只) -> 10s 休整 -> 波3(3只) -> win
+dbg.command('INTERNAL_RESET')
+step(0.1)
+assertEq(dbg.state().stage, 'prep', 'must start in prep')
+assertEq(dbg.state().wave, 1, 'must start at wave 1')
+step(12.2)
+assertEq(dbg.state().stage, 'fight', 'wave 1 starts after 12s prep')
+assertEq(#aliveEnemies(), 1, 'wave 1 must spawn 1 scorpion')
+for _, e in ipairs(aliveEnemies()) do e:set_hp(0) end
+step(0.2)
+assertEq(dbg.state().stage, 'rest', 'wave 1 cleared enters rest')
+assertEq(dbg.state().wave, 2, 'next wave index is 2')
+step(10.2)
+assertEq(dbg.state().stage, 'fight', 'wave 2 starts after 10s rest')
+assertEq(#aliveEnemies(), 2, 'wave 2 must spawn 2 scorpions')
+for _, e in ipairs(aliveEnemies()) do e:set_hp(0) end
+step(0.2)
+assertEq(dbg.state().stage, 'rest', 'wave 2 cleared enters rest')
+assertEq(dbg.state().wave, 3, 'next wave index is 3')
+step(10.2)
+assertEq(dbg.state().stage, 'fight', 'wave 3 starts after 10s rest')
+assertEq(#aliveEnemies(), 3, 'wave 3 must spawn 3 scorpions')
+for _, e in ipairs(aliveEnemies()) do e:set_hp(0) end
+step(0.2)
+assertEq(dbg.state().stage, 'win', 'clearing wave 3 with hero alive must win')
+print('PASS three waves 1-2-3 win flow')
+
+-- 同刻优先判败：第 3 波最后一只怪与英雄同刻死亡必须判 lose
+dbg.command('INTERNAL_RESET')
+dbg.command('INTERNAL_NEXT_WAVE') -- wave 1 fight
+dbg.command('INTERNAL_CLEAR_ENEMIES') -- rest wave 2
+dbg.command('INTERNAL_NEXT_WAVE') -- wave 2 fight
+dbg.command('INTERNAL_CLEAR_ENEMIES') -- rest wave 3
+dbg.command('INTERNAL_NEXT_WAVE') -- wave 3 fight
+step(0.1)
+local hLose = getHero()
+local lastEnemies = aliveEnemies()
+assertEq(#lastEnemies, 3, 'wave 3 has 3 enemies')
+for i = 1, 2 do lastEnemies[i]:set_hp(0) end
+-- 同刻同时置 0（不先跑 tick）
+lastEnemies[3]._alive = false; lastEnemies[3]._hp = 0
+hLose._alive = false; hLose._hp = 0
+step(0.2)
+assertEq(dbg.state().stage, 'lose', 'simultaneous hero death must settle as lose')
+print('PASS simultaneous death prioritizes lose')
+
+-- 调试台动作断言：+10 建材、暂停/继续刷怪、无敌、回满血、一键清怪
+dbg.command('INTERNAL_RESET')
+dbg.command('INTERNAL_ADD_WOOD')
+assertEq(wall.wood(), 12, '+10 wood brings 2 to 12')
+dbg.command('INTERNAL_TOGGLE_SPAWN')
+assertTrue(dbg.state().spawnPaused, 'spawn paused')
+step(13.0)
+assertEq(dbg.state().stage, 'prep', 'paused prep must not spawn wave')
+dbg.command('INTERNAL_TOGGLE_SPAWN')
+dbg.command('INTERNAL_TOGGLE_GOD')
+assertTrue(dbg.state().godMode, 'god mode enabled')
+local hDbg = getHero()
+hDbg:set_hp(50)
+dbg.command('INTERNAL_HEAL_HERO')
+assertEq(hDbg:get_hp(), 320, 'heal hero restores 320')
+dbg.command('INTERNAL_NEXT_WAVE')
+step(0.1)
+assertEq(#aliveEnemies(), 1, 'next wave spawns 1')
+dbg.command('INTERNAL_CLEAR_ENEMIES')
+assertEq(#aliveEnemies(), 0, 'clear enemies removes all')
+
+-- 6 种状态连续 10 次调试台重开彻底清场
+local statesTested = { 'gather', 'preview', 'work', 'fight', 'rest', 'win', 'gather', 'preview', 'fight', 'lose' }
+for i, stName in ipairs(statesTested) do
+    local prevH = getHero()
+    if stName == 'gather' then
+        local tp = grove.sources()[1]
+        prevH:set_point(makePt(tp:get_x() + 100, tp:get_y()))
+        fireEvent('鼠标-按下:RIGHT', { player = playerObj, pointing_world_pos = tp })
+        step(0.2)
+    elseif stName == 'preview' then
+        fireEvent('键盘-按下:Q', { player = playerObj })
+        step(0.05)
+    elseif stName == 'work' then
+        fireEvent('键盘-按下:Q', { player = playerObj })
+        step(0.05)
+        wall.place(makePt(200, 100), function() end)
+        step(0.05)
+    elseif stName == 'fight' then
+        dbg.command('INTERNAL_NEXT_WAVE')
+        step(0.1)
+    elseif stName == 'rest' then
+        dbg.command('INTERNAL_NEXT_WAVE')
+        dbg.command('INTERNAL_CLEAR_ENEMIES')
+        step(0.1)
+    elseif stName == 'win' then
+        dbg.command('INTERNAL_NEXT_WAVE')
+        dbg.command('INTERNAL_CLEAR_ENEMIES')
+        dbg.command('INTERNAL_NEXT_WAVE')
+        dbg.command('INTERNAL_CLEAR_ENEMIES')
+        dbg.command('INTERNAL_NEXT_WAVE')
+        dbg.command('INTERNAL_CLEAR_ENEMIES')
+        step(0.1)
+    elseif stName == 'lose' then
+        prevH:set_hp(0)
+        step(0.1)
+    end
+    dbg.command('INTERNAL_RESET')
+    step(0.1)
+    local nh = getHero()
+    assertTrue(nh:get_id() ~= prevH:get_id(), 'reset #' .. i .. ' must replace hero')
+    assertEq(nh:get_model(), 134255026, 'reset #' .. i .. ' model 134255026')
+    assertEq(nh:get_hp(), 320, 'reset #' .. i .. ' full hp')
+    assertEq(wall.wood(), 2, 'reset #' .. i .. ' wood=2')
+    assertEq(wall.count('wall'), 0, 'reset #' .. i .. ' walls=0')
+    assertEq(#aliveEnemies(), 0, 'reset #' .. i .. ' enemies=0')
+    assertEq(grove.state().left, 5, 'reset #' .. i .. ' grove=5')
+    assertEq(dbg.state().wave, 1, 'reset #' .. i .. ' wave=1')
+    assertEq(dbg.state().stage, 'prep', 'reset #' .. i .. ' stage=prep')
+end
+print('PASS debug controls and 10x multi-state reset')
 '''
 
 harness_path = W / 'adapter.lua'

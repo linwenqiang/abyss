@@ -397,10 +397,48 @@ local function command(k)
     if k == 'INTERNAL_RESET' then reset(); return end
     if k == 'INTERNAL_NEXT_WAVE' then
         if selecting() then launch(true)
-        elseif stage == 'fight' and waveIndex < #WAVE_COUNTS then
+        elseif stage == 'fight' then
             clearEnemies()
             finish()
         end
+        return
+    end
+    if k == 'INTERNAL_TOGGLE_SPAWN' then
+        spawnPaused = not spawnPaused
+        say(spawnPaused and '刷怪倒计时已暂停' or '刷怪倒计时已继续')
+        trace('DEBUG spawnPaused=%s', tostring(spawnPaused))
+        paint()
+        return
+    end
+    if k == 'INTERNAL_ADD_WOOD' then
+        wall.addWood(10)
+        say('+10 建材')
+        trace('DEBUG addWood=10 total=%d', wall.wood())
+        paint()
+        return
+    end
+    if k == 'INTERNAL_HEAL_HERO' then
+        if live(hero) then
+            hero:set_hp(maxLife)
+            say('主角已回满血')
+            trace('DEBUG healHero hp=%d', hp(hero))
+        end
+        paint()
+        return
+    end
+    if k == 'INTERNAL_TOGGLE_GOD' then
+        godMode = not godMode
+        say(godMode and '无敌已开启' or '无敌已关闭')
+        trace('DEBUG godMode=%s', tostring(godMode))
+        paint()
+        return
+    end
+    if k == 'INTERNAL_CLEAR_ENEMIES' then
+        clearEnemies()
+        finish()
+        say('已清空当前怪物')
+        trace('DEBUG clearEnemies wave=%d stage=%s', waveIndex, stage)
+        refresh()
         return
     end
     if k == 'HERO' then focus = nil; selected = 'hero'; aim = false; refresh(); return end
@@ -692,6 +730,17 @@ local function start()
     if ok then hud, hudBlocked = result, guard else trace('HUD_ERROR %s', tostring(result)) end
     local ready, err = pcall(checklist.init, player, feedbackContext)
     if not ready then trace('LIST_ERROR %s', tostring(err)) end
+    -- 导出调试台内部控制入口（供试玩调试台按钮与离线 L2 用例调用）
+    _G.AbyssV01Debug = {
+        command = command,
+        state = function()
+            return {
+                stage = stage, wave = waveIndex, totalWaves = #WAVE_COUNTS,
+                alive = aliveCount(), wood = wall.wood(), walls = wall.count('wall'),
+                spawnPaused = spawnPaused, godMode = godMode, heroHp = hp(hero),
+            }
+        end,
+    }
     for _, b in ipairs({ 'LEFT', 'RIGHT' }) do
         y3.game:event('鼠标-按下', b, function(_, d) queue(b, d, false) end)
         y3.game:event('鼠标-按下单位', b, function(_, d) queue(b, d, true) end)
