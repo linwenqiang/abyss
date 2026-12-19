@@ -179,6 +179,16 @@ check.check_assets(b)
 check.check_ground(sections, {k[len(check.ENTRY):]: v for k, v in b.items() if k.startswith(check.ENTRY)})
 print('PASS L0 script_files', len(hashes), 'changed_sections', changed, 'builder_model', BUILDER_MODEL_ID, 'ZIP_SHA256', check.sha(zpath.read_bytes()))
 
+# 同步一份免解压直玩目录到 outputs/V0.1/Y3-Abyss-V01/，方便本机测试直接双击 Play.cmd
+playable_root = out / 'V0.1'
+playable_dir = playable_root / FOLDER
+playable_root.mkdir(parents=True, exist_ok=True)
+if playable_dir.exists():
+    shutil.rmtree(playable_dir)
+shutil.copytree(stage, playable_dir)
+shutil.copyfile(zpath, playable_root / (FOLDER + '.zip'))
+print('READY playable dir:', (playable_dir / 'Play.cmd').as_posix())
+
 verify_py = w / 'verify.py'
 if verify_py.is_file():
     subprocess.run([sys.executable, '-B', str(verify_py), str(dst / p.name / check.SCRIPT)], check=True)
