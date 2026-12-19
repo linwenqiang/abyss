@@ -110,8 +110,8 @@ return function(player, command)
     map:set_image(images.map_border)
     ui('GameHUD.mini_map.pin_btn'):set_visible(false)
     ui('GameHUD.mini_map.notice_btn'):set_visible(false)
-    place(ui('GameHUD.mini_map.mini_map_o'), 6, 6, 184, 184)
-    place(ui('GameHUD.mini_map.mini_map_o.mini_map_1'), 0, 0, 184, 184)
+    place(ui('GameHUD.mini_map.mini_map_o'), 10, 10, 176, 176)
+    place(ui('GameHUD.mini_map.mini_map_o.mini_map_1'), 0, 0, 176, 176)
 
     -- 2. 左上角：魔兽式主角竖卡（112×168，距左/顶 14，切目标时主角血条常驻）
     local heroCard = panel(image(root, images.button, 14, 14, 112, 168, 52, nil, true))
@@ -128,16 +128,16 @@ return function(player, command)
     local hcMateTxt = label(heroCard, '队友空位', 10, 10, 92, 24, 11, 4)
     hcMateTxt:set_text_color(154, 170, 181, 165)
 
-    -- 3. 顶中：极简生态潮汐条（520×44，单时钟 + 波次 + 东侧方向，无多余头像）
-    local top = panel(image(root, images.top, -260, 8, 520, 44, 52, 'center', true))
+    -- 3. 顶中：极简生态潮汐条（520×44，平滑暗底 header，避免竖线切字）
+    local top = panel(image(root, images.header, -260, 8, 520, 44, 52, 'center', true))
     bind(top)
     image(top, images.sun, 14, 10, 24, 24, 2)
-    local setTidePhase = shadow(top, 44, 6, 116, 32, 16)
-    local setTideClock, tideClockLbl = shadow(top, 164, 6, 86, 32, 17)
+    local setTidePhase = shadow(top, 44, 6, 104, 32, 16)
+    local setTideClock, tideClockLbl = shadow(top, 148, 6, 56, 32, 17)
     tideClockLbl:set_text_color(255, 224, 144, 255)
-    local setTideWave, tideWaveLbl = shadow(top, 254, 6, 150, 32, 15)
+    local setTideWave, tideWaveLbl = shadow(top, 208, 6, 182, 32, 15)
     tideWaveLbl:set_text_color(197, 225, 239, 255)
-    local setTideDir, tideDirLbl = shadow(top, 408, 6, 100, 32, 14)
+    local setTideDir, tideDirLbl = shadow(top, 396, 6, 112, 32, 14)
     tideDirLbl:set_text_color(255, 156, 97, 255)
 
     -- 4. 右上角：正式系统设置 ⚙ + 折叠细条（F8 调试 + 物理拉开间距的 立即来敌 / 重开本局）
@@ -178,8 +178,11 @@ return function(player, command)
     local portrait = face and image(face, images.portrait, 0, -8, 140, 140, 1).node
         or image(deck, images.portrait, 35, 2, 140, 124, 1).node
     bind(portrait, 'HERO')
-    local setName, nameLbl = shadow(deck, 35, 122, 140, 22, 15)
-    nameLbl:set_text_color(182, 229, 254, 255)
+    -- 角色名放进肖像框内底部，不飘出底栏顶框外
+    local nameBg = image(deck, images.field, 35, 2, 140, 22, 4).node
+    nameBg:set_image_color(0, 0, 0, 170)
+    local setName, nameLbl = shadow(deck, 35, 2, 140, 22, 14)
+    nameLbl:set_text_color(220, 238, 254, 255)
 
     -- 首行攻击图标与实值 + 中部状态提示
     image(deck, images.attack, 188, 96, 16, 16, 3)
@@ -196,16 +199,7 @@ return function(player, command)
     local meter = widget(root, '空节点', -215, 32, 360, 24, 54, 'center').node
     local setHealth = shadow(meter, 0, 0, 360, 24, 15)
 
-    -- 空技能格(4)与空物品格(6)一律留空弱化，无假图标/假冷却
-    for i = 0, 3 do
-        local slot = image(deck, images.field, 185 + i * 52, 6, 46, 20, 2).node
-        slot:set_image_color(100, 115, 125, 80)
-    end
-    for i = 0, 5 do
-        local col, row = i % 3, i // 3
-        local slot = image(deck, images.field, 566 + col * 62, 16 + row * 48, 54, 38, 2).node
-        slot:set_image_color(100, 115, 125, 80)
-    end
+    -- 直接露出 deck.png 原汁原味的空技能格与空物品格，不再额外覆盖 field 灰框
 
     local function updateBars()
         local target = bar or fill

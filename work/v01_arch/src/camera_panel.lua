@@ -136,12 +136,12 @@ local function icon(page, name, x, y)
 end
 
 local function text(page, str, x, y, w, size, color, center)
-    local o = node('文本', page, x, y - size / 2 - 4, w, size + 8, 6)
+    local o = node('文本', page, x, y - size / 2 - 4, w, size + 8, 12)
     o.size = size
     local sh = bg:create_child('文本')
     sh:set_anchor(.5, .5)
     sh:set_intercepts_operations(false)
-    sh:set_z_order(5)
+    sh:set_z_order(11)
     sh:set_visible(false)
     sh:set_text_color(0, 0, 0, 220)
     sh:set_text_alignment(center and '中' or '左', '中')
@@ -192,13 +192,16 @@ local function status(str, ok)
     label(feedback, str or '', ok == true and green or ok == false and amber or dim)
 end
 
+local phaseNames = {
+    ready = '准备中', prep = '准备中', rest = '波间休整',
+    fight = '交战中', win = '防线守住', lose = '防线失守',
+}
 local function refreshTrial()
     local dbg = _G.AbyssV01Debug and _G.AbyssV01Debug.state and _G.AbyssV01Debug.state() or nil
     if dbg then
+        local stageName = dbg.spawnPaused and '已暂停刷怪' or (phaseNames[dbg.stage] or '准备中')
         local txt = ('第 %d/%d 波 · %s · 建材 %d'):format(
-            dbg.wave or 1, dbg.totalWaves or 3,
-            dbg.spawnPaused and '已暂停刷怪' or (dbg.stage or 'prep'),
-            dbg.wood or 0
+            dbg.wave or 1, dbg.totalWaves or 3, stageName, dbg.wood or 0
         )
         label(phaseLabel, txt, cyan)
     else
@@ -446,8 +449,8 @@ local function bind(n, o)
 end
 
 local function hit(page, x, y, w, h, key)
-    local o = image(page, 'button', x, y, w, h, 8)
-    o.n:set_image_color(255, 255, 255, 1)
+    -- 透明空节点热区，不绘制任何底色，避免遮挡下方文字、页签与滑轨刻度
+    local o = node('空节点', page, x, y, w, h, 8)
     o.key, o.hotspot = key, true
     bind(o.n, o)
     return o
@@ -463,9 +466,9 @@ local function button(page, key, str, x, y, w, h, size)
 end
 
 local function slider(key, x, y, w, d, fw)
-    image('camera', 'track', x, y - 5, w, 10)
-    local fill = image('camera', 'fill', x, y - 5, w, 10, 3)
-    local knob = image('camera', 'thumb', x - d / 2, y - d / 2, d, d, 4)
+    image('camera', 'track', x, y - 5, w, 10, 4)
+    local fill = image('camera', 'fill', x, y - 5, w, 10, 5)
+    local knob = image('camera', 'thumb', x - d / 2, y - d / 2, d, d, 6)
     hit('camera', x - 8, y - 16, w + 16, 32).track = key
     image('camera', 'field', 480 - fw, y - 15, fw, 30)
     hit('camera', 480 - fw, y - 15, fw, 30).field = key
@@ -488,12 +491,12 @@ local function buildCamera()
     follow = image('camera', 'switch_on', 424, 276, 52, 26)
     hit('camera', 418, 112, 64, 34, 'edge')
     hit('camera', 418, 272, 64, 34, 'follow')
-    rail = image('camera', 'rail', 246, 182, 192, 4)
+    rail = image('camera', 'rail', 246, 182, 192, 4, 4)
     for i, name in ipairs({ '原生', '慢', '中', '快' }) do
         local x = 246 + 64 * (i - 1)
         ticks[i] = {
             x = x, name = name,
-            dot = image('camera', 'tick', x - 6, 178, 12, 12, 4),
+            dot = image('camera', 'tick', x - 6, 178, 12, 12, 6),
             title = text('camera', name, x - 24, 202, 48, 13, nil, true),
         }
     end
@@ -512,12 +515,12 @@ local function buildTrial()
         image('tune', 'field', 404, y - 48, 76, 28)
         row.value = text('tune', '', 404, y - 34, 76, 15, cyan, true)
         local values = tune.scale(key)
-        image('tune', 'rail', x, y - 2, (#values - 1) * gap, 4)
+        image('tune', 'rail', x, y - 2, (#values - 1) * gap, 4, 4)
         for i, v in ipairs(values) do
             local cx = x + gap * (i - 1)
             row[i] = {
                 x = cx,
-                dot = image('tune', 'tick', cx - 6, y - 6, 12, 12, 4),
+                dot = image('tune', 'tick', cx - 6, y - 6, 12, 12, 6),
                 title = text('tune', tostring(v), cx - gap / 2, y + 19, gap, 13, dim, true),
             }
         end
