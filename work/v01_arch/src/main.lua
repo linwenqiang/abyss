@@ -13,6 +13,7 @@ local scale = 1.20
 local camera = require 'camera02'
 local wall = require 'wall'
 local grove = require 'grove'
+local builderVisual = require 'builder_visual'
 local catalog = require 'buildings'
 local tune = require 'tune'
 local checklist = require 'checklist'
@@ -199,6 +200,7 @@ local function reset()
     building, notice, beginAt, arrival, received = false, nil, nil, nil, nil
     pending = {}
     grove.stop()
+    builderVisual.reset()
     wall.reset()
     pointer.clear()
     if hero and hero:is_exist() then hero:remove() end
@@ -224,6 +226,7 @@ local function reset()
     info = { total = total, alive = 0, elapsed = 0, eta = PREP_SECONDS, heal = 0, wave = waveIndex, totalWaves = #WAVE_COUNTS }
     hero = spawn(player, 520010, -260, 105, 112, 1.28, maxLife, power)
     if hero.remove_ability_by_key then pcall(hero.remove_ability_by_key, hero, '命令', 520101) end
+    builderVisual.attach(hero)
     grove.reset(player, hero, say)
     stage, order, selected = 'prep', 'idle', 'hero'
     lastF1 = -1
@@ -623,6 +626,11 @@ local function tick()
     local t = now()
     grove.step(t)
     grove.draw(t)
+    if live(hero) then
+        local working = (building == 'work' and wall.isWorking()) or grove.isHarvesting()
+        local attacking = (order == 'attack' and live(beast))
+        builderVisual.update(hero, working, attacking)
+    end
     if (stage ~= 'fight' and not selecting()) or not live(hero) then paint(); return end
     info.elapsed = beginAt and t - beginAt or 0
     if not spawnPaused and (stage == 'prep' or stage == 'rest') then

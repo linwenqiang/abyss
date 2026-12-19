@@ -398,6 +398,52 @@ assertTrue(hAfterReset:get_id() ~= h:get_id(), 'debug console reset must spawn n
 assertEq(wall.wood(), 2, 'reset must restore initial wood 2')
 assertEq(wall.count('wall'), 0, 'reset must clear walls')
 print('PASS formal R disabled and debug reset clears state')
+
+-- 5. #12 建筑者新模型（134255026）：回读、默认血条保留、躯干碰撞 42cm、动作切换、异常回退
+local bv = require 'builder_visual'
+assertEq(hAfterReset:get_model(), 134255026, 'builder model must be 134255026 after reset')
+assertTrue(hAfterReset._bar ~= '无', 'V0.1 must keep engine default overhead health bar')
+assertEq(hAfterReset:get_collision_radius(), 42, 'builder torso collision radius must be 42')
+assertEq(hAfterReset._anim, 'idle1', 'initial pose must be idle1')
+
+-- 行走 -> walk
+hAfterReset:move_to_pos(makePt(-100, 105))
+step(0.15)
+assertEq(hAfterReset._anim, 'walk', 'moving pose must be walk')
+hAfterReset:stop()
+step(0.15)
+assertEq(hAfterReset._anim, 'idle1', 'stopped pose must return to idle1')
+
+-- 活木手采 -> attack_x；打断 -> idle1
+local tPt = grove.sources()[1]
+hAfterReset:set_point(makePt(tPt:get_x() + 100, tPt:get_y()))
+fireEvent('鼠标-按下:RIGHT', { player = playerObj, pointing_world_pos = tPt })
+step(0.25)
+assertEq(hAfterReset._anim, 'attack_x', 'harvesting pose must be attack_x')
+fireEvent('鼠标-按下:RIGHT', { player = playerObj, pointing_world_pos = makePt(-260, 105) })
+step(0.15)
+assertTrue(hAfterReset._anim == 'walk' or hAfterReset._anim == 'idle1', 'interrupted harvest must leave attack_x')
+hAfterReset:stop()
+step(0.15)
+assertEq(hAfterReset._anim, 'idle1', 'after interrupt stop must return to idle1')
+
+-- 异常回退保护：模拟模型加载失败时记录 [BuilderVisual] FALLBACK 且不崩溃
+_G.__FAIL_BUILDER_MODEL = true
+local okAttach = bv.attach(hAfterReset)
+_G.__FAIL_BUILDER_MODEL = false
+assertTrue(not okAttach, 'failed attach should return false')
+assertEq(hAfterReset:get_model(), 206612, 'failed attach must revert model safely')
+local hasFallbackLog = false
+for _, line in ipairs(logLines) do
+    if line:find('[BuilderVisual] FALLBACK', 1, true) then hasFallbackLog = true; break end
+end
+assertTrue(hasFallbackLog, 'fallback must emit [BuilderVisual] FALLBACK log')
+resetHook()
+step(0.1)
+local hAfterRecover = getHero()
+assertEq(hAfterRecover:get_model(), 134255026, 'next reset recovers builder model')
+assertTrue(hAfterRecover._bar ~= '无', 'recovered hero keeps default health bar')
+print('PASS builder model 134255026 anims bar fallback')
 '''
 
 harness_path = W / 'adapter.lua'
