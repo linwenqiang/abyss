@@ -92,6 +92,7 @@ local function layout(ww, wh)
     local y = top and (top / scale) or 96
     screen, bodyH, scale = width, height, s
     bg:set_image(M.collapsed and images.header or images.panel)
+    bg:set_image_color(255, 255, 255, 224)
     bg:set_ui_size(PANEL_W * scale, height * scale)
     move(x * scale, y * scale)
     for _, o in ipairs(nodes) do layoutNode(o) end

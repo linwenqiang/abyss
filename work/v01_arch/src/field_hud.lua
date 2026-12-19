@@ -117,7 +117,9 @@ return function(player, command)
     local heroCard = panel(image(root, images.button, 14, 14, 112, 168, 52, nil, true))
     bind(heroCard, 'F1')
     local hcPortrait = image(heroCard, images.portrait, 10, 68, 92, 90, 2).node
-    local hcKey = label(heroCard, 'F1', 8, 138, 28, 20, 13, 4)
+    local hcKeyBg = image(heroCard, images.field, 10, 138, 28, 18, 3).node
+    hcKeyBg:set_image_color(0, 0, 0, 195)
+    local hcKey = label(heroCard, 'F1', 10, 138, 28, 18, 12, 4)
     hcKey:set_text_color(255, 224, 144, 255)
     image(heroCard, images.health_frame, 10, 42, 92, 18, 2)
     local hcFill = image(heroCard, images.health_fill, 12, 44, 88, 14, 3).node
@@ -178,18 +180,18 @@ return function(player, command)
     local portrait = face and image(face, images.portrait, 0, -8, 140, 140, 1).node
         or image(deck, images.portrait, 35, 2, 140, 124, 1).node
     bind(portrait, 'HERO')
-    -- 角色名放进肖像框内底部，不飘出底栏顶框外
-    local nameBg = image(deck, images.field, 35, 2, 140, 22, 4).node
-    nameBg:set_image_color(0, 0, 0, 170)
-    local setName, nameLbl = shadow(deck, 35, 2, 140, 22, 14)
-    nameLbl:set_text_color(220, 238, 254, 255)
+    -- 角色名放 root 节点上并置于 portrait_clip 上方居中，不裁切、不压框
+    local nameWrap = widget(root, '空节点', -365, 126, 140, 22, 60, 'center').node
+    local setName, nameLbl = shadow(nameWrap, 0, 0, 140, 22, 14)
+    nameLbl:set_text_color(226, 240, 255, 255)
 
-    -- 首行攻击图标与实值 + 中部状态提示
-    image(deck, images.attack, 188, 96, 16, 16, 3)
-    local setAtk, atkLbl = shadow(deck, 208, 92, 112, 24, 15)
+    -- 严格对齐 战斗界面-03-整屏.png：攻击图标与实值紧贴头像右上角，不压右侧圆槽与技能方格
+    local atkWrap = widget(root, '空节点', -280, 100, 62, 20, 60, 'center').node
+    local atkBg = image(atkWrap, images.field, 0, 0, 62, 20, 1).node
+    atkBg:set_image_color(0, 0, 0, 150)
+    image(atkWrap, images.attack, 4, 2, 16, 16, 3)
+    local setAtk, atkLbl = shadow(atkWrap, 20, 0, 40, 20, 14)
     atkLbl:set_text_color(242, 246, 250, 255)
-    local setDeckHint, deckHintLbl = shadow(deck, 326, 92, 220, 24, 13)
-    deckHintLbl:set_text_color(197, 225, 239, 255)
 
     -- 生命条（沿用 03 实机已验证的 health_frame + hp_clip）
     image(deck, images.health_frame, 185, 32, 360, 24, 2)
@@ -249,10 +251,11 @@ return function(player, command)
     local setDockTip, dockTipLbl = shadow(dock, 10, 4, 372, 24, 12)
     dockTipLbl:set_text_color(197, 225, 239, 255)
 
-    -- 7. 居中：三波胜负结算条（520×168），仅 win/lose 显示
-    local resultCard = panel(image(root, images.panel, -260, 320, 520, 168, 80, 'center'), function()
+    -- 7. 居中：三波胜负结算条（520×168），纯暗色对称底板，无左侧分栏灰条
+    local resultCard = panel(image(root, images.button, -260, 320, 520, 168, 80, 'center'), function()
         return currentStage == 'win' or currentStage == 'lose'
     end)
+    resultCard:set_image_color(24, 32, 40, 232)
     resultCard:set_visible(false)
     bind(resultCard)
     local setResTitle, resTitleLbl = shadow(resultCard, 0, 104, 520, 44, 28)
@@ -321,20 +324,15 @@ return function(player, command)
             local tVal = math.max(0, math.min(bhp or 0, tMax))
             hpFraction = tMax > 0 and (tVal / tMax) or 0
             setName(stats.targetName or '巨蝎')
-            setAtk(('攻击 %d'):format(stats.targetAtk or 18))
+            setAtk(('%d'):format(stats.targetAtk or 18))
             setHealth(('%d / %d'):format(tVal, tMax))
             fill:set_image_color(230, 92, 82, 255)
-            setDeckHint('敌方单位 · 右键攻击')
         else
             hpFraction = heroCardHpFraction
             setName('建筑者')
-            setAtk(('攻击 %d'):format(stats.heroAtk or 48))
+            setAtk(('%d'):format(stats.heroAtk or 48))
             setHealth(('%d / %d'):format(hVal, heroMax))
             fill:set_image_color(78, 201, 107, 255)
-            setDeckHint(building == 'preview' and '左键落位 · T 转向 · Esc 取消'
-                or building == 'work' and '施工中 · 右键撤单退木'
-                or order == 'gather' and '采集中 · 右键移动打断'
-                or '右键活木采建材 · Q 建墙')
         end
         updateBars()
 
@@ -404,7 +402,11 @@ return function(player, command)
             setResTip('请通过右上调试台点击「重开本局」')
         end
 
-        local instruction = aim and '请选择移动落点' or ''
+        local instruction = aim and '请选择移动落点'
+            or building == 'preview' and '左键落位预扣 · T 旋转 90° · Esc 取消'
+            or building == 'work' and '施工中 · 右键撤单全额退木'
+            or order == 'gather' and '采集中 · 右键移动打断'
+            or ''
         setOrder(instruction)
         setNotice(notice and notice ~= instruction and notice or '')
     end
