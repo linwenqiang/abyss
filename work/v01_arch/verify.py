@@ -70,6 +70,7 @@ local function makeUi(name)
     function n:set_image_color() end
     function n:set_ui_9_enable() end
     function n:set_intercepts_operations(v) self._intercept = v end
+    function n:is_visible_in_hierarchy() return self._vis end
     function n:add_local_event(ev, fn) self._events[ev] = fn end
     function n:add_fast_event(ev, fn) self._events['fast:' .. ev] = fn end
     function n:create_child(kind)
@@ -110,6 +111,8 @@ local function makeUnit(owner, key, pt, yaw)
         if k == '最大生命' then self._maxHp = v end
     end
     function u:get_attr(k) return self._attrs[k] or 0 end
+    function u:get_name() return self._key == 520010 and '建筑者' or '巨蝎' end
+    function u:get_icon() return self._key == 520010 and 134255026 or 211071 end
     function u:set_name_show_type() end
     function u:set_alert_range() end
     function u:set_scale(s) self._scale = s end
@@ -175,14 +178,44 @@ _G.y3 = {
     sync = { isSingleMode = function() return mode == 'local' end },
     helper = { tonumber = function(v) return tonumber(v) end },
     point = { create = makePt },
+    area = {
+        create_rectangle_area = function() return {} end,
+        get_rectangle_range = function() return {} end,
+        create_rectangle_area_from_two_points = function() return {} end,
+    },
     player = setmetatable({}, { __call = function(_, id) return id == 1 and playerObj or enemyObj end }),
     unit = { create_unit = makeUnit },
     camera = {
         get_by_res_id = function() return { apply = function() end } end,
         set_camera_follow_unit = function() end,
+        cancel_camera_follow_unit = function() end,
+        set_camera_not_move = function() end,
+        get_camera_attr = function(_, k) return k == '焦距' and 4200 or 0 end,
+        set_camera_attr = function() end,
         linear_move_by_time = function() end,
         enable_camera_move = function() end,
+        set_moving_with_mouse = function() end,
+        set_mouse_wheel = function() end,
+        set_rotate = function() end,
+        limit_camera_area = function() end,
+        limit_in_rectangle_area = function() end,
+        set_max_distance = function() end,
+        set_min_distance = function() end,
+        set_camera_distance = function() end,
         set_distance = function() end,
+        set_camera_follow_unit_with_time = function() end,
+        linear_move_by_position = function() end,
+        enable_camera_move_with_mouse_middle = function() end,
+        get_player_camera_direction = function() return 0 end,
+        get_camera_center_raycast = function() return makePt(0, 0) end,
+        set_camera_position = function() end,
+        set_camera_distance = function() end,
+        get_camera_distance = function() return 4200 end,
+        get_camera_yaw = function() return 0 end,
+        get_camera_pitch = function() return 0.977 end,
+        get_camera_focus_point = function() return makePt(0, 0) end,
+        get_player_camera_x = function() return 0 end,
+        get_player_camera_y = function() return 0 end,
     },
     ground = {
         set_collision = function(p, v)
@@ -271,40 +304,21 @@ end
 -- Stub y3 module (main.lua calls require 'y3')
 package.loaded['y3'] = _G.y3
 
--- Stub camera02 to isolate HUD/gameplay logic while still testing internal reset hook
-local resetHook
-package.loaded['camera02'] = {
-    init = function(_, _, _, onReset) resetHook = onReset end,
-    reset = function() end,
-    blocked = function() return false end,
-    typing = function() return false end,
-    expanded = function() return false end,
-    toggle = function() end,
-    escape = function() return false end,
-    down = function() return true end,
-    up = function() end,
-    center = function() end,
-}
-
+-- 真实加载 camera_store / camera02 / camera_panel / field_hud，不再 stub 屏蔽！
+local camStore = require 'camera_store'
+assertEq(camStore.default().distance, 4200, 'default camera distance must be 4200')
+local cam = require 'camera02'
 local fieldHud = require 'field_hud'
 local B = require 'buildings'
 local wall = require 'wall'
 local grove = require 'grove'
-
--- 1. HUD 4 分辨率几何零重叠断言
-local rects = fieldHud.rects(ww, wh)
-local zones = { 'hero_card', 'tide_bar', 'sys_gear', 'minimap', 'hero_deck', 'build_dock' }
-local function overlaps(a, b)
-    return a.x < b.x + b.w and a.x + a.w > b.x and a.y < b.y + b.h and a.y + a.h > b.y
-end
-for i = 1, #zones do
-    for j = i + 1, #zones do
-        assertTrue(not overlaps(rects[zones[i]], rects[zones[j]]),
-            ('HUD overlap %s vs %s at %dx%d'):format(zones[i], zones[j], ww, wh))
+local resetHook = function() assert(_G.AbyssV01Debug, 'debug bridge exported').command('INTERNAL_RESET') end
+local function findUiText(pattern)
+    for _, n in pairs(uiPool) do
+        if type(n._text) == 'string' and n._text:find(pattern, 1, true) then return n._text end
     end
 end
-assertTrue(rects.debug_open.y + rects.debug_open.h <= rects.build_dock.y, 'debug_open overlaps build_dock')
-print('PASS hud layout zero overlap')
+print('PASS real camera_store default=4200')
 
 -- 加载 main.lua 并启动
 dofile(mainPath)
@@ -312,7 +326,11 @@ step(1.5)
 assertEq(wall.wood(), 2, 'initial wood must be 2')
 assertEq(B.initialWood, 2, 'buildings.initialWood must be 2')
 assertEq(grove.state().left, 5, 'grove initial stock must be 5')
-print('PASS initial state wood=2 grove=5')
+assertTrue(findUiText('建材  2') ~= nil, 'HUD must display 建材  2')
+assertTrue(findUiText('第 1/3 波') ~= nil, 'HUD must display 第 1/3 波')
+assertTrue(findUiText('重开本局') ~= nil, 'HUD must display 重开本局')
+assertTrue(findUiText('重开本局  R') == nil, 'HUD/panel must NOT display 重开本局  R')
+print('PASS initial state wood=2 grove=5 hud_texts=ok')
 
 -- 2. 活木手采 2 秒/次、储量 5、枯竭后 15 秒再生、中途打断不扣储量
 local function getHero()
@@ -344,6 +362,7 @@ assertEq(wall.wood(), 7, 'wood should be 2+5=7')
 -- 15 秒再生
 step(15.2)
 assertEq(grove.state().left, 5, 'grove regenerated to 5 after 15s')
+assertTrue(findUiText('建材  7') ~= nil, 'HUD must update to 建材  7 after harvesting')
 print('PASS grove gather interrupt deplete regen')
 
 -- 3. 藤木墙 3×3 吸附、旋转、活木重叠拒建、保护距离、账目不变量

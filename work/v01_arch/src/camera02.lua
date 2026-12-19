@@ -149,8 +149,9 @@ local function paint()
         panel.paint(settings,readback,status,saved,minDistance,maxDistance,#historyStack>0)
     end
 end
+local panelDrag,cancelDrag
 local function edges()
-    y3.camera.set_moving_with_mouse(player,not anchor and not preview and settings.edge==1 and settings.speed==0)
+    y3.camera.set_moving_with_mouse(player,not panelDrag and not anchor and not preview and settings.edge==1 and settings.speed==0)
 end
 local function interrupt()
     centerEnd=nil
@@ -168,6 +169,7 @@ local function applyDistance()
 end
 
 function M.blocked()
+    if panelDrag then return true end
     if not solo or not panelBuilt then return false end
     local mx,my=mouse()
     return panel.blocked(mx,my,window())
@@ -209,7 +211,7 @@ function M.center()
     end
 end
 function M.down()
-    if held or preview or M.typing() then return false end
+    if held or preview or panelDrag or M.typing() then return false end
     held=now()
     interrupted=anchor~=nil or settings.follow~=1
     return true
@@ -218,8 +220,25 @@ function M.up()
     if tracking then report='RELEASE' end
     held,tracking,interrupted=nil,false,false
 end
+function M.setPanelDrag(active,onCancel)
+    if not solo then return end
+    panelDrag,cancelDrag=active,active and onCancel or nil
+    if active then
+        M.up()
+        stopDrag()
+        stopEdge()
+    end
+    edges()
+end
+local function cancelPanelDrag()
+    if not panelDrag then return end
+    local callback=cancelDrag
+    M.setPanelDrag(false)
+    if callback then callback() end
+end
 function M.reset()
     if not player then return end
+    cancelPanelDrag()
     if panelBuilt and panel.open then panel.cancel() end
     M.up()
     centerEnd=nil
@@ -241,6 +260,7 @@ function M.expanded()
     return panelBuilt and panel.open and not panel.collapsed or false
 end
 function M.close()
+    cancelPanelDrag()
     if panelBuilt and panel.open then panel.show(false) end
 end
 function M.typing()
@@ -281,6 +301,34 @@ local function save(key,old)
         key,tostring(ok),ok and tostring(seq) or '-',settings.distance,settings.edge,
         settings.speed,settings.center_ms,settings.follow)
     paint()
+end
+function M.snapshot()
+    local result={}
+    local current=settings or store.default()
+    for _,key in ipairs(fields) do result[key]=current[key] end
+    return result
+end
+function M.limits()
+    return minDistance,maxDistance
+end
+function M.setOption(key,v)
+    if not solo or preview or type(v)~='number' or v%1~=0 then return false,false end
+    if key=='distance' then
+        if v<minDistance or v>maxDistance then return false,false end
+    elseif key=='center_ms' then
+        if v<0 or v>600 or v%50~=0 then return false,false end
+    elseif key=='speed' then
+        if settings.edge~=1 or v<0 or v>3 then return false,false end
+    elseif key=='edge' or key=='follow' then
+        if v~=0 and v~=1 then return false,false end
+    else return false,false end
+    if settings[key]==v and saved~=false then return true,true end
+    local old=store.copy(settings)
+    local nextValues=M.snapshot()
+    nextValues[key]=v
+    restore(nextValues)
+    if different(old) then save(key,old) else save(key) end
+    return true,saved
 end
 local function setValue(key,v)
     if key=='distance' then
@@ -447,6 +495,7 @@ local function edgeStep(dx,dy,t,dt,mx,my)
     look(x+100*(sx*w*by-sy*h*bx)/det,y+100*(sy*h*ax-sx*w*ay)/det)
 end
 local function stopInput()
+    cancelPanelDrag()
     M.up()
     stopDrag()
     stopEdge()
@@ -472,11 +521,15 @@ local function tick()
         stopInput()
         return
     end
-    if panel.open then
-        if panel.captured and player.is_key_pressed and
+    if panelDrag or panel.open then
+        if (panelDrag or panel.captured) and player.is_key_pressed and
             (player:is_key_pressed('LALT') or player:is_key_pressed('R_ALT') or
             player:is_key_pressed('LWIN') or player:is_key_pressed('RWIN')) then
             stopInput();return
+        end
+        if panelDrag then
+            if x<0 or y<0 or x>1 or y>1 then stopInput() end
+            return
         end
         panel.step(x,y,window())
         if preview then return end
