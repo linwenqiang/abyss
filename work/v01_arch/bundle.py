@@ -6,8 +6,10 @@ from pathlib import Path
 import sys
 import shutil
 import subprocess
+import ast
 import json
 import struct
+import xml.etree.ElementTree as ET
 import zipfile
 import msgpack
 import zstandard as zstd
@@ -24,14 +26,75 @@ BUILDER_CUSTOM_PATHS = [
     'CustomImportRepo.local/Texture/45/{4522b9c4-7cc8-4698-afd4-d60f4016d579}',
     'CustomImportRepo.local/Texture/f6/{f674547b-8724-4468-b36f-a7c2b7643c94}',
 ]
-BUILDER_CUSTOM_FILES = [
-    'CustomImportRepo.local/Mesh/8a/{8add41c4-12f3-418b-bfc9-057e693af983}/resource.meta',
-    'CustomImportRepo.local/resource.repository',
+FOLDER_INFO_FILES = [
     'folder_info/custom_icon_folder_info.py',
     'folder_info/custom_model_folder_info.py',
     'folder_info/custom_res_icon_folder_info.py',
     'folder_info/custom_res_model_folder_info.py',
 ]
+
+
+def _merge_resource_repository(dst_repo: Path, src_repo: Path) -> int:
+    """无损合并 CustomImportRepo.local/resource.repository：保留基线全部条目，仅追加新增 GUID。"""
+    dst_tree = ET.parse(dst_repo)
+    dst_root = dst_tree.getroot()
+    dst_items = dst_root.find('Items')
+    src_items = ET.parse(src_repo).getroot().find('Items')
+    assert dst_items is not None and src_items is not None, 'invalid resource.repository XML'
+
+    base_guids = {el.findtext('GUID') for el in dst_items if el.findtext('GUID')}
+    src_guids = {el.findtext('GUID') for el in src_items if el.findtext('GUID')}
+    seen = set(base_guids)
+    added = 0
+    for el in src_items:
+        guid = el.findtext('GUID')
+        if guid and guid not in seen:
+            dst_items.append(el)
+            seen.add(guid)
+            added += 1
+
+    ET.indent(dst_tree, space='', level=0)
+    dst_tree.write(dst_repo, encoding='utf-8', xml_declaration=True)
+
+    # 硬断言防复发：合并后必须完整保留基线 110 条并包含建筑者新增条目
+    merged_guids = {el.findtext('GUID') for el in ET.parse(dst_repo).getroot().find('Items') if el.findtext('GUID')}
+    assert merged_guids == (base_guids | src_guids), (
+        f'resource.repository merge mismatch: merged={len(merged_guids)} expected={len(base_guids | src_guids)}'
+    )
+    assert added == 7, f'expected 7 builder items added, got {added}'
+    return len(merged_guids)
+
+
+def _read_folder_data(path: Path) -> dict:
+    tree = ast.parse(path.read_text(encoding='utf-8'))
+    for node in tree.body:
+        if isinstance(node, ast.Assign):
+            for target in node.targets:
+                if isinstance(target, ast.Name) and target.id == 'data':
+                    return ast.literal_eval(node.value)
+    raise AssertionError(f'data dict not found in {path}')
+
+
+def _merge_folder_info(dst_custom: Path, src_custom: Path) -> None:
+    """无损合并 folder_info/*.py：保留 03.3.2 全部条目，仅追加 BuilderNative 新增 key。"""
+    for rel in FOLDER_INFO_FILES:
+        dst_file, src_file = dst_custom / rel, src_custom / rel
+        if not dst_file.is_file() or not src_file.is_file():
+            continue
+        dst_data = _read_folder_data(dst_file)
+        src_data = _read_folder_data(src_file)
+        base_keys = set(dst_data['d'].keys())
+        next_idx = max((v[1] for v in dst_data['d'].values()), default=-1) + 1
+        for k, v in sorted(src_data['d'].items(), key=lambda kv: kv[1][1]):
+            if k not in dst_data['d']:
+                dst_data['d'][k] = (v[0], next_idx)
+                next_idx += 1
+        content = f"# -*- encoding:utf-8 -*-\n_reload_all = True\n\n\ndata = {repr(dst_data)}\n"
+        dst_file.write_text(content, encoding='utf-8')
+        reloaded = _read_folder_data(dst_file)
+        assert base_keys <= set(reloaded['d'].keys()), f'lost keys in {rel}'
+        if rel in ('folder_info/custom_model_folder_info.py', 'folder_info/custom_res_model_folder_info.py'):
+            assert BUILDER_MODEL_ID in reloaded['d'], f'missing builder id {BUILDER_MODEL_ID} in {rel}'
 
 
 def _patch_section_116(gmp_path: Path, cloud_path: Path, model_id: int) -> None:
@@ -87,11 +150,12 @@ def integrate_builder_model(root: Path, proj_dir: Path) -> None:
         if d.exists():
             shutil.rmtree(d)
         shutil.copytree(s, d)
-    for rel in BUILDER_CUSTOM_FILES:
-        s, d = b_custom / rel, dst_custom / rel
-        assert s.is_file(), f'missing builder file: {s}'
-        d.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(s, d)
+    repo_total = _merge_resource_repository(
+        dst_custom / 'CustomImportRepo.local/resource.repository',
+        b_custom / 'CustomImportRepo.local/resource.repository',
+    )
+    _merge_folder_info(dst_custom, b_custom)
+    print(f'MERGED builder custom repo_items={repo_total} model={BUILDER_MODEL_ID}')
 
     entry = proj_dir / 'maps/EntryMap'
     gmp_path = next(entry.glob('*.gmp'))
@@ -187,7 +251,18 @@ if playable_dir.exists():
     shutil.rmtree(playable_dir)
 shutil.copytree(stage, playable_dir)
 shutil.copyfile(zpath, playable_root / (FOLDER + '.zip'))
+# 在 outputs/ 根目录创建快捷方式，与历史版本入口习惯一致
+lnk_path = out / '开始试玩-V0.1新架构版.lnk'
+ps_cmd = (
+    f"$ws=New-Object -ComObject WScript.Shell;"
+    f"$s=$ws.CreateShortcut('{lnk_path}');"
+    f"$s.TargetPath='{playable_dir / 'Play.cmd'}';"
+    f"$s.WorkingDirectory='{playable_dir}';"
+    f"$s.Save()"
+)
+subprocess.run(['powershell', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', ps_cmd], check=True)
 print('READY playable dir:', (playable_dir / 'Play.cmd').as_posix())
+print('READY shortcut:', lnk_path.as_posix())
 
 verify_py = w / 'verify.py'
 if verify_py.is_file():
