@@ -4,7 +4,7 @@ import json,struct,hashlib,uuid,ast,xml.etree.ElementTree as ET
 import zstandard,msgpack
 from PIL import Image
 import subprocess,sys,shutil
-from ui_assets import W,ART,icons,files
+from ui_assets import W,ART,icons,files,parts
 sys.path.insert(0,str(W.parent/'demo0322/audit'))
 import check
 base=W.parent/'v01_arch/stage/Y3-Abyss-V01/AbyssV01'
@@ -28,6 +28,10 @@ def texture(im):
 
 
 def source(name):
+    if name.startswith('tower'):
+        part=parts[int(name[5:])]
+        folder=ART.parent/'31-射击塔送审01/分层'
+        return folder/(part+'.png')
     if name=='white':return root.parent/'white.png'
     return ART/'png'/(name+'.png')
 
@@ -42,11 +46,11 @@ def register(ids):
     old=set(deps['editor_icon']['items'])
     assert not old.intersection(ids.values())
     entries=[]
-    for p in paths:
-        k=ids[p.stem]; im=Image.open(p).convert("RGBA")
+    for stem,p in zip(ids,paths):
+        k=ids[stem]; im=Image.open(p).convert("RGBA")
         assert im.mode=='RGBA'
         blob=p.read_bytes()
-        path=f'ui/{k}';name='aby30_'+p.stem;fn=name+'.png'
+        path=f'ui/{k}';name='aby30_'+stem;fn=name+'.png'
         g=guid(name+md5(blob)); folder=repo/'Texture'/g[:2]/('{'+g+'}')
         folder.mkdir(parents=True,exist_ok=True)
         stamp=int(p.stat().st_mtime)
@@ -72,7 +76,7 @@ def register(ids):
         for k in ids.values():data['d'][f'ui/{k}' if opt else k]=(2147483647,len(data['d']))
         (root/f).write_text(header+'data = '+repr(data)+'\n',encoding='utf8')
 
-def pack_ui(ids):
+def pack_ui(ids,model_ids):
     f,=mp.glob('*.gmp'); a=f.read_bytes()
     count=struct.unpack_from('>H',a,46)[0]
     pos=48+6*count;out=bytearray(a[:pos]);done=[]
@@ -87,6 +91,9 @@ def pack_ui(ids):
             keys=obj['editor_icon']
             assert keys[-1]==b'\x11' and not set(ids.values()).intersection(keys)
             keys[-1:-1]=ids.values()
+            models=obj['editor_model']
+            assert models[-1]==b'\x11' and not set(model_ids).intersection(models)
+            models[-1:-1]=model_ids
             buf=msgpack.packb(obj,use_bin_type=True)
             assert msgpack.unpackb(buf,strict_map_key=False)==obj
             data=zstandard.ZstdCompressor(level=5).compress(buf)
@@ -114,7 +121,14 @@ def build():
     subprocess.run(['node',str(W/'pack.cjs'),str(check.LIB),str(root.relative_to(W))],check=True)
     ids=icons()
     register(ids)
-    pack_ui(ids)
+    from models32 import register_models
+    model_ids=register_models(root)
+    deps=load(mp/'cloudresdependence.json')
+    deps['editor_model']['items']=sorted(deps['editor_model']['items']+model_ids)
+    dump(mp/'cloudresdependence.json',deps)
+    config=(sc/'tower_models.lua').read_text(encoding='utf8')
+    assert all(str(mid) in config for mid in model_ids)
+    pack_ui(ids,model_ids)
     inv=check.inventory(root)
     gmp,=mp.glob('*.gmp')
     h,sections=check.parse(gmp.read_bytes())

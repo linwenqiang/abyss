@@ -1,0 +1,16 @@
+{
+    "custom_res_type": "custom_editor_model",
+    "describe": "test_describe",
+    "key": 134256050,
+    "md5": "14153084f74d3a8f3033edc85190fbb2",
+    "model_id": 134256050,
+    "name": "AbyssMast",
+    "res_name": "AbyssMast.fbx",
+    "select_effect_scale": 1.0,
+    "size": 1.0,
+    "socket_info": {},
+    "sub_type": "fbx",
+    "uid": 134256050,
+    "version": 1,
+    "yaw": 0
+}

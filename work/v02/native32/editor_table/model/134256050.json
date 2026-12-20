@@ -1,0 +1,28 @@
+{
+    "anims": {},
+    "box": {
+        "__tuple__": true,
+        "items": [
+            -0.5304999947547913,
+            0.0,
+            -0.5304999947547913,
+            0.5304999947547913,
+            2.341325044631958,
+            0.5304999947547913
+        ]
+    },
+    "custom": true,
+    "graph_info": {},
+    "meshes": {
+        "__tuple__": true,
+        "items": [
+            "custom_model/134256050/Mast"
+        ]
+    },
+    "model_id": 134256050,
+    "name": "AbyssMast",
+    "physics_meshes": [
+        "custom_model/134256050/AutoPhy_Mesh_Mast"
+    ],
+    "skeleton": ""
+}

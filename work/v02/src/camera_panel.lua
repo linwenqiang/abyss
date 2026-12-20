@@ -3,6 +3,7 @@ local M = {open=false, collapsed=false, page='tune', captured=false}
 local ui = require 'ui29'
 local images = require 'ui_images'
 local tune = require 'tune'
+local spec = require 'buildings'.tower
 local bg, action, mouse, window
 local nodes, frame, page, screen, left, top, scale
 local camera, message, low, high, canUndo
@@ -178,7 +179,10 @@ local function refresh()
         local alpha=off and 115 or 255
         if l.size then
             local str,color=l.text,l.color
-            if names[k] then
+            if str=='塔伤害' then str='塔伤害 '..spec.damage
+            elseif str=='射程' then str='射程 '..spec.radius
+            elseif str=='建筑者攻击' then str='主角攻击 '..(s.power or 48)
+            elseif names[k] then
                 str=edit and edit.key==names[k] and (edit.raw..'|') or fields[names[k]]
             elseif speeds[k] then color=speeds[k]==camera.speed and '#25f7b5' or '#f6faf7'
             elseif k=='pause' then str=s.spawnPaused and '继续刷怪' or '暂停刷怪'
@@ -306,6 +310,8 @@ local function activate(k)
     elseif k=='隐藏' then M.show(false)
     elseif k=='展开' or k=='对局调试' then M.show(true,'tune')
     elseif k=='镜头与窗口' then M.show(true,'camera')
+    elseif k=='damageUp' or k=='damageDown' then spec.damage=clamp(spec.damage+(k=='damageUp' and 5 or -5),5,100)
+    elseif k=='rangeUp' or k=='rangeDown' then spec.radius=clamp(spec.radius+(k=='rangeUp' and 50 or -50),100,1200)
     elseif names[k] then edit={key=names[k],raw=''}
     elseif commands[k] then
         if _G.AbyssV01Debug then _G.AbyssV01Debug.command('INTERNAL_'..commands[k]) end

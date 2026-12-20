@@ -13,6 +13,8 @@ def instrument(name,text,prefix):
     if name=='camera_panel.lua':
         text=once(text,"bg:add_local_event('左键-按下',function()","M.press=function()")
         text=once(text,"    end)\n    bg:add_local_event('左键-抬起'", "    end\n    bg:add_local_event('左键-按下',M.press)\n    bg:add_local_event('左键-抬起'")
+    if name=='wall.lua':
+        text=once(text,'local ok,p=pcall(d.player.get_mouse_pos,d.player)','local ok,p=true,at(225,125)')
     if name=='camera02.lua':
         # Use private scene coordinates and suppress native edge pan on a desktop with no cursor.
         a=text.index('local function mouse()')
@@ -38,7 +40,7 @@ def prepare(tag):
         target=sc/f.name
         assert digest(f)==digest(target)
         source[f.name]=digest(f)
-        if f.name in ('main.lua','camera02.lua','camera_panel.lua'):
+        if f.name in ('main.lua','camera02.lua','camera_panel.lua','wall.lua'):
             target.write_bytes(instrument(f.name,f.read_text(encoding='utf8'),prefix).encode())
     # Preserve all assets including the 98 registered icons in section 116.
     gmp=next(mp.glob('*.gmp'))

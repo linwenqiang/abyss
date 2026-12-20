@@ -18,6 +18,7 @@ local catalog = require 'buildings'
 local tune = require 'tune'
 local checklist = require 'checklist'
 
+local tower=require 'tower'
 local maxLife, power = 320, 48
 local appliedSeconds, reportedStage
 local hovered, category = nil, 'defense'
@@ -148,6 +149,8 @@ local function paint()
     info.totalWaves = #WAVE_COUNTS
     info.heroMax = maxLife
     info.heroAtk = power
+    if selected=='tower' and not tower.selection() then selected='hero' end
+    if selected~='tower' then tower.select(nil) end
     info.targetMax = 162
     info.targetAtk = 18
     info.targetName = '巨蝎'
@@ -332,7 +335,8 @@ local function attack(u, reason)
     grove.stop()
     pointer.clear()
     local previous = order == 'attack' and beast
-    focus = u
+    if selected=='tower' and reason~='auto' then selected='hero' end
+    if selected~='tower' then focus = u end
     beast, order, aim, dest = u, 'attack', false, nil
     if previous and previous ~= u then
         wall.stop(hero)
@@ -381,12 +385,12 @@ end
 
 local function preview(kind, yaw)
     local can, why = wall.canBuild(kind)
-    if not can then say(why); refresh(); return end
+    if not can and not (kind=='tower' and why=='建材不足') then say(why); refresh(); return end
     grove.stop()
     aim = false
     if building == 'preview' and wall.kind() == kind then return end
     if building == 'preview' then wall.cancel() end
-    if order == 'move' then
+    if order == 'move' or order == 'attack' or order == 'gather' then
         wall.stop(hero)
         hero:stop()
         order, dest = 'idle', nil
@@ -410,7 +414,7 @@ local function command(k)
     if k == 'ESCAPE' then
         if camera.escape() then paint(); return end
         if building then cancelBuild(); return end
-        if selected == 'enemy' or focus then focus, selected = nil, 'hero'; refresh(); return end
+        if selected == 'enemy' or selected=='tower' or focus then focus, selected = nil, 'hero'; refresh(); return end
         return
     end
     if camera.typing() then return end
@@ -489,8 +493,8 @@ local function command(k)
     if building then
         if k == 'B' or k == 'S' then cancelBuild(); return end
         if k == 'Q' and building ~= 'work' then
-            category = 'defense'
-            preview('wall')
+            if category~='guard' then category='defense' end
+            preview(category=='guard' and 'tower' or 'wall')
         elseif k == 'T' and building == 'preview' and wall.kind() == 'wall' then
             local ok, reason = wall.rotate()
             if ok then notice = nil else say(reason or '墙体无法旋转') end
@@ -507,8 +511,8 @@ local function command(k)
         hero:stop()
         building = 'menu'
     elseif k == 'Q' then
-        category = 'defense'
-        preview('wall')
+        if category~='guard' then category='defense' end
+        preview(category=='guard' and 'tower' or 'wall')
     elseif k == 'SPACE' then
         if selecting() then launch(false)
         else attack(live(focus) and focus or live(beast) and beast or nearest(), 'command') end
@@ -602,7 +606,10 @@ local function click(button, d)
     end
     local u, part = pick(d, p)
     if button == 'LEFT' and not aim then
-        selected = u and 'enemy' or 'hero'
+        local target=not u and wall.towerAt(p) or nil
+        if target and (d.unit==hero or dist(hero:get_point(),p)<=45) then target=nil end
+        tower.select(target)
+        selected = u and 'enemy' or target and 'tower' or 'hero'
         focus = u
         refresh()
     elseif u and not aim then
@@ -673,7 +680,9 @@ local function on_hit(_, d)
     if stage ~= 'fight' or not d.damage or d.damage <= 0 then return end
     local u, ours = pair(d)
     if not u then return end
-    if ours then hits = hits + 1
+    if ours then
+        trace('HERO_ATTACK attr=%s actual=%.1f',tostring(hero:get_attr('物理攻击')),d.damage)
+        hits = hits + 1
     else
         counters = counters + 1
         info.first = info.first or now() - arrival
@@ -708,7 +717,7 @@ local function tick()
                 hunting = true
                 for _, u in ipairs(enemies) do if live(u) then wall.hunt(u, hero) end end
             end
-            if order == 'attack' and live(beast) then wall.attack(hero, beast) end
+            if not building and order == 'attack' and live(beast) then wall.attack(hero, beast) end
         end
     end
     if order == 'gather' and not grove.isGathering() then order = 'idle' end
@@ -762,7 +771,7 @@ local function start()
             return {
                 stage = stage, wave = waveIndex, totalWaves = #WAVE_COUNTS,
                 alive = aliveCount(), wood = wall.wood(), walls = wall.count('wall'),
-                grid=grid, bounds=bounds, eta=info.eta, spawnPaused = spawnPaused, godMode = godMode, heroHp = hp(hero),
+                power=power,grid=grid, bounds=bounds, eta=info.eta, spawnPaused = spawnPaused, godMode = godMode, heroHp = hp(hero),
             }
         end,
     }
@@ -792,6 +801,7 @@ local function start()
     y3.game:event('单位-受到伤害后', on_hit)
     y3.game:event('单位-死亡', function() finish() end)
     reset()
+    y3.timer.loop(.05,function() wall.defend(now(),stage=='fight') end,'Tower defense')
     y3.timer.loop(.09, tick, 'Abyss V01 training')
     y3.timer.loop(.033, hoverTick, 'Abyss V01 target')
 end
