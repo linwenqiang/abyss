@@ -14,6 +14,18 @@ local function play()
         seen[stage..waveIndex]=true
         report('phase')
     end
+    if wall.valid(first) and first.hp<first.maxHp and not seen[first.hp] then
+        seen[first.hp]=true
+        local health=first.hp
+        at(.7,function()
+            if not wall.valid(first) then return end
+            local p,q=first.mast:get_point(),first.bow:get_point()
+            trace('ANCHOR tower hp=%d body=%.2f,%.2f bow=%.2f,%.2f',health,
+                p:get_x(),p:get_y(),q:get_x(),q:get_y())
+            assert(dist(p,front)<1 and dist(q,front)<1,'tower shifted after damage')
+            shot('tower-'..health)
+        end)
+    end
     if state=='start' then
         assert(stage=='prep' and wall.wood()==2)
         buildAt('tower',front)
