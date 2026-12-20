@@ -82,3 +82,9 @@ __pycache__/
 /outputs/主策划/**/*.mp4
 /outputs/主策划/**/*.jpg
 
+
+!/work/v03/
+!/work/v03/capture.ps1
+/work/v03/adapter.lua
+/work/v03/tower_case.lua
+/work/v03/interaction.lua
