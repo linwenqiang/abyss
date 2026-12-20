@@ -1,0 +1,96 @@
+{
+  "fbx": {
+    "sha256": "cbf4293bb3636db26d0e25c0da80d9dba7e756d1f86d47de88c7177d49fb20f8",
+    "nodes": {
+      "Muzzle": {
+        "parent": "Bow",
+        "origin": [
+          -0.0,
+          0.9257,
+          2.6183
+        ]
+      },
+      "Bow": {
+        "parent": "Mast",
+        "origin": [
+          0.0,
+          0.0,
+          2.2865
+        ],
+        "tris": 796,
+        "mats": [
+          "Oak"
+        ],
+        "uv": 1,
+        "bounds": [
+          [
+            -0.9029,
+            0.9029
+          ],
+          [
+            -0.7074,
+            0.9269
+          ],
+          [
+            2.3013,
+            2.7023
+          ]
+        ]
+      },
+      "Status": {
+        "parent": "Mast",
+        "origin": [
+          0.0,
+          0.0,
+          3.1
+        ]
+      },
+      "Mast": {
+        "parent": null,
+        "origin": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "tris": 1112,
+        "mats": [
+          "Oak"
+        ],
+        "uv": 1,
+        "bounds": [
+          [
+            -0.5305,
+            0.5305
+          ],
+          [
+            -0.5305,
+            0.5305
+          ],
+          [
+            0.0,
+            2.3413
+          ]
+        ]
+      }
+    },
+    "textures": {
+      "Oak.png": [
+        [
+          128,
+          128
+        ],
+        true
+      ]
+    }
+  },
+  "images": {
+    "折叠": "cb33e322153d32765655e234d4374038b51e6b4e9b9c2fa9b2ef3e3dc0545add",
+    "对局": "f2b310da92021bd5431af8853f0df28a929c7e4f27274814237543e03de0045e",
+    "镜头": "2e309b6d65d805ce00c0a2cc5fb54d27d850d7ac460976e4bf105c76891430ed",
+    "同框": "e7d72009a7270a19ffed5175d02ad86ad96cd695b1e783b87f0b326a05253466",
+    "可建": "e2af15db0d3bee294f979d0da5ff09dbde9d6c569cbbf4157b42bb55ebd0d4b1",
+    "禁建": "839c1b22a4675a0c5378f269e70cc315b4e8269e47e1d649c5567e80172279f7",
+    "选中": "dea6a268a52ac0f65afa0d74cc3406424aaeebcf4aa716bc965618beb079b716",
+    "图标": "e215bf44458803f8abd3e44b90e493ac3664e2be2539bd4c5b69d2b60e4efcc1"
+  }
+}
