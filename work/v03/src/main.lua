@@ -492,10 +492,12 @@ local function command(k)
         paint()
         return
     end
+    if k=='Q' and building~='work' and category~='guard' and category~='defense' then
+        say('该分类暂未开放'); refresh(); return
+    end
     if building then
         if k == 'B' or k == 'S' then cancelBuild(); return end
         if k == 'Q' and building ~= 'work' then
-            if category~='guard' and category~='defense' then say('该分类暂未开放'); refresh(); return end
             preview(category=='guard' and 'tower' or 'wall')
         elseif k == 'T' and building == 'preview' and wall.kind() == 'wall' then
             local ok, reason = wall.rotate()
@@ -513,7 +515,6 @@ local function command(k)
         hero:stop()
         building = 'menu'
     elseif k == 'Q' then
-        if category~='guard' and category~='defense' then say('该分类暂未开放'); refresh(); return end
         preview(category=='guard' and 'tower' or 'wall')
     elseif k == 'SPACE' then
         if selecting() then launch(false)

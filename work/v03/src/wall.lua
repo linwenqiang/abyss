@@ -652,6 +652,7 @@ local function build(w,d)
     if w.spec.blocks then
         for i,p in ipairs(w.cells) do
             w.sealed=i
+            -- Y3 写入无返回值，get_collision 不反映动态阻挡。通行由实例路网复核。
             assert(y3.ground.set_collision(p,true,true,false)~=false,'collision rejected')
         end
         for _,p in ipairs(adjacent) do

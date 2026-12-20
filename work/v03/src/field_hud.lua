@@ -426,7 +426,7 @@ return function(player, command)
             or building=='preview' and kind=='tower' and ('左键落位 · %d 木 · 右键取消'):format(catalog.tower.cost)
             or building == 'preview' and '左键落位预扣 · T 旋转 90° · Esc 取消'
             or building == 'work' and '施工中 · 右键撤单全额退木'
-            or asset and asset.spec.damage and ('自有 · 射程 %d · %g 秒/击'):format(asset.spec.radius,asset.spec.interval)
+            or asset and asset.spec.damage and ('自有 · %s · 自动射击 · 射程 %d · %g 秒/击'):format(asset.state,asset.spec.radius,asset.spec.interval)
             or asset and ('自有 · '..asset.state..' · 阻挡通行')
             or order == 'gather' and '采集中 · 右键移动打断'
             or ''
