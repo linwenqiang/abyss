@@ -1,4 +1,4 @@
-"""Replay #60 with the frozen v02 adapter and the v03 game modules."""
+"""Replay #60 and #61 with the frozen v02 adapter and the v03 game modules."""
 from pathlib import Path
 import subprocess
 import sys
@@ -39,3 +39,4 @@ with tempfile.TemporaryDirectory(dir=here) as tmp:
     run("d1.lua", "local onMove\n" + tracked + inputs + (here / "replay.lua").read_text(encoding="utf8"))
     for width, height in [(1672, 941), (1280, 720), (1920, 1080), (2560, 1080), (1024, 768)]:
         run("tower.lua", adapter + tower, width, height)
+    run("d2.lua", adapter + inputs + (here / "d2_test.lua").read_text(encoding="utf8"))

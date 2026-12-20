@@ -75,7 +75,7 @@ end
 function T.tick(parts,units,time,fight)
     for i=#parts,1,-1 do
         local w=parts[i]
-        if live(w.mast) and live(w.bow) and fight and time+.00001>=w.ready then
+        if not (w.job and w.job.action=="拆除") and live(w.mast) and live(w.bow) and fight and time+.00001>=w.ready then
             local u=T.nearest(w,units)
             if u then
                 local angle=w.bow:get_point():get_angle_with(u:get_point())

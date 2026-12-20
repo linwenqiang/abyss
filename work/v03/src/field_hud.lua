@@ -233,7 +233,8 @@ return function(player, command)
     wallBtn:add_local_event('左键-抬起',function() downTower=false end)
     local wallTitle = label(wallBtn, '藤木墙', 0, 30, 90, 24, 14, 3)
     local setWallSub, wallSubLbl = shadow(wallBtn, 0, 6, 90, 22, 12)
-    local emptyGrid = {}
+    local emptyGrid,actionText = {},{}
+    local canDemolish=false
     for i = 2, 8 do
         local idx = i - 1
         local col, row = idx % 4, idx // 4
@@ -241,7 +242,15 @@ return function(player, command)
         slot:set_image_color(100, 115, 125, 78)
         local stxt = label(slot, '预留', 0, 0, 90, row == 0 and 60 or 44, 11, 3)
         stxt:set_text_color(154, 170, 181, 130)
-        emptyGrid[#emptyGrid + 1] = slot
+        emptyGrid[i],actionText[i]=slot,stxt
+        if i==2 then
+            bind(slot,function()
+                if wall.action() or wall.quote() then return 'CANCEL_ACTION' end
+                return 'DEMOLISH'
+            end,function() return wall.action() or wall.quote() or canDemolish end)
+        elseif i==3 then
+            bind(slot,'CONFIRM',wall.quote)
+        end
     end
     local setDockTip, dockTipLbl = shadow(dock, 10, 4, 372, 24, 12)
     dockTipLbl:set_text_color(197, 225, 239, 255)
@@ -409,7 +418,20 @@ return function(player, command)
         else
             setWallSub('')
         end
-        setDockTip(showTower and ('射击塔 %d 木 [Q] · %d/%d'):format(catalog.tower.cost,wall.count('tower'),catalog.tower.max) or activeCat == 'defense' and '1-4 切类 · Q 选墙 · 零建材可查看' or '该分类暂未开放')
+        local q,action=wall.quote(),wall.action()
+        local function actionSlot(i,text)
+            local slot=emptyGrid[i]
+            slot:set_image(text and images.button or images.field)
+            if text then slot:set_image_color(255,255,255,255) else slot:set_image_color(100,115,125,78) end
+            actionText[i]:set_text(text or '预留')
+            if text then actionText[i]:set_text_color(255,220,142,255)
+            else actionText[i]:set_text_color(154,170,181,130) end
+        end
+        canDemolish=asset and not building
+        actionSlot(2,action and '取消'..action or q and '取消' or canDemolish and '拆除')
+        actionSlot(3,q and '确认'..q.action)
+        setDockTip(q and ('%s%s · %g 秒 · 预计返 %d 木'):format(q.action,q.target.spec.name,q.seconds,q.amount)
+            or action and wall.status() or showTower and ('射击塔 %d 木 [Q] · %d/%d'):format(catalog.tower.cost,wall.count('tower'),catalog.tower.max) or activeCat == 'defense' and '1-4 切类 · Q 选墙 · 零建材可查看' or '该分类暂未开放')
 
         -- 居中胜负结算条
         local ended = (stage == 'win' or stage == 'lose')
@@ -422,7 +444,7 @@ return function(player, command)
             setResTip('请通过右上调试台点击「重开本局」')
         end
 
-        local instruction = aim and '请选择移动落点'
+        local instruction = action and (action..'中 · 右键改令 · Esc 取消') or q and '右键取消确认' or aim and '请选择移动落点'
             or building=='preview' and kind=='tower' and ('左键落位 · %d 木 · 右键取消'):format(catalog.tower.cost)
             or building == 'preview' and '左键落位预扣 · T 旋转 90° · Esc 取消'
             or building == 'work' and '施工中 · 右键撤单全额退木'
