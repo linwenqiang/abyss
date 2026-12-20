@@ -793,18 +793,35 @@ local function check(w,player,hero)
     end
     if draft or w.job then return '正在'..(M.action() or '建造') end
 end
+local function price(w,action)
+    local spec=w.spec
+    if action=='拆除' then return refund(w),spec.demolishSeconds end
+    if action=='维修' then
+        local cap=math.floor(w.maxHp*spec.repairFraction)
+        return math.min(w.maxHp-w.hp,cap),spec.repairSeconds,spec.repairCost
+    end
+end
 function M.request(action,player,hero)
     local w=M.selection()
     local why=check(w,player,hero)
     if why then return false,why end
-    if action~='拆除' then return false,'该操作未开放' end
+    local amount,seconds,cost=price(w,action)
+    if not amount then return false,'该操作未开放' end
+    if cost and amount<=0 then return false,'已满血' end
     nextOrderId=nextOrderId+1
     quote={target=w,player=player,hero=hero,action=action,orderId=nextOrderId,
-        amount=refund(w),seconds=w.spec.demolishSeconds,hp=w.hp}
+        amount=amount,seconds=seconds,cost=cost,hp=w.hp}
     return true
 end
 local function completeAction(d)
     local w=d.site
+    if d.action=='维修' then
+        if not account.finish(d.orderId,true) then return false,'订单失效' end
+        d.paid=nil
+        local gain=math.min(d.amount,w.maxHp-w.hp)
+        w.hp=w.hp+gain
+        return true,w.spec.name..'维修完成 · 恢复 '..gain..' 生命'
+    end
     local amount=refund(w)
     if not account.recover(w,amount) then return false,'订单失效' end
     d.committing=true
@@ -882,13 +899,19 @@ function M.confirm(q,done)
     local w,hero=q.target,q.hero
     local why=check(w,q.player,hero)
     if why then return false,why end
-    if q.hp~=w.hp or q.amount~=refund(w) or q.seconds~=w.spec.demolishSeconds then
-        M.request(q.action,q.player,hero)
+    local amount,seconds,cost=price(w,q.action)
+    if q.hp~=w.hp or q.amount~=amount or q.seconds~=seconds or q.cost~=cost then
+        local ok,reason=M.request(q.action,q.player,hero)
+        if not ok then return false,reason end
         return false,'报价变化，请重新确认'
     end
     local stand=standPoint(w,hero:get_point(),wall,birth)
     if not stand then return false,'无施工点' end
-    local d={round=round,orderId=q.orderId,player=q.player,hero=hero,heroHp=hero:get_hp(),
+    if cost then
+        if account.balance<cost then return false,'缺 '..(cost-account.balance)..' 木' end
+        if not account.reserve(q.orderId,cost) then return false,'订单失效' end
+    end
+    local d={round=round,orderId=q.orderId,amount=amount,paid=cost,player=q.player,hero=hero,heroHp=hero:get_hp(),
         site=w,kind=w.kind,spec=w.spec,action=q.action,hp=w.hp,spawn=primaryEntry(),
         duration=math.floor(q.seconds/STEP+.5),stand=stand,nearest=math.huge,stall=0,age=0,
         status='走近'..w.spec.name,done=done}
