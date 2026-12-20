@@ -366,6 +366,12 @@ local function move(p)
 end
 
 local function cancelBuild()
+    if wall.quote() then
+        wall.cancel()
+        notice=nil
+        refresh()
+        return
+    end
     local before = wall.wood()
     building, notice, order, aim = false, nil, 'idle', false
     wall.cancel()
@@ -415,7 +421,7 @@ local function command(k)
     if k == 'F7' then return end -- 按制作人拍板，废弃调试台内 F7 验收勾选页
     if k == 'ESCAPE' then
         if camera.escape() then paint(); return end
-        if building then cancelBuild(); return end
+        if wall.quote() or building then cancelBuild(); return end
         if selected == 'enemy' or buildingSelected(selected) or focus then focus, selected = nil, 'hero'; refresh(); return end
         return
     end
@@ -442,7 +448,7 @@ local function command(k)
         return
     end
     if k == 'INTERNAL_ADD_WOOD' then
-        wall.addWood(10)
+        wall.addWood(10,'调试')
         say('+10 建材')
         trace('DEBUG addWood=10 total=%d', wall.wood())
         paint()
@@ -483,6 +489,32 @@ local function command(k)
         return
     end
     if (not selecting() and stage ~= 'fight') or not live(hero) then return end
+    if k=='DEMOLISH' or k=='CONFIRM' or k=='CANCEL_ACTION' then
+        local ok,why
+        if k=='CANCEL_ACTION' then
+            if wall.action() or wall.quote() then cancelBuild() end
+            return
+        elseif k=='DEMOLISH' then
+            ok,why=wall.request('拆除',player,hero)
+        else
+            local q=wall.quote()
+            if not q then return end
+            ok,why=wall.confirm(q,function(_,msg)
+                building=false
+                say(msg)
+                refresh()
+            end)
+            if ok then
+                grove.stop()
+                pointer.clear()
+                building,order,aim,dest='work','idle',false,nil
+            end
+        end
+        notice=nil
+        if not ok then say(why) end
+        refresh()
+        return
+    end
     if k == 'KEY_1' then category = 'defense'; refresh(); return end
     if k == 'KEY_2' then category = 'supply'; refresh(); return end
     if k == 'KEY_3' then category = 'guard'; refresh(); return end
@@ -494,6 +526,15 @@ local function command(k)
     end
     if k=='Q' and building~='work' and category~='guard' and category~='defense' then
         say('该分类暂未开放'); refresh(); return
+    end
+    local newBuild=k=='Q' and (category=='guard' or category=='defense')
+    if wall.action() and newBuild then
+        local can,why=wall.canBuild(category=='guard' and 'tower' or 'wall')
+        if not can and why~='建材不足' then say(why); refresh(); return end
+    end
+    if (wall.action() or wall.quote()) and (k=='B' or k=='S' or k=='M' or newBuild
+        or (k=='SPACE' and stage=='fight' and aliveCount()>0)) then
+        cancelBuild()
     end
     if building then
         if k == 'B' or k == 'S' then cancelBuild(); return end
@@ -571,7 +612,9 @@ local function click(button, d)
     if camera.typing() then camera.escape() end
     if not selecting() and stage ~= 'fight' then return end
     local p = d.pointing_world_pos or d.fallback
-    if building then
+    if button=='RIGHT' and wall.quote() then cancelBuild(); return end
+    if button=='RIGHT' and wall.action() then cancelBuild() end
+    if building and not wall.action() then
         if button == 'RIGHT' then
             local isWork = (building == 'work')
             local u, part
@@ -687,6 +730,7 @@ local function on_hit(_, d)
         trace('HERO_ATTACK attr=%s actual=%.1f',tostring(hero:get_attr('物理攻击')),d.damage)
         hits = hits + 1
     else
+        wall.interrupt(hero)
         counters = counters + 1
         info.first = info.first or now() - arrival
         received = u
