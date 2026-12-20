@@ -503,13 +503,13 @@ local function command(k)
         return
     end
     if (not selecting() and stage ~= 'fight') or not live(hero) then return end
-    if k=='DEMOLISH' or k=='CONFIRM' or k=='CANCEL_ACTION' then
+    if k=='DEMOLISH' or k=='REPAIR' or k=='CONFIRM' or k=='CANCEL_ACTION' then
         local ok,why
         if k=='CANCEL_ACTION' then
             if wall.action() or wall.quote() then cancelBuild() end
             return
-        elseif k=='DEMOLISH' then
-            ok,why=wall.request('拆除',player,hero)
+        elseif k=='DEMOLISH' or k=='REPAIR' then
+            ok,why=wall.request(k=='REPAIR' and '维修' or '拆除',player,hero)
         else
             local q=wall.quote()
             if not q then return end
@@ -675,6 +675,13 @@ local function click(button, d)
         if wall.action() and live(u) then cancelBuild() end
         attack(u, part)
     elseif button == 'RIGHT' and not aim and p then
+        local target=wall.at(p)
+        if target and target.hp<target.maxHp then
+            wall.select(target)
+            selected,focus=target.kind,nil
+            command('REPAIR')
+            return
+        end
         local tree = grove.pick(p)
         if tree then
             if grove.begin(tree, now(), wall.action() and cancelBuild or nil) then

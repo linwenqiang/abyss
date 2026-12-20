@@ -250,6 +250,8 @@ return function(player, command)
             end,function() return wall.action() or wall.quote() or canDemolish end)
         elseif i==3 then
             bind(slot,'CONFIRM',wall.quote)
+        elseif i==4 then
+            bind(slot,'REPAIR',function() return canDemolish and not wall.quote() end)
         end
     end
     local setDockTip, dockTipLbl = shadow(dock, 10, 4, 372, 24, 12)
@@ -430,7 +432,9 @@ return function(player, command)
         canDemolish=asset and not building
         actionSlot(2,action and '取消'..action or q and '取消' or canDemolish and '拆除')
         actionSlot(3,q and '确认'..q.action)
-        setDockTip(q and ('%s%s · %g 秒 · 预计返 %d 木'):format(q.action,q.target.spec.name,q.seconds,q.amount)
+        actionSlot(4,canDemolish and not q and '维修')
+        setDockTip(q and q.action=='维修' and ('维修%s · %g 秒 · %d 木 · 补 %g 生命'):format(q.target.spec.name,q.seconds,q.cost,q.amount)
+            or q and ('%s%s · %g 秒 · 预计返 %d 木'):format(q.action,q.target.spec.name,q.seconds,q.amount)
             or action and wall.status() or showTower and ('射击塔 %d 木 [Q] · %d/%d'):format(catalog.tower.cost,wall.count('tower'),catalog.tower.max) or activeCat == 'defense' and '1-4 切类 · Q 选墙 · 零建材可查看' or '该分类暂未开放')
 
         -- 居中胜负结算条

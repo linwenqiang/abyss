@@ -31,6 +31,7 @@ local B = {
         name = '藤木墙', category = 'defense', hotkey = 'Q',
         enabled = true, cost = 1, max = 5, seconds = 2,
         blocks = true, demolishSeconds = 2, rotate = true, maxHp = 144,
+        repairCost = 1, repairSeconds = 2, repairFraction = 1,
         unit = 520002, model = 134268084, scale = 1, yaw = 90,
         cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 145.97, 102.03, 123.61 },
     },
@@ -50,7 +51,8 @@ local B = {
     tower = {
         name = '射击塔', category = 'guard', yaw = 0, radius = 600, damage = 15,
         enabled = true, cost = 2, max = 2, seconds = 2,
-        blocks = true, demolishSeconds = 2, maxHp = 108, interval = 1, hotkey = 'Q',
+        blocks = true, demolishSeconds = 2, maxHp = 108,
+        repairCost = 1, repairSeconds = 2, repairFraction = 0.5, interval = 1, hotkey = 'Q',
         cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 180.6, 163.4, 270.2 },
     },
 }
