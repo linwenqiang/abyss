@@ -788,7 +788,6 @@ local function tick()
             if t - arrival >= 1 then
                 if not hunting then trace('HUNT round=%d count=%d', round, aliveCount()) end
                 hunting = true
-                for _, u in ipairs(enemies) do if live(u) then wall.hunt(u, hero) end end
             end
             if not building and order == 'attack' and live(beast) then wall.attack(hero, beast) end
         end

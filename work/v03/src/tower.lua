@@ -73,7 +73,7 @@ function T.nearest(w,units)
     end
     return best
 end
-function T.tick(parts,units,time,fight)
+function T.tick(parts,units,time,fight,record)
     for i=#parts,1,-1 do
         local w=parts[i]
         if not (w.job and w.job.action=="拆除") and live(w.mast) and live(w.bow) and fight and time+.00001>=w.ready then
@@ -85,6 +85,7 @@ function T.tick(parts,units,time,fight)
                 local hp=u:get_hp()
                 ring.fire(owner,w,u:get_point(),time)
                 w.bow:damage{target=u,type='物理',damage=spec.damage,no_miss=true}
+                if record then record(w,u,time,hp-(live(u) and u:get_hp() or 0)) end
                 log.info(('[Tower] hit t=%.3f target=%d base=%d actual=%.1f'):format(time,u:get_id(),spec.damage,hp-(live(u) and u:get_hp() or 0)))
             end
         end

@@ -256,10 +256,10 @@ end
 local function reachable(layout,a,b,pad)
     return firstLeg(layout,a,b,pad or B.heroClearance)~=nil
 end
-local function canStand(layout,p)
+local function canStand(layout,p,pad)
     local x,y=xy(p)
     return math.abs(x)<=LIMIT and math.abs(y)<=LIMIT and not blocked(p)
-        and room(layout,p)>=B.heroClearance
+        and room(layout,p)>=(pad or B.heroClearance)
 end
 local function canGather(layout,p,tree)
     return distance(p,tree)<=B.wood.range and canStand(layout,p) and clear(layout,p,tree,0)
@@ -445,7 +445,17 @@ local function command(u,target,dest,clearance)
     advance(u,path)
     return true
 end
-function M.hunt(beast,hero) return command(beast,hero,nil,B.enemyClearance) end
+local scorpion=require 'scorpion'
+local brain=scorpion.new{clear=clear,distance=distance,stand=canStand,turn=TURN_RANGE,
+    network=network,valid=M.valid,trace=trace}
+M.decision=brain.decision
+local arrived,swings,history,active,castDriven
+function M.hunt(beast,hero)
+    if not arrived then return command(beast,hero,nil,B.enemyClearance) end
+    if live(beast) and live(hero) and beast:is_enemy(hero) and now()-arrived>=1 then
+        return brain.hunt(beast,hero,wall,now())
+    end
+end
 function M.attack(hero,beast) return command(hero,beast,nil,B.heroClearance) end
 function M.canMove(hero,dest)
     return canStand(wall,dest) and reachable(wall,hero:get_point(),dest)
@@ -915,6 +925,7 @@ function M.confirm(q,done)
         site=w,kind=w.kind,spec=w.spec,action=q.action,hp=w.hp,spawn=primaryEntry(),
         duration=math.floor(q.seconds/STEP+.5),stand=stand,nearest=math.huge,stall=0,age=0,
         status='走近'..w.spec.name,done=done}
+    if q.action=='拆除' then w.disarm=q.orderId end
     draft,w.job,w.state=d,d,q.action..'中'
     M.stop(hero)
     hero:stop()
@@ -976,8 +987,8 @@ function M.place(point,onDone)
     if not M.move(d.hero,w.stand) then d.hero:move_to_pos(w.stand,0) end
     return true,nil,d.orderId
 end
-local arrived,swings,history,active,castDriven
 function M.wave(t)
+    brain.reset()
     arrived,swings,castDriven=t,{},{}
 end
 function M.hits() return history end
@@ -1009,7 +1020,7 @@ function M.launchMelee(u,target,ability,fromDamage)
         castDriven[u]=true
     end
     local hit=swing(u)
-    if hit and M.lineClear(u:get_point(),target:get_point()) then
+    if hit and brain.canHit(wall,u:get_point(),scorpion.hero(target,u)) then
         hit.ability=ability
     end
 end
@@ -1019,14 +1030,11 @@ function M.consumeMelee(u,target,ability)
     local hit=swings[u]
     if target~=builder or not hit or not hit.ability or hit.ability~=ability then return false end
     hit.ability=nil
-    return now()<hit.ready and u:is_enemy(target)
+    return now()<hit.ready and live(u) and live(target) and u:is_enemy(target)
+        and brain.canHit(wall,u:get_point(),scorpion.hero(target,u))
 end
 function M.canStrike(p,w)
-    if not M.valid(w) or gap(w,p)>150 or not canStand(wall,p) or room(wall,p)<B.enemyClearance then return false end
-    local x,y=xy(p)
-    local edge=at(math.max(w.x-w.hx,math.min(w.x+w.hx,x)),
-                  math.max(w.y-w.hy,math.min(w.y+w.hy,y)))
-    return clear(wall,p,edge,0,w)
+    return M.valid(w) and brain.canHit(wall,p,w)
 end
 local function measure(u,w)
     if active or not live(u) or not M.canStrike(u:get_point(),w) then return nil,'不可命中' end
@@ -1070,14 +1078,21 @@ function M.resolving() return resolving end
 function M.defend(t,fight,attacks)
     prune()
     local pending={}
+    if fight and arrived and t-arrived>=1 and not attacks then
+        attacks={}
+        for _,u in ipairs(enemies) do
+            local target=M.hunt(u,builder)
+            if target then attacks[#attacks+1]={source=u,target=target} end
+        end
+    end
     resolving=true
     if fight and attacks then
         for _,a in ipairs(attacks) do
             local hit=measure(a.source,a.target)
-            if hit then pending[#pending+1]={target=a.target,hit=hit} end
+            if hit then brain.struck(a.source);pending[#pending+1]={target=a.target,hit=hit} end
         end
     end
-    tower.tick(built.tower or {},enemies,t,fight)
+    tower.tick(built.tower or {},enemies,t,fight,brain.record)
     for _,a in ipairs(pending) do apply(a.target,a.hit) end
     resolving=false
     if #pending>0 then

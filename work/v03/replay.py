@@ -1,4 +1,4 @@
-"""Replay #60 through #63 with the frozen v02 adapter and the v03 game modules."""
+"""Replay #60 through #64 with the frozen v02 adapter and the v03 game modules."""
 from pathlib import Path
 import subprocess
 import sys
@@ -22,6 +22,7 @@ def adapt(source, before, after):
 
 adapter = adapt(adapter, "    function u:get_attr(k)", "    u.handle={api_get_unit_attack_interval=function() return 1 end}\n"
                 "    function u:get_common_attack() return self.handle end\n    function u:get_attr(k)")
+adapter = adapt(adapter, "    function u:get_attr(k)", "    u:set_attr('攻击范围',110)\n    u:set_attr('移动速度',210)\n    function u:get_attr(k)")
 # Only the historical pass-through assertions change. Keep the v02 files intact.
 tower = adapt(tower, "not part.spec.blocks", "part.spec.blocks")
 tower = adapt(tower, "assert(wall.lineClear(", "assert(not wall.lineClear(")
@@ -44,3 +45,4 @@ with tempfile.TemporaryDirectory(dir=here) as tmp:
     run("d2.lua", adapter + inputs + (here / "d2_test.lua").read_text(encoding="utf8"))
     run("d3.lua", adapter + inputs + (here / "d3_test.lua").read_text(encoding="utf8"))
     run("d4.lua", adapter + inputs + (here / "d4_test.lua").read_text(encoding="utf8"))
+    run("d5.lua", adapter + inputs + (here / "d5_test.lua").read_text(encoding="utf8"))
