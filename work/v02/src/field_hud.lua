@@ -226,6 +226,11 @@ return function(player, command)
     -- 4×2 建筑直建格（V0.1 仅点亮 1 工事 → 藤木墙 [Q]）
     local wallBtn = image(dock, images.button, 10, 80, 90, 60, 2).node
     bind(wallBtn, 'Q')
+    local hoverTower,downTower=false,false
+    wallBtn:add_local_event('鼠标-移入',function() hoverTower=true end)
+    wallBtn:add_local_event('鼠标-移出',function() hoverTower=false;downTower=false end)
+    wallBtn:add_local_event('左键-按下',function() consume();downTower=true end)
+    wallBtn:add_local_event('左键-抬起',function() downTower=false end)
     local wallTitle = label(wallBtn, '藤木墙', 0, 30, 90, 24, 14, 3)
     local setWallSub, wallSubLbl = shadow(wallBtn, 0, 6, 90, 22, 12)
     local emptyGrid = {}
@@ -315,11 +320,20 @@ return function(player, command)
 
         -- 中下 Dota 2 底栏 03（原位切换目标，零叠罗汉）
         local showingEnemy = (selected == 'enemy' and beast and beast:is_exist() and beast:is_alive())
-        if wasEnemy~=showingEnemy then
+        if selected=='tower' then
+            wasEnemy='tower'
+            deckPics.portrait.node:set_image(images.tower0)
+        elseif wasEnemy~=showingEnemy then
             deckPics.portrait.node:set_image(showingEnemy and images.blank or images.portrait)
             wasEnemy=showingEnemy
         end
-        if showingEnemy then
+        if selected=='tower' then
+            hpFraction=1
+            setName('射击塔')
+            setAtk(tostring(catalog.tower.damage))
+            setHealth(('射程 %d · 1 秒/击'):format(catalog.tower.radius))
+            fill:set_image_color(72,210,205,255)
+        elseif showingEnemy then
             local tMax = stats.targetMax or 162
             local tVal = math.max(0, math.min(bhp or 0, tMax))
             hpFraction = tMax > 0 and (tVal / tMax) or 0
@@ -378,9 +392,14 @@ return function(player, command)
             end
         end
         local showWall = (activeCat == 'defense')
-        wallBtn:set_visible(showWall)
+        local showTower=activeCat=='guard'
+        wallBtn:set_visible(showWall or showTower)
         wallTitle:set_visible(showWall)
-        if showWall then
+        if showTower then
+            local id=kind=='tower' and 4 or not wall.canBuild('tower') and 3 or downTower and 2 or hoverTower and 1 or 0
+            wallBtn:set_image(images['tower'..id])
+            setWallSub('')
+        elseif showWall then
             local canW = wall.canBuild('wall')
             wallBtn:set_image(building == 'preview' and images.selected or images.button)
             wallTitle:set_text_color(canW and 242 or 154, canW and 246 or 170, canW and 250 or 181, 255)
@@ -389,7 +408,7 @@ return function(player, command)
         else
             setWallSub('')
         end
-        setDockTip(activeCat == 'defense' and '1-4 切类 · Q 选墙 · 零建材可查看' or '该分类建筑 V0.2+ 开放')
+        setDockTip(showTower and ('射击塔 2 木 [Q] · %d/%d'):format(wall.count('tower'),catalog.tower.max) or activeCat == 'defense' and '1-4 切类 · Q 选墙 · 零建材可查看' or '该分类建筑 V0.2+ 开放')
 
         -- 居中胜负结算条
         local ended = (stage == 'win' or stage == 'lose')
@@ -403,6 +422,7 @@ return function(player, command)
         end
 
         local instruction = aim and '请选择移动落点'
+            or building=='preview' and kind=='tower' and '左键落位 · 2 木 · 右键取消'
             or building == 'preview' and '左键落位预扣 · T 旋转 90° · Esc 取消'
             or building == 'work' and '施工中 · 右键撤单全额退木'
             or order == 'gather' and '采集中 · 右键移动打断'

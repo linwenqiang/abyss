@@ -1,0 +1,28 @@
+{
+    "anims": {},
+    "box": {
+        "__tuple__": true,
+        "items": [
+            -0.9028990268707275,
+            2.301280975341797,
+            -0.9268980026245117,
+            0.9028990268707275,
+            2.70228910446167,
+            0.7073690295219421
+        ]
+    },
+    "custom": true,
+    "graph_info": {},
+    "meshes": {
+        "__tuple__": true,
+        "items": [
+            "custom_model/134243132/Bow"
+        ]
+    },
+    "model_id": 134243132,
+    "name": "AbyssBow",
+    "physics_meshes": [
+        "custom_model/134243132/AutoPhy_Mesh_Bow"
+    ],
+    "skeleton": ""
+}

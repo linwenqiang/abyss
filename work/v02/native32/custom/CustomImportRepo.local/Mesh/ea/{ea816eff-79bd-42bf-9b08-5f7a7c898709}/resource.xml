@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Resource>
+	<Version>8</Version>
+	<SRenderMeshData>
+		<Root>
+			<Sub/>
+			<Entity type="SRenderMeshData">
+				<VertexFormat count="4">
+					<Element index="0">P3F_N4B_T2F</Element>
+					<Element index="1">None</Element>
+					<Element index="2">None</Element>
+					<Element index="3">None</Element>
+				</VertexFormat>
+				<VertexCount>2774</VertexCount>
+				<IndexCount>3336</IndexCount>
+				<StreamingMask>0</StreamingMask>
+				<PrimTopology>Tri_List</PrimTopology>
+				<KeepData>false</KeepData>
+				<BoundingVolume rawdata="AAAAAETYlT8AAAAA2c4HP0TYlT/Zzgc/RNgVQA==">(0,1.17066240310668945,0,0.53049999475479126,1.17066240310668945,0.53049999475479126,2.34132480621337891)</BoundingVolume>
+				<BoundingBox rawdata="2c4HvwAAAADZzge/2c4HP0TYFUDZzgc/">(-0.53049999475479126,0,-0.53049999475479126,0.53049999475479126,2.34132480621337891,0.53049999475479126)</BoundingBox>
+				<Streams count="4">
+					<Element index="0">
+						<StreamSize>66576</StreamSize>
+					</Element>
+					<Element index="1">
+						<StreamSize>0</StreamSize>
+					</Element>
+					<Element index="2">
+						<StreamSize>0</StreamSize>
+					</Element>
+					<Element index="3">
+						<StreamSize>0</StreamSize>
+					</Element>
+				</Streams>
+				<Indices>
+					<StreamSize>6672</StreamSize>
+				</Indices>
+				<Groups count="1" ordered="true">
+					<Element index="0">
+						<StartIndex>0</StartIndex>
+						<IndicesCount>3336</IndicesCount>
+						<StartVertex>0</StartVertex>
+						<VerticesCount>2774</VerticesCount>
+						<BoundingVolume rawdata="AAAAAETYlT8AAAAA2c4HP0TYlT/Zzgc/RNgVQA==">(0,1.17066240310668945,0,0.53049999475479126,1.17066240310668945,0.53049999475479126,2.34132480621337891)</BoundingVolume>
+						<BoundingBox rawdata="2c4HvwAAAADZzge/2c4HP0TYFUDZzgc/">(-0.53049999475479126,0,-0.53049999475479126,0.53049999475479126,2.34132480621337891,0.53049999475479126)</BoundingBox>
+					</Element>
+				</Groups>
+			</Entity>
+		</Root>
+	</SRenderMeshData>
+</Resource>

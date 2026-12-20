@@ -1,6 +1,7 @@
 -- 独立九格墙与可穿行核心。确认时预扣，完工才改变占地、阻挡和追击路线。
 local B=require 'buildings'
 local M={}
+local tower=require 'tower'
 local LIMIT, STEP = B.limit,.05
 local draft, routeTimer
 local wall={parts={}}
@@ -12,6 +13,8 @@ local paths, labels, built = {}, {}, {}
 local wood=B.initialWood
 local sourcePoints={}
 local nextOrderId,refundedOrders=0,{}
+function M.towerAt(p) return tower.pick(built.tower or {},p) end
+function M.defend(t,fight) tower.tick(built.tower or {},enemies,t,fight) end
 local function trace(msg,...)
     log.info('[AbyssWall] '..string.format(msg,...))
 end
@@ -66,7 +69,7 @@ function M.setSeconds(value)
     value=tonumber(value)
     if not value or value~=value then return seconds end
     seconds=math.max(.5,math.min(5,math.floor(value*2+.5)/2))
-    B.wall.seconds,B.core.seconds=seconds,seconds
+    B.wall.seconds,B.core.seconds,B.tower.seconds=seconds,seconds,seconds
     -- 按已施工的真实时间更新。这里不结算，不改原开工时间和预扣记录。
     if draft then draft.duration=math.floor(seconds/STEP+.5) end
     return seconds
@@ -385,6 +388,7 @@ local function clearModel(d)
     d.mx,d.my,d.angle=nil,nil,nil
 end
 local function showModel(d,w)
+    if d.kind=='tower' then return end
     if not w then clearModel(d); return end
     if d.mx==w.mx and d.my==w.my and d.angle==w.yaw then return end
     clearModel(d)
@@ -480,6 +484,14 @@ local function draw(d,w,reason)
         end
         if not d.site and #wall.parts==0 then mark(2,d.middle,'◇',27,255,230,153) end
     end
+    if d.kind=='tower' then
+        if not d.site then
+            -- 射击塔预览的格、投影、标签由 tower_art 同步定位，施工后再显示进度。
+            tower.preview(w,reason,d.player)
+            return
+        end
+        tower.preview(nil)
+    end
     if not w then return end
     local r,g,b=reason and 230 or 74,reason and 92 or 214,reason and 82 or 150
     -- 标记直接投影将要写入的格点，中心、站位、范围均从这个落位对象读取。
@@ -487,7 +499,7 @@ local function draw(d,w,reason)
         mark(3+i,p,reason and '×' or '■',15,r,g,b,0,155)
     end
     local center=at(w.x,w.y)
-    if not d.model then
+    if not d.model and d.kind~='tower' then
         if d.spec.blocks then
             mark(3,center,reason and '×' or (w.yaw==90 and '┃' or '━━━'),22,r,g,b)
         else
@@ -500,6 +512,7 @@ local function draw(d,w,reason)
     end
     mark(14,center,d.status,18,r,g,b,d.ticks and 56 or 40)
     if not reason and w.stand and not d.ticks then mark(15,w.stand,'◇ 施工',15,255,222,160) end
+    if d.kind=='tower' then return end
     if d.spec.radius then
         for i=1,24 do
             local theta=i*math.pi/12
@@ -509,11 +522,13 @@ local function draw(d,w,reason)
     end
 end
 local function dismantle(w)
+    if w.kind=='tower' then tower.destroy(w);return end
     clearModel(w)
     if w.unit and w.unit:is_exist() then w.unit:remove() end
     for i=1,w.sealed or 0 do y3.ground.set_collision(w.cells[i],false,true,false) end
 end
 local function build(w,d)
+    if w.kind=='tower' then tower.create(w,d.player);return end
     local adjacent={}
     if w.spec.unit then
         -- 物编建筑可能额外占用相邻一排。只标记本次创建前可走、创建后立即
@@ -608,6 +623,7 @@ function M.cancel()
     local d=draft
     if not d then return end
     draft=nil
+    tower.preview(nil)
     if d.paid and d.orderId and not refundedOrders[d.orderId] then
         refundedOrders[d.orderId]=true
         wood=wood+d.paid
@@ -634,13 +650,14 @@ local function tick(d)
     if not d.site then
         local ok,p=pcall(d.player.get_mouse_pos,d.player)
         local w,reason=candidate(ok and p or nil)
+        if d.kind=='tower' and wood<d.spec.cost then reason='余木 '..wood..'，需 '..d.spec.cost end
         showModel(d,w)
         local hint
         if reason then hint='× '..reason
         elseif d.spec.blocks then
             hint='✓ '..(d.yaw==90 and '纵向' or '横向')..(crosses(w,d.hero:get_point(),d.spawn,0) and ' · 拦路' or '')
         else
-            hint='✓ 范围 '..d.spec.radius
+            hint='✓ '..d.spec.cost..' 木 · 射程 '..d.spec.radius
         end
         d.status=reason and hint or ('可建 · '..hint)
         draw(d,w,reason)
@@ -679,7 +696,7 @@ function M.begin(player,hero,kind,yaw)
     if draft then return false,'正在建造' end
     kind=kind or 'wall'
     local ok,why=M.canBuild(kind)
-    if not ok then return false,why end
+    if not ok and not (kind=='tower' and why=='建材不足') then return false,why end
     local spec=B[kind]
     M.stop(hero)
     local spawn=primaryEntry()
@@ -725,6 +742,7 @@ function M.place(point,onDone)
     return true,nil,d.orderId
 end
 function M.reset()
+    tower.reset()
     M.cancel()
     if routeTimer then routeTimer:remove(); routeTimer=nil end
     paths={}

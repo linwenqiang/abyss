@@ -1,0 +1,26 @@
+{
+    "id": 134243132,
+    "materials": [
+        [
+            {
+                "name": "Common/Materials/BaseMaterials/M_PBR_Base",
+                "source_path": {
+                    "tBaseMap": "Oak.png"
+                }
+            }
+        ]
+    ],
+    "md5_file_list": [
+        "AbyssBow.fbx",
+        "Oak.png"
+    ],
+    "modification_time": 5393403455.784978,
+    "ori_res_type": "ori",
+    "physic": true,
+    "res_type": "model",
+    "skeleton": "",
+    "source_path": "AbyssBow.fbx",
+    "static_import": true,
+    "version": 1,
+    "yaw": 0
+}

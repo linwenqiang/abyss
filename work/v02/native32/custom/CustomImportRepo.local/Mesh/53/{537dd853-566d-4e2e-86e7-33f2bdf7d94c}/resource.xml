@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Resource>
+	<Version>8</Version>
+	<SRenderMeshData>
+		<Root>
+			<Sub/>
+			<Entity type="SRenderMeshData">
+				<VertexFormat count="4">
+					<Element index="0">P3F_N4B_T2F</Element>
+					<Element index="1">None</Element>
+					<Element index="2">None</Element>
+					<Element index="3">None</Element>
+				</VertexFormat>
+				<VertexCount>1992</VertexCount>
+				<IndexCount>2388</IndexCount>
+				<StreamingMask>0</StreamingMask>
+				<PrimTopology>Tri_List</PrimTopology>
+				<KeepData>false</KeepData>
+				<BoundingVolume rawdata="AAAAAD4dIEAQzOC9YiRnP/BQTT6nL1E/YiTnPw==">(0,2.5017848014831543,-0.1097642183303833,0.90289890766143799,0.20050406455993652,0.81713336706161499,1.80579781532287598)</BoundingVolume>
+				<BoundingBox rawdata="YiRnvy9IE0ApSW2/YiRnP03yLEAlFjU/">(-0.90289890766143799,2.30128073692321777,-0.92689758539199829,0.90289890766143799,2.70228886604309082,0.70736914873123169)</BoundingBox>
+				<Streams count="4">
+					<Element index="0">
+						<StreamSize>47808</StreamSize>
+					</Element>
+					<Element index="1">
+						<StreamSize>0</StreamSize>
+					</Element>
+					<Element index="2">
+						<StreamSize>0</StreamSize>
+					</Element>
+					<Element index="3">
+						<StreamSize>0</StreamSize>
+					</Element>
+				</Streams>
+				<Indices>
+					<StreamSize>4776</StreamSize>
+				</Indices>
+				<Groups count="1" ordered="true">
+					<Element index="0">
+						<StartIndex>0</StartIndex>
+						<IndicesCount>2388</IndicesCount>
+						<StartVertex>0</StartVertex>
+						<VerticesCount>1992</VerticesCount>
+						<BoundingVolume rawdata="AAAAAD4dIEAQzOC9YiRnP/BQTT6nL1E/YiTnPw==">(0,2.5017848014831543,-0.1097642183303833,0.90289890766143799,0.20050406455993652,0.81713336706161499,1.80579781532287598)</BoundingVolume>
+						<BoundingBox rawdata="YiRnvy9IE0ApSW2/YiRnP03yLEAlFjU/">(-0.90289890766143799,2.30128073692321777,-0.92689758539199829,0.90289890766143799,2.70228886604309082,0.70736914873123169)</BoundingBox>
+					</Element>
+				</Groups>
+			</Entity>
+		</Root>
+	</SRenderMeshData>
+</Resource>

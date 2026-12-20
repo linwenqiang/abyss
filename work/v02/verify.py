@@ -143,6 +143,7 @@ local function makeUi(name)
     function n:is_visible() return self._vis end
     function n:set_pos(x, y) self._x, self._y = x, y end
     function n:set_ui_size(w, h) self._w, self._h = w, h end
+    function n:set_widget_relative_rotation(a) self._angle=a end
     function n:set_anchor() end
     function n:set_z_order() end
     function n:set_font_size() end
@@ -159,6 +160,7 @@ local function makeUi(name)
     function n:add_fast_event(ev, fn) self._events['fast:' .. ev] = fn end
     function n:create_child(kind)
         local c = makeUi(name .. '/' .. kind .. '#' .. (#self._children + 1))
+        c._parent = self
         self._children[#self._children + 1] = c
         return c
     end
@@ -190,6 +192,7 @@ local function makeUnit(owner, key, pt, yaw)
             for _, fn in ipairs(events['单位-死亡'] or {}) do fn({}, { unit = self }) end
         end
     end
+    function u:damage(d) d.target:set_hp(d.target:get_hp()-d.damage) end
     function u:set_attr(k, v)
         self._attrs[k] = v
         if k == '最大生命' then self._maxHp = v end
@@ -739,6 +742,10 @@ local function click(x,y)
 end
 click(1250,115)
 assert(p.open)
+click(1216,351);assert(B.tower.damage==20)
+click(1164,351);assert(B.tower.damage==15)
+click(1216,445);assert(B.tower.radius==650)
+click(1164,445);assert(B.tower.radius==600)
 for _,button in ipairs({'LEFT','RIGHT'}) do
     for _,fromHud in ipairs({true,false}) do
         local function position(inside)
@@ -795,10 +802,13 @@ move(1399,590);root._events['左键-按下']();assert(not p.captured)
 print('PASS undo',ww,wh)
 
 '''
+tower_path=W/'tower_case.lua'
+tower_path.write_text(HARNESS.split("assertEq(wall.wood(), 2, 'initial wood")[0]+(W/'tower_test.lua').read_text(encoding='utf8'),encoding='utf8')
 interaction_path=W/'interaction.lua'
 interaction_path.write_text(interaction,encoding='utf8')
 for ww,wh in ((1672,941),(1280,720),(1920,1080),(2560,1080),(1024,768)):
     with tempfile.TemporaryDirectory(dir=W) as tmp:
+        subprocess.run([str(lua),str(tower_path),'local',str(src/'main.lua'),str(src/'?.lua'),str(ww),str(wh),tmp],cwd=cwd,check=True)
         subprocess.run([str(lua),str(interaction_path),'local',str(src/'main.lua'),str(src/'?.lua'),str(ww),str(wh),tmp],cwd=cwd,check=True)
 
 harness_path = W / 'adapter.lua'

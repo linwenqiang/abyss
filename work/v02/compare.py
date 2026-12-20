@@ -8,7 +8,7 @@ def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 
 def compare(build):
     assert build.isdigit()
-    from isolate import instrument
+    from isolate import instrument,fingerprint,resources
     import re
     private=W/'private'
     data=json.loads((private/(build+'.json')).read_bytes())
@@ -18,6 +18,23 @@ def compare(build):
     assert 'workWindows=0 empty=True closed=True' in session
     base=W/'stage'/('AbyssV02_'+build)/'maps/EntryMap'
     mp=private/('AbyssV02_'+build)/'maps/EntryMap'
+    assert data['resources']==fingerprint(base.parents[1])
+    # Y3 serializes the repository again at startup, reordering entries by GUID.
+    import xml.etree.ElementTree as ET
+    repo='custom/CustomImportRepo.local/resource.repository'
+    src_assets=resources(base.parents[1])
+    run_assets=resources(mp.parents[1])
+    src_assets.pop(repo)
+    run_assets.pop(repo)
+    assert src_assets==run_assets
+    def catalog(root):
+        xml=ET.parse(root/repo).getroot()
+        assert xml.tag=='Repository' and len(xml)==1 and xml[0].tag=='Items'
+        entries=list(xml[0])
+        assert len({x.findtext('GUID') for x in entries})==len(entries)
+        xml[0][:]=sorted(entries,key=lambda x:x.findtext('GUID'))
+        return ET.canonicalize(ET.tostring(xml,encoding='unicode'),strip_text=True)
+    assert catalog(base.parents[1])==catalog(mp.parents[1])
     assert data['baseline']==sha(next(base.glob('*.gmp')))
     assert data['gmp']==sha(next(mp.glob('*.gmp')))
     for f in (W/'src').glob('*.lua'):
@@ -30,7 +47,7 @@ def compare(build):
     assert '[AbyssV02] READY' in raw and 'distance=4200' in raw
     assert not any(s in raw for s in ('HUD_ERROR','PANEL_ERROR','stack traceback','[error]'))
     assert 'ISOLATED_COMPLETE' in raw and 'FRAME_ERROR' not in raw
-    for state,num in [('fold',2),('tune',2),('wood',12),('camera',12)]:
+    for state,num in [('fold',2),('tune',2),('wood',12),('camera',12),('preview',12),('blocked',1),('built',10),('side',10),('selected',10),('fight',10),('tuned',10)]:
         assert any('ISOLATED_FRAME '+state+' 1672x941 ' in line and line.endswith('wood='+str(num)) for line in raw.splitlines())
         src=Path('E:/y3/games/2.0/game/LocalData/mcp_screenshots')/(data['prefix']+state+'.png')
         assert Image.open(src).size==(1672,941)
@@ -84,6 +101,34 @@ def compare(build):
     shutil.copyfile(frames/'wood.png',wood)
     report['frames']['wood']=sha(wood)
     add('补建材',wood,'副本内定时调用面板回调 · 建材 2 → 12 · 未使用系统键鼠')
+    assert 'actual=15.0' in raw and 'actual=20.0' in raw and 'HERO_ATTACK attr=48.0 actual=48.0' in raw
+    for marker in ('NATIVE_TOWER mast=134256050 bow=134243132','RANGE 601 hp=162','RANGE 600 hp=147','RANGE 599 hp=132','RANGE 650 hp=112','RANGE 651 hp=112','CROSSINGS passed','PREVIEW_RANGE 650','HERO_DELTA 48','PASSAGE x='):
+        assert marker in raw,marker
+    report['combat']=[line.split(']: ')[-1] for line in raw.splitlines() if any(s in line for s in ['NATIVE_TOWER','RANGE ','[Tower] hit','HERO_ATTACK','PASSAGE','REFUND','CROSSINGS','PREVIEW_RANGE','HERO_DELTA'])]
+    for state,label,ref,key in [('built','射击塔同框','01-同框','同框'),('preview','可建预览','02-可建','可建'),('blocked','禁建预览','03-禁建','禁建'),('selected','选中射击塔','04-选中','选中'),('side','弩座转向',None,None),('fight','开火',None,None),('tuned','试调后',None,None)]:
+        src=frames/(state+'.png')
+        full=dest/('实机-'+label+'.png')
+        shutil.copyfile(src,full)
+        report['frames'][state]=sha(src)
+        if ref:
+            original=ART.parent/'31-射击塔送审01'/(ref+'.png')
+            assert sha(original)==approved[key]
+            # Equal-size, native-pixel windows around the #31 grid centre and the Y3 tower.
+            w,h=(544,360) if state=='built' else (744,700)
+            result=dest/(label+'.png')
+            pair=Image.new('RGB',(2*w+36,h+58),'#0d171f')
+            draw=ImageDraw.Draw(pair)
+            boxes=[]
+            for i,(file,x,y,title) in enumerate([(original,929,528,'定版原稿'),(src,1008,488,'Y3 实机 · 4200 视距')]):
+                box=(x-w//2,y-h//2,x+w//2,y+h//2)
+                boxes.append(box)
+                left=12+i*(w+12)
+                draw.text((left,10),title,font=font,fill=('#bcd1e1','#7ce9c9')[i])
+                pair.paste(Image.open(file).convert('RGB').crop(box),(left,46))
+            pair.save(result)
+            report['regions'][label]=[boxes,sha(result)]
+            add(label,result,'两侧原生像素，不缩放。右图为 Y3 原生双模型塔，射程按世界距离投影。')
+        add('整屏'+label,full,'Y3 实机 · 1672 × 941 · 视距 4200')
     (dest/'取证.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf8')
     (dest/'顺序.json').write_text(json.dumps(slides,ensure_ascii=False,indent=2),encoding='utf8')
     print(dest)

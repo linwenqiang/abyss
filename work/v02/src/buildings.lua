@@ -22,10 +22,10 @@ local B = {
     categories = {
         { id = 'defense', key = 'KEY_1', num = '1', label = '工事', enabled = true },
         { id = 'supply',  key = 'KEY_2', num = '2', label = '补给', enabled = false },
-        { id = 'guard',   key = 'KEY_3', num = '3', label = '防卫', enabled = false },
+        { id = 'guard',   key = 'KEY_3', num = '3', label = '防卫', enabled = true },
         { id = 'eco',     key = 'KEY_4', num = '4', label = '生态', enabled = false },
     },
-    -- V0.1 仅实装藤木墙；其他槽位按规范保留可扩展结构，不埋假功能
+    -- V0.2 实装藤木墙与射击塔；其他槽位按规范保留可扩展结构，不埋假功能
     wall = {
         name = '藤木墙', category = 'defense', hotkey = 'Q',
         enabled = true, cost = 1, max = 5, seconds = 2,
@@ -47,10 +47,10 @@ local B = {
         cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 120, 120, 90 },
     },
     tower = {
-        name = '射击塔', category = 'guard',
-        enabled = false, cost = 2, max = 2, seconds = 2,
+        name = '射击塔', category = 'guard', yaw = 0, radius = 600, damage = 15,
+        enabled = true, cost = 2, max = 2, seconds = 2,
         blocks = false,
-        cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 100, 100, 220 },
+        cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 180.6, 163.4, 270.2 },
     },
 }
 
