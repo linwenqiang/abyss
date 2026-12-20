@@ -54,11 +54,24 @@ at(38.7,function()
     hero:set_point(point(-60,125),false)
     buildAt('tower',point(175,125))
 end)
+for i=1,36 do at(38.8+i*.1,function()
+    local u=enemies[1]
+    local d=wall.decision(u)
+    local p=u:get_point()
+    trace('WALL_FRONT x=%.2f y=%.2f target=%s',p:get_x(),p:get_y(),tostring(d and d.target))
+end) end
 at(42.65,function()
     local tower=assert(wall.at(point(175,125)))
     local d=wall.decision(enemies[1])
     trace('COVER primary=%s target=%s source=%s',d.primary,d.target,d.source)
-    assert(d.source==tower.id and d.primary==tower.id and d.target==wall.at(point(375,125)).id)
+    assert(d.source==tower.id and d.primary==tower.id and d.reason=='破障')
+    local blocker
+    for _,y in ipairs({125,-25,275}) do
+        local w=assert(wall.at(point(375,y)))
+        if w.id==d.target then blocker=w end
+    end
+    local recent=wall.hits()[#wall.hits()]
+    assert(blocker and recent.time>40.8 and recent.target~=tower.id and recent.actual==18)
     assert(tower.hp==tower.maxHp)
     shot('cover')
 end)

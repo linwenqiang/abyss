@@ -445,8 +445,53 @@ local function command(u,target,dest,clearance)
     advance(u,path)
     return true
 end
+-- 脚印格在落成前已验为可走。对照路径忽略这些动态写入及物编溢出的外圈，
+-- 真实路径仍由 clear 按实例检查。静态格只在当前布局首次经过时查询引擎。
+local function terrainClear(a,b,pad,encountered)
+    local cell=B.cell
+    local ax,ay=xy(a)
+    local bx,by=xy(b)
+    if ax>bx then ax,ay,bx,by=bx,by,ax,ay end
+    local cache=wall.terrain
+    if not cache or cache.read~=y3.ground.get_collision then
+        cache={read=y3.ground.get_collision}
+        wall.terrain=cache
+        for _,part in ipairs(wall.parts) do
+            for _,p in ipairs(part.cells) do cache[p:get_x()*10000+p:get_y()]=false end
+        end
+    end
+    -- 按与线段相交的列裁剪纵向范围，再用同一圆角净空精判，包含斜穿格角。
+    local function y(x)
+        return ay+(by-ay)*math.max(0,math.min(1,(x-ax)/(bx-ax)))
+    end
+    for i=math.floor((ax-pad)/cell),math.floor((bx+pad)/cell) do
+        local y0,y1=ay,by
+        if bx>ax then y0,y1=y(i*cell-pad),y((i+1)*cell+pad) end
+        local x=(i+.5)*cell
+        for j=math.floor((math.min(y0,y1)-pad)/cell),math.floor((math.max(y0,y1)+pad)/cell) do
+            local cy=(j+.5)*cell
+            local key=x*10000+cy
+            local obstacle=cache[key]
+            if obstacle==nil then
+                obstacle=not spill[key] and math.abs(x)<LIMIT and math.abs(cy)<LIMIT and blocked(at(x,cy))
+                    and {parts={{x=x,y=cy,hx=cell/2,hy=cell/2}}} or false
+                cache[key]=obstacle
+            end
+            if obstacle and not clear(obstacle,a,b,pad) then
+                if not encountered then return false end
+                encountered[#encountered+1]=obstacle.parts[1]
+            end
+        end
+    end
+    return not encountered or #encountered==0
+end
+local function combatStand(layout,p,pad)
+    local x,y=xy(p)
+    return math.abs(x)<=LIMIT and math.abs(y)<=LIMIT and room(layout,p)>=pad
+        and (room(wall,p)==0 or not blocked(p)) and terrainClear(p,p,pad)
+end
 local scorpion=require 'scorpion'
-local brain=scorpion.new{clear=clear,distance=distance,stand=canStand,turn=TURN_RANGE,
+local brain=scorpion.new{clear=clear,terrain=terrainClear,distance=distance,stand=combatStand,turn=TURN_RANGE,
     network=network,valid=M.valid,trace=trace}
 M.decision=brain.decision
 local arrived,swings,history,active,castDriven

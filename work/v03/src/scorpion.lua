@@ -16,7 +16,10 @@ function S.hero(h,u)
     return {point=h:get_point(),range=u:get_attr('攻击范围')}
 end
 function S.new(nav)
-    local clear,distance=nav.clear,nav.distance
+    local distance=nav.distance
+    local function clear(layout,a,b,radius,ignore)
+        return nav.clear(layout,a,b,radius,ignore) and nav.terrain(a,b,radius)
+    end
     local agents={}
     local function state(u)
         if not agents[u] then agents[u]={sources={}} end
@@ -44,12 +47,24 @@ function S.new(nav)
         local function project(node)
             local q=edge(w,node.p)
             local d=distance(node.p,q)
-            finish(node,along(node.p,q,math.max(0,1-range/math.max(.001,d))))
+            local p=along(node.p,q,math.max(0,1-range/math.max(.001,d)))
+            -- 原生点坐标可能向外舍入；仅在采样越界时内收，不放宽命中判定。
+            if range>0 and distance(p,edge(w,p))>range+.00001 then p=along(p,q,.05/range) end
+            finish(node,p)
         end
         local root={cost=0,p=a}
         project(root)
         if best then return best end
-        local nodes=nav.network(layout,pad)
+        -- 直达失败才为沿途静态阻挡生成临时拐点。两种路长都复用同一净空图，
+        -- 不把地形加进实际建筑列表，避免误选为破障目标。
+        local terrain={}
+        nav.terrain(a,edge(w,a),pad,terrain)
+        local graph=layout
+        if #terrain>0 then
+            for _,part in ipairs(layout.parts) do terrain[#terrain+1]=part end
+            graph={parts=terrain}
+        end
+        local nodes=nav.network(graph,pad)
         local front,seen={},{}
         for i,v in ipairs(nodes) do
             local d=distance(a,v.p)
@@ -70,7 +85,8 @@ function S.new(nav)
             project(node)
             for j,length in pairs(nodes[k].edges) do
                 local cost=node.cost+length
-                if not seen[j] and (not front[j] or cost<front[j].cost) and nav.stand(layout,nodes[j].p,pad) then
+                if not seen[j] and (not front[j] or cost<front[j].cost) and nav.stand(layout,nodes[j].p,pad)
+                    and nav.terrain(node.p,nodes[j].p,pad) then
                     front[j]={cost=cost,p=nodes[j].p,parent=node}
                 end
             end
@@ -93,11 +109,11 @@ function S.new(nav)
             local best,when=nil,math.huge
             for _,part in ipairs(layout.parts) do
                 local one={parts={part}}
-                if part~=w and not clear(one,a,b,radius) then
+                if part~=w and not nav.clear(one,a,b,radius) then
                     local lo,hi=0,1
                     for _=1,24 do
                         local t=(lo+hi)/2
-                        if clear(one,a,along(a,b,t),radius) then lo=t else hi=t end
+                        if nav.clear(one,a,along(a,b,t),radius) then lo=t else hi=t end
                     end
                     if hi<when or hi==when and part.id<best.id then best,when=part,hi end
                 end
@@ -107,6 +123,7 @@ function S.new(nav)
     end
     local function choose(layout,a,h,s,t,speed,stuck)
         local function plan(w)
+            local stalls=s.d and s.d.primary==(w.id or 0) and stuck or 0
             local real=route(layout,a,w)
             local base=route({parts=w.id and {w} or {}},a,w)
             local d={primary=w.id or 0,speed=speed,actualLength=real and real.cost or math.huge,
@@ -116,16 +133,24 @@ function S.new(nav)
             local locked=s.d and s.d.primary==d.primary and s.block==block and not s.struck
             d.reason=w.id and '反击' or block and '绕行' or '追人'
             local target=w
-            if block and (locked or d.extra>=1 or stuck>=2 or not real) then
+            if block and (locked or d.extra>=1 or stalls>=2 or not real) then
                 local approach=route(layout,a,block)
                 if approach then
-                    d.reason=stuck>=2 and '脱困破障' or '破障'
+                    d.reason=stalls>=2 and '脱困破障' or '破障'
                     real,target=approach,block
                 end
             end
             if not real then return end
-            if stuck==1 then real=route(layout,a,target,s.endpoint) or real end
+            if stalls==1 then real=route(layout,a,target,s.endpoint) or real end
             d.target=target.id or 0
+            -- 连续两秒没有推进时只跳过刚试过的路段；在本轮继续检查其他塔和英雄。
+            if real.cost>0 and d.reason~='脱困破障' then
+                if stalls>=2 and s.d.target==d.target then
+                    s.failed={first=s.firstLeg,last=s.leg,untilTime=t+1}
+                end
+                local f=s.failed
+                if f and (distance(f.first,real.line[2])<nav.turn or distance(f.last,real.line[2])<nav.turn) then return end
+            end
             local source=s.sources[w]
             if source then d.source,d.sourceTime,d.damage=w.id,source.time,source.actual end
             return d,target,real
@@ -162,10 +187,10 @@ function S.new(nav)
             end
         end
         if changed then
-            s.layout,s.retry,s.stuck,s.sample=layout,nil,0,nil
+            s.layout,s.failed,s.stuck,s.sample=layout,nil,0,nil
             s.review=nil
         end
-        if direct~=(s.direct or false) then s.direct,s.review,s.retry=direct,nil,nil end
+        if direct~=(s.direct or false) then s.direct,s.review=direct,nil end
         if speed<=0 and not direct then
             s.sample,s.review=nil,nil
             if s.target and s.target.id and nav.valid(s.target) and canHit(layout,a,s.target)
@@ -174,11 +199,18 @@ function S.new(nav)
             s.sent,s.leg,s.target,s.d=nil,nil,nil,nil
             return
         end
-        if s.retry and t<s.retry then return end
+        if s.failed and t>=s.failed.untilTime then s.failed=nil end
         local leg=s.leg
         if leg and (distance(a,leg)<=nav.turn or not clear(layout,a,leg,pad)) then s.review=nil end
+        -- 每帧先记旧路段的推进，再更换拐点；跨段比较剩余距离会把正常转弯算成卡住。
+        if s.sample then
+            local remaining=distance(a,s.leg)
+            s.progress=s.progress+s.remaining-remaining
+            s.remaining=remaining
+        end
         if s.sample and t-s.sample>=1 then
-            if s.remaining-distance(a,s.leg)<10 then
+            if s.progress<10 then
+                if s.stuck==0 then s.firstLeg=s.leg end
                 s.stuck=s.stuck+1
                 s.review,s.sent=nil,nil
             else s.stuck=0 end
@@ -187,12 +219,11 @@ function S.new(nav)
         if not s.review or t>=s.review then
             local d,target,path=choose(layout,a,h,s,t,speed>0 and speed or 1,s.stuck)
             s.review=t+1
-            if not d or s.stuck>=2 and d.reason~='脱困破障' and path.cost>0
-                and s.d and s.d.target==d.target then
-                nav.trace('NO_ROUTE t=%.3f actor=%d reason=%s',t,u:get_id(),d and '连续卡住' or '无路')
+            if not d then
+                nav.trace('NO_ROUTE t=%.3f actor=%d reason=%s',t,u:get_id(),s.failed and '连续卡住' or '无路')
                 u:stop()
-                s.retry,s.d,s.sent,s.leg,s.sample,s.target,s.stuck=t+1,nil,nil,nil,nil,nil,0
-                s.review=nil
+                s.d,s.sent,s.leg,s.sample,s.target,s.stuck=nil,nil,nil,nil,nil,0
+                if s.failed then s.review=s.failed.untilTime end
                 return
             end
             local swap=not s.d or s.d.primary~=d.primary or s.d.target~=d.target
@@ -227,7 +258,8 @@ function S.new(nav)
             local inner=along(p,q,nav.turn/math.max(nav.turn,distance(p,q)))
             if nav.stand(layout,inner,pad) and clear(layout,a,inner,pad) then p=inner end
         end
-        if not s.sample then s.sample,s.remaining=t,distance(a,s.leg) end
+        if not s.sample then s.sample,s.progress=t,0 end
+        s.remaining=distance(a,s.leg)
         if not s.sent or s.sent=='hold' or s.sent=='hero' or distance(s.sent,p)>1 then
             u:move_to_pos(p,0)
             s.sent=p
@@ -237,7 +269,9 @@ function S.new(nav)
         hunt=hunt,canHit=canHit,
         record=function(w,u,t,actual)
             if actual>0 and live(u) then
-                state(u).sources[w]={time=t,actual=actual,epoch=w.disarm}
+                local s=state(u)
+                if not s.d and not s.sources[w] then s.review=nil end
+                s.sources[w]={time=t,actual=actual,epoch=w.disarm}
                 nav.trace('SOURCE t=%.3f actor=%d tower=%d actual=%g',t,u:get_id(),w.id,actual)
             end
         end,

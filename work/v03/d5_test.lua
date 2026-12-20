@@ -135,7 +135,8 @@ assert(not inspect(t) and not u._moving)
 u:set_attr('移动速度',50)
 y3.ground.get_collision=function(p)
     local x,y=math.abs(p:get_x()-375),math.abs(p:get_y()-125)
-    if x<=226 and y<=226 and (x<190 or y<190) then return 1 end
+    -- 仅注入不可站立的攻击位，格心仍可走；整片静态地形另测。
+    if x<=226 and y<=226 and (x<190 or y<190) and (x%50~=0 or y%50~=0) then return 1 end
     return terrain(p)
 end
 d=inspect(t+.1)
@@ -202,3 +203,92 @@ u:set_attr('移动速度',210)
 step(.12)
 assert(wall.decision(u).target==0 and #wall.hits()==0 and u._moving)
 print('PASS D5 retaliation to hero shared cooldown and demolition reroute')
+setup()
+a=build('tower',425,275)
+b=build('tower',425,-25)
+start()
+t=freeze()
+u:set_point(makePt(940,125))
+a.ready,b.ready=t,t
+for i=0,3 do
+    nowTime=t+i
+    wall.defend(nowTime,true)
+    if i==1 or i==2 then assert(wall.decision(u).primary==a.id) end
+end
+d=assert(wall.decision(u),'stalled source blocked a second valid route')
+assert(d.primary==b.id and d.sourceTime==t+2 and u._moving and u._dest.y<125)
+assert(inspect(t+3.5).primary==b.id)
+print('PASS D5 stalled retaliation immediately switches to the other firing tower')
+setup()
+start()
+t=freeze()
+-- 中间一格静态地形不在任一端点；实走和对照都不应穿过去。
+y3.ground.get_collision=function(p)
+    if p:get_x()>=400 and p:get_x()<450 and p:get_y()>=100 and p:get_y()<150 then return 1 end
+    return terrain(p)
+end
+d=assert(inspect(t),'one rock should not seal the map')
+assert(d.target==0 and d.actualLength>1090 and d.actualLength==d.baseLength and u._moving)
+for i=1,6 do
+    if u._target==h then break end
+    local q=assert(u._dest)
+    local p=u:get_point()
+    for j=0,100 do
+        local x=p:get_x()+(q.x-p:get_x())*j/100
+        local y=p:get_y()+(q.y-p:get_y())*j/100
+        assert(math.max(0,math.abs(x-425)-25)^2+math.max(0,math.abs(y-125)-25)^2>=85^2)
+    end
+    u:set_point(makePt(q.x,q.y))
+    inspect(t+i*.2)
+end
+assert(u._target==h,'detour did not reach hero')
+t=freeze()
+y3.ground.get_collision=function(p)
+    if p:get_x()>=400 and p:get_x()<450 then return 1 end
+    return terrain(p)
+end
+assert(not inspect(t) and not u._moving,'continuous barrier across the field')
+y3.ground.get_collision=terrain
+print('PASS D5 static terrain on segment')
+setup()
+mid=build('wall',375,125)
+start()
+t=freeze()
+u:set_point(makePt(900,105))
+local send=u.move_to_pos
+local sent=0
+function u:move_to_pos(p,angle)
+    sent=sent+1
+    send(self,p,angle)
+end
+assert(inspect(t).reason=='绕行')
+u:set_point(makePt(u._dest.x,u._dest.y))
+inspect(t+.8)
+assert(sent==2 and u._moving)
+inspect(t+1)
+assert(sent==2,'next leg was longer than first and counted as stuck')
+print('PASS D5 progress survives a turn onto a longer segment')
+setup()
+a=build('tower',175,125)
+mid=build('wall',375,125)
+build('wall',375,-25)
+build('wall',375,275)
+start()
+t=freeze()
+-- 还原墙后塔实机坐标。模拟引擎按格返回已落成墙体的碰撞。
+y3.ground.get_collision=function(p)
+    if p:get_x()>=300 and p:get_x()<450 and p:get_y()>=-100 and p:get_y()<350 then return 1 end
+    return terrain(p)
+end
+u:set_point(makePt(590,105))
+a.ready=t
+wall.defend(t,true)
+for i,x in ipairs({618,625,611,590}) do
+    u:set_point(makePt(x,105))
+    nowTime=t+i
+    wall.defend(nowTime,true)
+    d=wall.decision(u)
+    assert(d.primary==a.id and d.target==mid.id and math.abs(d.baseLength-(x-400))<.01)
+end
+y3.ground.get_collision=terrain
+print('PASS D5 knockback keeps the nearest blocking section')
