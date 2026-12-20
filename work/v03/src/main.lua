@@ -519,7 +519,7 @@ local function command(k)
                 refresh()
             end)
             if ok then
-                grove.stop()
+                grove.stop(true) -- confirm 已下发新的施工路线
                 pointer.clear()
                 building,order,aim,dest='work','idle',false,nil
             end

@@ -105,8 +105,12 @@ function M.hide()
     for _, v in pairs(labels) do v:set_visible(false) end
 end
 
-function M.stop()
+function M.stop(keepMovement)
     local n = M.active
+    if n and not n.started and not keepMovement then
+        wall.stop(hero)
+        if live(hero) then hero:stop() end
+    end
     if n and n.playing and live(hero) and hero.stop_animation then
         pcall(hero.stop_animation, hero, n.playing)
     end

@@ -1,4 +1,4 @@
-"""Replay #60 through #64 with the frozen v02 adapter and the v03 game modules."""
+"""Replay #60 through #65 with the frozen v02 adapter and the v03 game modules."""
 from pathlib import Path
 import subprocess
 import sys
@@ -46,3 +46,15 @@ with tempfile.TemporaryDirectory(dir=here) as tmp:
     run("d3.lua", adapter + inputs + (here / "d3_test.lua").read_text(encoding="utf8"))
     run("d4.lua", adapter + inputs + (here / "d4_test.lua").read_text(encoding="utf8"))
     run("d5.lua", adapter + inputs + (here / "d5_test.lua").read_text(encoding="utf8"))
+    # D6 measures time across multiple timers. Advance movement once per elapsed
+    # second of simulation, independently of HUD and route callback frequency.
+    timed = adapt(adapter, "local function step(dt)", "local movedAt=nowTime\nlocal function step(dt)")
+    timed = adapt(timed, "260 * 0.05", "u:get_attr('移动速度') * (nowTime - movedAt)")
+    timed = adapt(timed, "        best.fn()", "        movedAt=nowTime\n        best.fn()")
+    # D6 only. Hero range and both attack periods from Y3. Keep the adapter's
+    # movement speed and scorpion range assumptions isolated from the game.
+    timed = adapt(timed, "u:set_attr('攻击范围',110)", "u:set_attr('攻击范围',key==520010 and 125 or 110)")
+    timed = adapt(timed, "api_get_unit_attack_interval=function() return 1 end",
+                  "api_get_unit_attack_interval=function() return key==520010 and 1.0625 or 2.0769 end")
+    timed = adapt(timed, "        self._moving = true", "        self._target=nil\n        self._moving = true")
+    run("d6.lua", timed + inputs + (here / "d6_test.lua").read_text(encoding="utf8"))
