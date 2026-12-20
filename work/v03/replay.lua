@@ -91,7 +91,7 @@ local function routes()
     wall.stop(foe)
     foe:remove()
     h:set_point(left)
-    assert(t.blocks and t.paid==2 and t.hp==60 and t.maxHp==60 and #t.cells==9)
+    assert(t.blocks and t.paid==2 and t.hp==108 and t.maxHp==108 and #t.cells==9)
     assert(t.owner==playerObj and t.issuer==playerObj and t.payer==playerObj and t.builder==h)
     for _,unit in ipairs({t.mast,t.bow}) do
         assert(wall.resolve(unit)==t)
@@ -213,7 +213,9 @@ local function melee()
     end
     assert(foe)
     local function hit(src,dst)
-        local event={source_unit=src,target_unit=dst,damage=10}
+        local ability=src:get_common_attack()
+        fireEvent('施法-出手',{unit=src,ability_target_unit=dst,ability=ability})
+        local event={source_unit=src,target_unit=dst,damage=10,is_normal_hit=true,ability=ability}
         event.damage_instance={set_damage=function(_,value) event.damage=value end}
         fireEvent('单位-受到伤害时',event)
         return event.damage
@@ -248,7 +250,7 @@ local function seal()
     assert(a.id~=b.id and b.id~=c.id and a.round and a.round==c.round)
     h:set_point(left)
     for _,w in ipairs({a,b,c}) do
-        assert(w.blocks and w.paid==1 and w.hp==80 and w.maxHp==80)
+        assert(w.blocks and w.paid==1 and w.hp==144 and w.maxHp==144)
         gesture('LEFT',makePt(w.x,w.y),w.unit)
         assert(wall.selection()==w and wall.resolve(w.unit)==w)
     end

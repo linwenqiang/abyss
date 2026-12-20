@@ -213,7 +213,9 @@ local function clearEnemies()
     enemies = {}
 end
 
+local finalKill
 local function reset()
+    finalKill=nil
     stage = 'reset'
     hovered = nil
     pointer.hover(player, nil)
@@ -271,6 +273,7 @@ local function release(t)
         local x, y = xy(u)
         trace('RELEASE round=%d wave=%d index=%d monster=%d x=%.1f y=%.1f', round, waveIndex, i, u:get_id(), x, y)
     end
+    wall.wave(t)
     stage = 'fight'
     info.eta = 0
     info.wave = waveIndex
@@ -279,6 +282,7 @@ local function release(t)
 end
 
 local function settle(result)
+    wall.wave(nil)
     stage, order, dest, aim = result, 'idle', nil, false
     selected, building, notice, hunting, pending = 'hero', false, nil, false, {}
     info.elapsed = beginAt and (now() - beginAt) or 0
@@ -319,6 +323,7 @@ local function finish()
     end
     if waveIndex < #WAVE_COUNTS then
         waveIndex = waveIndex + 1
+        wall.wave(nil)
         stage = 'rest'
         phaseEnd = now() + REST_SECONDS
         info.eta = REST_SECONDS
@@ -326,7 +331,12 @@ local function finish()
         say(('第 %d 波已清除 · %d 秒后第 %d 波'):format(waveIndex - 1, REST_SECONDS, waveIndex))
         trace('REST round=%d nextWave=%d seconds=%d', round, waveIndex, REST_SECONDS)
         refresh()
-    else
+    elseif not finalKill then
+        -- 最后一击先撤作业。同帧英雄死亡仍可判败，下一帧才宣告胜利。
+        finalKill=now()
+        wall.cancel()
+        grove.stop()
+    elseif now()>finalKill then
         settle('win')
     end
 end
@@ -704,9 +714,14 @@ local function pair(d)
     if dst:get_id() == hero:get_id() then return find(src), false end
 end
 local function guardHit(_, d)
+    local dst=d.target_unit or d.unit
+    if wall.resolve(dst) then
+        if not wall.authorizedHit(d.source_unit,dst) then d.damage_instance:set_damage(0) end
+        return
+    end
     local u, ours = pair(d)
     if not u then return end
-    if not ours and godMode then
+    if not ours and (not d.is_normal_hit or not wall.consumeMelee(u,dst,d.ability) or godMode) then
         d.damage_instance:set_damage(0)
         return
     end
@@ -849,11 +864,26 @@ local function start()
     y3.game:event('键盘-抬起', 'F1', function(_, d)
         if mine(d) then camera.up() end
     end)
+    y3.game:event('施法-出手',function(_,d)
+        if stage=='fight' and d.ability_target_unit==hero and find(d.unit) then
+            wall.launchMelee(d.unit,hero,d.ability)
+        end
+    end)
+    y3.game:event('单位-受到伤害前',function(_,d)
+        if stage=='fight' and d.is_normal_hit and (d.target_unit or d.unit)==hero and find(d.source_unit) then
+            wall.launchMelee(d.source_unit,hero,d.ability,true)
+        end
+    end)
     y3.game:event('单位-受到伤害时', guardHit)
     y3.game:event('单位-受到伤害后', on_hit)
-    y3.game:event('单位-死亡', function() finish() end)
+    y3.game:event('单位-死亡', function()
+        if not wall.resolving() then finish() end
+    end)
     reset()
-    y3.timer.loop(.05,function() wall.defend(now(),stage=='fight') end,'Tower defense')
+    y3.timer.loop(.05,function()
+        wall.defend(now(),stage=='fight')
+        if stage=='fight' and aliveCount()==0 then finish() end
+    end,'Tower defense')
     y3.timer.loop(.09, tick, 'Abyss V01 training')
     y3.timer.loop(.033, hoverTick, 'Abyss V01 target')
 end
