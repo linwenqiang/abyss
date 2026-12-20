@@ -721,7 +721,7 @@ local function guardHit(_, d)
     end
     local u, ours = pair(d)
     if not u then return end
-    if not ours and godMode then
+    if not ours and (not d.is_normal_hit or not wall.consumeMelee(u,dst,d.ability) or godMode) then
         d.damage_instance:set_damage(0)
         return
     end
@@ -737,8 +737,7 @@ local function guardHit(_, d)
     if stage ~= 'fight' or not live(hero) or not live(u)
         or (ours and (building or order == 'stop' or order == 'move' or order == 'gather'))
         or (not ours and now() - arrival < 1)
-        or not wall.lineClear(hero:get_point(), u:get_point())
-        or (not ours and not wall.swing(u)) then
+        or not wall.lineClear(hero:get_point(), u:get_point()) then
         d.damage_instance:set_damage(0)
     end
 end
@@ -864,6 +863,16 @@ local function start()
     end)
     y3.game:event('键盘-抬起', 'F1', function(_, d)
         if mine(d) then camera.up() end
+    end)
+    y3.game:event('施法-出手',function(_,d)
+        if stage=='fight' and d.ability_target_unit==hero and find(d.unit) then
+            wall.launchMelee(d.unit,hero,d.ability)
+        end
+    end)
+    y3.game:event('单位-受到伤害前',function(_,d)
+        if stage=='fight' and d.is_normal_hit and (d.target_unit or d.unit)==hero and find(d.source_unit) then
+            wall.launchMelee(d.source_unit,hero,d.ability,true)
+        end
     end)
     y3.game:event('单位-受到伤害时', guardHit)
     y3.game:event('单位-受到伤害后', on_hit)

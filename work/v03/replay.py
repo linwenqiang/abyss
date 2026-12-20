@@ -20,7 +20,8 @@ def adapt(source, before, after):
     return source.replace(before, after)
 
 
-adapter = adapt(adapter, "    function u:get_attr(k)", "    u.handle={api_get_unit_attack_interval=function() return 1 end}\n    function u:get_attr(k)")
+adapter = adapt(adapter, "    function u:get_attr(k)", "    u.handle={api_get_unit_attack_interval=function() return 1 end}\n"
+                "    function u:get_common_attack() return self.handle end\n    function u:get_attr(k)")
 # Only the historical pass-through assertions change. Keep the v02 files intact.
 tower = adapt(tower, "not part.spec.blocks", "part.spec.blocks")
 tower = adapt(tower, "assert(wall.lineClear(", "assert(not wall.lineClear(")

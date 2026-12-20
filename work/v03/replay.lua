@@ -213,7 +213,9 @@ local function melee()
     end
     assert(foe)
     local function hit(src,dst)
-        local event={source_unit=src,target_unit=dst,damage=10}
+        local ability=src:get_common_attack()
+        fireEvent('施法-出手',{unit=src,ability_target_unit=dst,ability=ability})
+        local event={source_unit=src,target_unit=dst,damage=10,is_normal_hit=true,ability=ability}
         event.damage_instance={set_damage=function(_,value) event.damage=value end}
         fireEvent('单位-受到伤害时',event)
         return event.damage

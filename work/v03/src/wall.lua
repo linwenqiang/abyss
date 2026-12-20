@@ -953,16 +953,16 @@ function M.place(point,onDone)
     if not M.move(d.hero,w.stand) then d.hero:move_to_pos(w.stand,0) end
     return true,nil,d.orderId
 end
-local arrived,swings,history,active
+local arrived,swings,history,active,castDriven
 function M.wave(t)
-    arrived,swings=t,{}
+    arrived,swings,castDriven=t,{},{}
 end
 function M.hits() return history end
 function M.authorizedHit(u,part)
     return active and active.source==u and active.part==part
 end
 -- 原生打人与主动打建筑共用出手表。冷却从实际出手开始，换目标不重置。
-function M.swing(u)
+local function swing(u)
     local t=now()
     if not arrived or t-arrived<1 or not live(u) or not live(builder) then return end
     local present=false
@@ -976,6 +976,28 @@ function M.swing(u)
     swings[u]=swing
     return swing
 end
+function M.launchMelee(u,target,ability,fromDamage)
+    if target~=builder or not ability or ability~=u:get_common_attack() then return end
+    -- 520020 简易普攻实机未派施法事件。以首个普攻伤害事件为出手，
+    -- 已收到施法事件的攻击者只认其出手凭据，晚到的伤害不能另开一击。
+    if fromDamage then
+        if castDriven[u] then return end
+    else
+        castDriven[u]=true
+    end
+    local hit=swing(u)
+    if hit and M.lineClear(u:get_point(),target:get_point()) then
+        hit.ability=ability
+    end
+end
+-- 先取走本次凭据，再由伤害事件复核遮挡等条件。失效与被抵消均不归还冷却。
+function M.consumeMelee(u,target,ability)
+    M.launchMelee(u,target,ability,true)
+    local hit=swings[u]
+    if target~=builder or not hit or not hit.ability or hit.ability~=ability then return false end
+    hit.ability=nil
+    return now()<hit.ready and u:is_enemy(target)
+end
 function M.canStrike(p,w)
     if not M.valid(w) or gap(w,p)>150 or not canStand(wall,p) or room(wall,p)<B.enemyClearance then return false end
     local x,y=xy(p)
@@ -987,7 +1009,7 @@ local function measure(u,w)
     if active or not live(u) or not M.canStrike(u:get_point(),w) then return nil,'不可命中' end
     local body=w.unit or w.mast
     if not u:is_enemy(body) then return nil,'友军' end
-    local hit=M.swing(u)
+    local hit=swing(u)
     if not hit then return nil,'未就绪' end
     hit.source,hit.target,hit.round=u:get_id(),w.id,round
     local hp=body:get_hp()
