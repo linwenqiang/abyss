@@ -256,10 +256,10 @@ end
 local function reachable(layout,a,b,pad)
     return firstLeg(layout,a,b,pad or B.heroClearance)~=nil
 end
-local function canStand(layout,p)
+local function canStand(layout,p,pad)
     local x,y=xy(p)
     return math.abs(x)<=LIMIT and math.abs(y)<=LIMIT and not blocked(p)
-        and room(layout,p)>=B.heroClearance
+        and room(layout,p)>=(pad or B.heroClearance)
 end
 local function canGather(layout,p,tree)
     return distance(p,tree)<=B.wood.range and canStand(layout,p) and clear(layout,p,tree,0)
@@ -445,7 +445,62 @@ local function command(u,target,dest,clearance)
     advance(u,path)
     return true
 end
-function M.hunt(beast,hero) return command(beast,hero,nil,B.enemyClearance) end
+-- 脚印格在落成前已验为可走。对照路径忽略这些动态写入及物编溢出的外圈，
+-- 真实路径仍由 clear 按实例检查。静态格只在当前布局首次经过时查询引擎。
+local function terrainClear(a,b,pad,encountered)
+    local cell=B.cell
+    local ax,ay=xy(a)
+    local bx,by=xy(b)
+    if ax>bx then ax,ay,bx,by=bx,by,ax,ay end
+    local cache=wall.terrain
+    if not cache or cache.read~=y3.ground.get_collision then
+        cache={read=y3.ground.get_collision}
+        wall.terrain=cache
+        for _,part in ipairs(wall.parts) do
+            for _,p in ipairs(part.cells) do cache[p:get_x()*10000+p:get_y()]=false end
+        end
+    end
+    -- 按与线段相交的列裁剪纵向范围，再用同一圆角净空精判，包含斜穿格角。
+    local function y(x)
+        return ay+(by-ay)*math.max(0,math.min(1,(x-ax)/(bx-ax)))
+    end
+    for i=math.floor((ax-pad)/cell),math.floor((bx+pad)/cell) do
+        local y0,y1=ay,by
+        if bx>ax then y0,y1=y(i*cell-pad),y((i+1)*cell+pad) end
+        local x=(i+.5)*cell
+        for j=math.floor((math.min(y0,y1)-pad)/cell),math.floor((math.max(y0,y1)+pad)/cell) do
+            local cy=(j+.5)*cell
+            local key=x*10000+cy
+            local obstacle=cache[key]
+            if obstacle==nil then
+                obstacle=not spill[key] and math.abs(x)<LIMIT and math.abs(cy)<LIMIT and blocked(at(x,cy))
+                    and {parts={{x=x,y=cy,hx=cell/2,hy=cell/2}}} or false
+                cache[key]=obstacle
+            end
+            if obstacle and not clear(obstacle,a,b,pad) then
+                if not encountered then return false end
+                encountered[#encountered+1]=obstacle.parts[1]
+            end
+        end
+    end
+    return not encountered or #encountered==0
+end
+local function combatStand(layout,p,pad)
+    local x,y=xy(p)
+    return math.abs(x)<=LIMIT and math.abs(y)<=LIMIT and room(layout,p)>=pad
+        and (room(wall,p)==0 or not blocked(p)) and terrainClear(p,p,pad)
+end
+local scorpion=require 'scorpion'
+local brain=scorpion.new{clear=clear,terrain=terrainClear,distance=distance,stand=combatStand,turn=TURN_RANGE,
+    network=network,valid=M.valid,trace=trace}
+M.decision=brain.decision
+local arrived,swings,history,active,castDriven
+function M.hunt(beast,hero)
+    if not arrived then return command(beast,hero,nil,B.enemyClearance) end
+    if live(beast) and live(hero) and beast:is_enemy(hero) and now()-arrived>=1 then
+        return brain.hunt(beast,hero,wall,now())
+    end
+end
 function M.attack(hero,beast) return command(hero,beast,nil,B.heroClearance) end
 function M.canMove(hero,dest)
     return canStand(wall,dest) and reachable(wall,hero:get_point(),dest)
@@ -915,6 +970,7 @@ function M.confirm(q,done)
         site=w,kind=w.kind,spec=w.spec,action=q.action,hp=w.hp,spawn=primaryEntry(),
         duration=math.floor(q.seconds/STEP+.5),stand=stand,nearest=math.huge,stall=0,age=0,
         status='走近'..w.spec.name,done=done}
+    if q.action=='拆除' then w.disarm=q.orderId end
     draft,w.job,w.state=d,d,q.action..'中'
     M.stop(hero)
     hero:stop()
@@ -976,8 +1032,8 @@ function M.place(point,onDone)
     if not M.move(d.hero,w.stand) then d.hero:move_to_pos(w.stand,0) end
     return true,nil,d.orderId
 end
-local arrived,swings,history,active,castDriven
 function M.wave(t)
+    brain.reset()
     arrived,swings,castDriven=t,{},{}
 end
 function M.hits() return history end
@@ -1009,7 +1065,7 @@ function M.launchMelee(u,target,ability,fromDamage)
         castDriven[u]=true
     end
     local hit=swing(u)
-    if hit and M.lineClear(u:get_point(),target:get_point()) then
+    if hit and brain.canHit(wall,u:get_point(),scorpion.hero(target,u)) then
         hit.ability=ability
     end
 end
@@ -1019,14 +1075,11 @@ function M.consumeMelee(u,target,ability)
     local hit=swings[u]
     if target~=builder or not hit or not hit.ability or hit.ability~=ability then return false end
     hit.ability=nil
-    return now()<hit.ready and u:is_enemy(target)
+    return now()<hit.ready and live(u) and live(target) and u:is_enemy(target)
+        and brain.canHit(wall,u:get_point(),scorpion.hero(target,u))
 end
 function M.canStrike(p,w)
-    if not M.valid(w) or gap(w,p)>150 or not canStand(wall,p) or room(wall,p)<B.enemyClearance then return false end
-    local x,y=xy(p)
-    local edge=at(math.max(w.x-w.hx,math.min(w.x+w.hx,x)),
-                  math.max(w.y-w.hy,math.min(w.y+w.hy,y)))
-    return clear(wall,p,edge,0,w)
+    return M.valid(w) and brain.canHit(wall,p,w)
 end
 local function measure(u,w)
     if active or not live(u) or not M.canStrike(u:get_point(),w) then return nil,'不可命中' end
@@ -1070,14 +1123,21 @@ function M.resolving() return resolving end
 function M.defend(t,fight,attacks)
     prune()
     local pending={}
+    if fight and arrived and t-arrived>=1 and not attacks then
+        attacks={}
+        for _,u in ipairs(enemies) do
+            local target=M.hunt(u,builder)
+            if target then attacks[#attacks+1]={source=u,target=target} end
+        end
+    end
     resolving=true
     if fight and attacks then
         for _,a in ipairs(attacks) do
             local hit=measure(a.source,a.target)
-            if hit then pending[#pending+1]={target=a.target,hit=hit} end
+            if hit then brain.struck(a.source);pending[#pending+1]={target=a.target,hit=hit} end
         end
     end
-    tower.tick(built.tower or {},enemies,t,fight)
+    tower.tick(built.tower or {},enemies,t,fight,brain.record)
     for _,a in ipairs(pending) do apply(a.target,a.hit) end
     resolving=false
     if #pending>0 then
