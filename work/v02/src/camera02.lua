@@ -1,6 +1,7 @@
 -- 镜头 9999 负责朝向。全程只平移，不对角色下指令。
 local M={}
 local store=require 'camera_store'
+local tune=require 'tune'
 local panel=require 'camera_panel'
 local player,getHero,bounds,anchor,focus,solo
 local settings,mouseSource
@@ -288,12 +289,19 @@ local function restore(p)
     stopEdge()
     edges()
 end
+local function remember(entry)
+    if #historyStack>=48 then table.remove(historyStack,1) end
+    historyStack[#historyStack+1]=entry
+end
+local function commitSeconds(index)
+    local before=tune.seconds()
+    tune.commit('seconds',index)
+    if before~=tune.seconds() then remember({construction=true}) end
+    paint()
+end
 local function save(key,old)
     if old and not different(old) then paint();return end
-    if old then
-        if #historyStack>=48 then table.remove(historyStack,1) end
-        historyStack[#historyStack+1]=old
-    end
+    if old then remember(old) end
     local w,h=window()
     readback=attr('focus_distance')
     local ok,seq=store.save(settings,w,h,readback)
@@ -355,7 +363,7 @@ local function action(key,value)
         return
     end
     if key=='begin' then
-        -- 标题和试玩档位只借用拖动期间的推边锁，不参与镜头预览、撤销或写盘。
+        -- 施工预览留在面板，松开才提交给 tune。共用撤销顺序，按各自存档回退。
         local adjusts=value=='distance' or value=='speed' or value=='center_ms'
         preview={key=value,before=adjusts and store.copy(settings) or nil}
         stopEdge()
@@ -370,15 +378,21 @@ local function action(key,value)
             paint()
         elseif key=='cancel' or key=='commit' then
             preview=nil
-            if not drag.before then edges(); paint()
+            if drag.key=='seconds' and key=='commit' then edges(); commitSeconds(value)
+            elseif not drag.before then edges(); paint()
             elseif key=='cancel' then restore(drag.before); paint()
             else edges(); save(drag.key,drag.before) end
         end
         return
     end
+    if key=='seconds' then commitSeconds(value); return end
     if key=='undo' then
         local p=table.remove(historyStack)
-        if p then restore(p); save(key) end
+        if p and p.construction then
+            tune.commit('undo')
+            status,saved=tune.feedback()
+            paint()
+        elseif p then restore(p); save(key) end
         return
     end
     local old=store.copy(settings)
@@ -406,7 +420,7 @@ local function buildPanel()
     return true
 end
 function M.toggle(page)
-    if not solo or not buildPanel() then return end
+    if not solo or M.typing() or not buildPanel() then return end
     if panel.open and (page=='tune' or page==panel.page) then panel.show(false,'fold')
     else panel.show(true,page or 'camera') end
     readback=attr('focus_distance')

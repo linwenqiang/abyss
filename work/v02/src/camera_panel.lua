@@ -132,7 +132,7 @@ local marks,lastMark,lastMode,lastScale={}
 local function mark(h,down)
     if h==lastMark and down==lastMode and scale==lastScale then return end
     lastMark,lastMode,lastScale=h,down,scale
-    for _,n in ipairs(marks) do n:set_visible(false) end
+    for _,n in pairs(marks) do n:set_visible(false) end
     if not h then return end
     local function strip(i,x,y,w,v)
         local n=marks[i]
@@ -233,7 +233,7 @@ function M.key(key)
         local value,k=tonumber(raw),edit.key
         edit=nil
         if value then
-            if k=='seconds' then tune.commit(k,buildIndex(value))
+            if k=='seconds' then action(k,buildIndex(value))
             else action(k,k=='distance' and value or value*1000) end
         end
     elseif key=='BACKSPACE' then edit.raw=raw:sub(1,-2)
@@ -300,6 +300,7 @@ local commands={
     god='TOGGLE_GOD',grid='TOGGLE_GRID',bounds='TOGGLE_BOUNDS',
 }
 local function activate(k)
+    if log then log.info('[AbyssCam] ACTIVATE '..k) end
     if disabled(k,state()) then return end
     if k=='折叠' then M.show(false,'fold')
     elseif k=='隐藏' then M.show(false)
@@ -335,10 +336,10 @@ function M.release()
     consume()
     updateDrag(mouse())
     local d=drag
+    if log then log.info('[AbyssCam] RELEASE '..d.hit.key..' moved='..tostring(d.moved)) end
     drag,M.captured=nil,false
     if d.track then
-        if d.track=='seconds' and d.last then tune.commit('seconds',buildIndex(d.last)) end
-        action('commit')
+        action('commit',d.track=='seconds' and d.last and buildIndex(d.last) or nil)
     elseif not d.moved then activate(d.hit.key) end
     refresh()
 end
@@ -367,6 +368,7 @@ function M.build(owner,dispatch,getMouse,getWindow)
         local mx,my=mouse()
         local x,y=localPoint(mx,my)
         local h=hitAt(x,y)
+        if log then log.info('[AbyssCam] PRESS '..tostring(h and h.key)) end
         edit=nil
         if h and not disabled(h.key,state()) then
             drag={hit=h,x=x,y=y,track=tracks[h.key]}

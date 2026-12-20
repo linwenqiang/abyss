@@ -127,17 +127,24 @@ return function(player, command)
             local y, z = r.h - part.y - part.h, i*2
             if part.key == '动态' then
                 local c = part.color
-                local function make(dy)
-                    local n = label(wrap, part.text, part.x, y-dy, part.w, part.h, part.size, z-dy)
+                local function make(dy,dx)
+                    local n = label(wrap, part.text, part.x+(dx or 0), math.min(y+1-dy,r.h-part.h), part.w, part.h, part.size, z-dy)
                     n:set_text_alignment(({l='左',m='中',r='右'})[part.align], '中')
                     return n
                 end
                 local back, front = make(1), make(0)
+                local bold=part.bold and make(0,1)
                 back:set_text_color(6,13,19,255)
-                front:set_text_color(tonumber(c:sub(2,3),16),tonumber(c:sub(4,5),16),tonumber(c:sub(6,7),16),255)
+                local rgb={tonumber(c:sub(2,3),16),tonumber(c:sub(4,5),16),tonumber(c:sub(6,7),16),255}
+                front:set_text_color(table.unpack(rgb))
+                if bold then bold:set_text_color(table.unpack(rgb)) end
                 local old=part.text
                 setters[#setters+1]=function(value)
-                    if value~=old then front:set_text(value); back:set_text(value); old=value end
+                    if value==old then return end
+                    front:set_text(value)
+                    back:set_text(value)
+                    if bold then bold:set_text(value) end
+                    old=value
                 end
             else
                 local b=image(wrap,assert(images[part.key],part.key),part.x,y,part.w,part.h,z)
@@ -149,7 +156,9 @@ return function(player, command)
                     hot.y,hot.w,hot.h=top and r.y+part.y or 941-r.y-r.h+y,part.w,part.h
                     regions[#regions+1]=hot
                     bind(b.node,top and 'F1' or nil)
-                elseif part.key=='portrait' then bind(b.node,'HERO') end
+                elseif part.key=='portrait' then
+                    bind(b.node,'HERO')
+                end
             end
         end
         return pictures,setters
@@ -159,6 +168,7 @@ return function(player, command)
     local setHcHp=heroText[2]
     local setName,setAtk,setHealth=table.unpack(deckText)
     local fill=deckPics.deckLife.node
+    local wasEnemy=false
     local function updateBars()
         local function life(b,f)
             b.node:set_visible(f>0)
@@ -305,7 +315,10 @@ return function(player, command)
 
         -- 中下 Dota 2 底栏 03（原位切换目标，零叠罗汉）
         local showingEnemy = (selected == 'enemy' and beast and beast:is_exist() and beast:is_alive())
-        deckPics.portrait.node:set_visible(not showingEnemy)
+        if wasEnemy~=showingEnemy then
+            deckPics.portrait.node:set_image(showingEnemy and images.blank or images.portrait)
+            wasEnemy=showingEnemy
+        end
         if showingEnemy then
             local tMax = stats.targetMax or 162
             local tVal = math.max(0, math.min(bhp or 0, tMax))

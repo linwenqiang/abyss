@@ -29,11 +29,38 @@ def overlaps(a,b):
 
 def check_layout(data):
     panels=data['panels']
+    # Validate all three copies of the common HUD against the signed coordinates.
+    labels={'10B-折叠':'fold','10A-对局':'tune','10A-镜头':'camera'}
+    approved=rows('热区')
+    assert len(approved)==41
+    for label,parent,action,x,y,X,Y,w,h in approved:
+        name=parent if parent in ('03','F1') else labels[label]
+        panel=panels[parent]
+        assert panel['x']+int(x)==int(X) and panel['y']+int(y)==int(Y)
+        page=data['pages'][name]
+        found=[o for o in page['hits'] if o['key']==action]
+        assert len(found)==1,action
+        hit=found[0]
+        assert tuple(hit[k] for k in 'xywh')==tuple(map(int,(x,y,w,h))),('action drift',action)
+        layers=[l for l in page['layers'] if all(l[k]==hit[k] for k in 'xywh') and l['key']!='动态']
+        assert len(layers)==1,(action,layers)
+        if layers[0]['key'].endswith('_normal'):
+            assert layers[0]['key']==action+'_normal'
+    # Composite sublayers (e.g. portrait badges, HP fills, slider knobs) sit
+    # inside their parent widget, not beside it. Check sibling visuals separately.
+    def siblings(layer):
+        k=layer['key']
+        return k in {'portrait','skill','inventory','pouch','passive','side0','side1',
+                     'deckHp','blank','face','cardHp','adjust','iconPad','dot','nav0','nav1',
+                     'switch0','switch1','field','seg0','seg1','scrub','divide'} or k.endswith('_normal') or k.startswith('rule')
+
     for key,page in data['pages'].items():
         name={'tune':'10A','camera':'10A','fold':'10B'}.get(key,key)
         parent=panels[name]
         for obj in page['layers']+page['hits']:
             assert 0<=obj['x']<obj['x']+obj['w']<=parent['w'] and 0<=obj['y']<obj['y']+obj['h']<=parent['h'],(key,obj)
+        for a,b in combinations(filter(siblings,page['layers']),2):
+            assert not overlaps(a,b),('visual collision',key,a,b)
         for a,b in combinations(page['hits'],2):
             assert not overlaps(a,b),('hit overlap',a,b)
         def edges(item):
@@ -58,13 +85,19 @@ for page in tables()['pages'].values():
                 assert im.size==(layer['w'],layer['h'])
 check_layout(tables())
 # Negative controls: identical positions, overflow, drift, debug panel over the dock.
-for kind in ('overlap','overflow','drift','dock'):
+for kind in ('overlap','overflow','drift','dock','skills','swap'):
     test=tables()
     hits=test['pages']['camera']['hits']
-    if kind=='overlap':hits[1]=hits[0].copy()
+    if kind=='overlap':hits[1].update({k:hits[0][k] for k in 'xywh'})
     if kind=='overflow':test['pages']['03']['layers'][0]['x']=-1
     if kind=='drift':hits[0]['x']+=3
     if kind=='dock':test['panels']['10A']['y']=200
+    if kind=='skills':
+        a,b,*_=[o for o in test['pages']['03']['layers'] if o['key']=='skill']
+        b['x']=a['x']
+    if kind=='swap':
+        buttons={o['key']:o for o in test['pages']['tune']['hits']}
+        buttons['pause']['key'],buttons['clear']['key']='clear','pause'
     try:check_layout(test)
     except AssertionError:continue
     raise AssertionError('negative control failed: '+kind)
@@ -426,10 +459,12 @@ local treePt = grove.sources()[1]
 h:set_point(makePt(treePt:get_x() + 100, treePt:get_y()))
 -- 右键活木开始采集
 fireEvent('鼠标-按下:RIGHT', { player = playerObj, pointing_world_pos = treePt })
+fireEvent('鼠标-抬起:RIGHT', {player=playerObj})
 step(0.5)
 assertTrue(grove.isGathering(), 'should be gathering')
 -- 中途改令打断：右键空地移动
 fireEvent('鼠标-按下:RIGHT', { player = playerObj, pointing_world_pos = makePt(-260, 105) })
+fireEvent('鼠标-抬起:RIGHT', {player=playerObj})
 step(0.1)
 assertTrue(not grove.isGathering(), 'gather interrupted by move')
 assertEq(grove.state().left, 5, 'interrupted gather must not consume stock')
@@ -438,6 +473,7 @@ assertEq(wall.wood(), 2, 'interrupted gather must not grant wood')
 -- 重新靠近并完成全部 5 次手采
 h:set_point(makePt(treePt:get_x() + 100, treePt:get_y()))
 fireEvent('鼠标-按下:RIGHT', { player = playerObj, pointing_world_pos = treePt })
+fireEvent('鼠标-抬起:RIGHT', {player=playerObj})
 step(10.5)
 assertEq(grove.state().left, 0, 'grove depleted after 5 harvests')
 assertEq(wall.wood(), 7, 'wood should be 2+5=7')
@@ -519,9 +555,11 @@ assertEq(hAfterReset._anim, 'idle1', 'stopped pose must return to idle1')
 local tPt = grove.sources()[1]
 hAfterReset:set_point(makePt(tPt:get_x() + 100, tPt:get_y()))
 fireEvent('鼠标-按下:RIGHT', { player = playerObj, pointing_world_pos = tPt })
+fireEvent('鼠标-抬起:RIGHT', {player=playerObj})
 step(0.25)
 assertEq(hAfterReset._anim, 'attack_x', 'harvesting pose must be attack_x')
 fireEvent('鼠标-按下:RIGHT', { player = playerObj, pointing_world_pos = makePt(-260, 105) })
+fireEvent('鼠标-抬起:RIGHT', {player=playerObj})
 step(0.15)
 assertTrue(hAfterReset._anim == 'walk' or hAfterReset._anim == 'idle1', 'interrupted harvest must leave attack_x')
 hAfterReset:stop()
@@ -631,6 +669,7 @@ for i, stName in ipairs(statesTested) do
         local tp = grove.sources()[1]
         prevH:set_point(makePt(tp:get_x() + 100, tp:get_y()))
         fireEvent('鼠标-按下:RIGHT', { player = playerObj, pointing_world_pos = tp })
+        fireEvent('鼠标-抬起:RIGHT', {player=playerObj})
         step(0.2)
     elseif stName == 'preview' then
         fireEvent('键盘-按下:Q', { player = playerObj })
@@ -700,6 +739,22 @@ local function click(x,y)
 end
 click(1250,115)
 assert(p.open)
+for _,button in ipairs({'LEFT','RIGHT'}) do
+    for _,fromHud in ipairs({true,false}) do
+        local function position(inside)
+            if inside then move(1500,200) else move(700,500) end
+        end
+        position(fromHud)
+        local pt=grove.sources()[1]
+        local data={player=playerObj,pointing_world_pos=pt}
+        fireEvent('鼠标-按下:'..button,data)
+        step(.15)
+        position(not fromHud)
+        fireEvent('鼠标-抬起:'..button,data)
+        step(.12)
+        assert(not grove.isGathering() and wall.wood()==2,'F8 cross-boundary order leaked')
+    end
+end
 click(1310,202);assert(wall.wood()==12)
 click(1610,374);assert(AbyssV01Debug.state().grid)
 click(1610,417);assert(AbyssV01Debug.state().bounds)
@@ -710,9 +765,35 @@ click(1300,204);assert(cam.snapshot().distance<500)
 click(1399,590);assert(cam.snapshot().distance==4200)
 click(1600,320);assert(cam.snapshot().speed==3)
 click(1610,275);assert(cam.snapshot().edge==0)
+click(1399,590);assert(cam.snapshot().edge==1)
+click(1399,590);assert(cam.snapshot().speed==0)
 fireEvent('键盘-按下:F8',{player=playerObj});assert(p.collapsed)
 click(1220,163);assert(wall.wood()==2)
 print('PASS integration',ww,wh)
+click(1250,115)
+local tune=require 'tune'
+
+local function key(k) fireEvent('键盘-按下:'..k) end
+assert(tune.seconds()==2)
+down(1290,505);move(1460,505);move(1628,505);p.release()
+assert(tune.seconds()==5)
+click(1160,239);click(1399,590)
+assert(tune.seconds()==2,'construction drag must undo')
+click(1600,320);assert(cam.snapshot().speed==3)
+click(1160,180)
+click(1560,473);key('KEY_3');key('F8');assert(p.open and p.typing(),'F8 while editing')
+key('ENTER');assert(tune.seconds()==3)
+click(1560,473);key('KEY_3');key('ENTER')
+down(1290,505);move(1630,505);key('ESCAPE');p.release()
+assert(tune.seconds()==3 and not p.captured)
+click(1560,473);key('KEY_5');key('ESCAPE');assert(tune.seconds()==3)
+click(1160,239);click(1610,275);assert(cam.snapshot().edge==0)
+click(1399,590);assert(cam.snapshot().edge==1 and tune.seconds()==3)
+click(1399,590);assert(tune.seconds()==2 and cam.snapshot().speed==3)
+click(1399,590);assert(cam.snapshot().speed==0)
+move(1399,590);root._events['左键-按下']();assert(not p.captured)
+print('PASS undo',ww,wh)
+
 '''
 interaction_path=W/'interaction.lua'
 interaction_path.write_text(interaction,encoding='utf8')

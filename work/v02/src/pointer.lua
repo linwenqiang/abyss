@@ -22,21 +22,39 @@ local function on_claw_plane(origin, point, scale)
     return y3.point.create(x + dx, y + dy, z)
 end
 
--- 以模型向前为纵轴。左右钳分别判定，中间留出可走的空地。
+-- Share each hit ellipse with the F8 diagnostic overlay.
+local zones={{0,0,115,96},{122,119,78,61},{180,83,51,41},{225,117,54,48},{58,133,59,52},{76,76,43,46}}
 local function shape(origin, point, facing, scale)
-    local dx, dy = point:get_x() - origin:get_x(), point:get_y() - origin:get_y()
-    local distance = math.sqrt(dx*dx + dy*dy) / scale
-    if distance < 18 then return 'body' end
-    local angle = math.rad(origin:get_angle_with(point) - facing)
-    local front = distance * math.cos(angle)
-    local side = math.abs(distance * math.sin(angle))
-    if (front / 115)^2 + (side / 96)^2 <= 1 then return 'body' end
-    if ((front - 122) / 78)^2 + ((side - 119) / 61)^2 <= 1
-        or ((front - 180) / 51)^2 + ((side - 83) / 41)^2 <= 1
-        or ((front - 225) / 54)^2 + ((side - 117) / 48)^2 <= 1
-        or ((front - 58) / 59)^2 + ((side - 133) / 52)^2 <= 1
-        or ((front - 76) / 43)^2 + ((side - 76) / 46)^2 <= 1 then
-        return 'claw'
+    local dx,dy=point:get_x()-origin:get_x(),point:get_y()-origin:get_y()
+    local angle=math.rad(facing)
+    local front=(dx*math.cos(angle)+dy*math.sin(angle))/scale
+    local side=math.abs(dy*math.cos(angle)-dx*math.sin(angle))/scale
+    for i,z in ipairs(zones) do
+        if ((front-z[1])/z[3])^2+((side-z[2])/z[4])^2<=1 then
+            return i==1 and 'body' or 'claw'
+        end
+    end
+end
+function M.outline(target,scale,mark)
+    local origin=target:get_point()
+    local yaw=math.rad(target:get_facing())
+    local c,s=math.cos(yaw),math.sin(yaw)
+    local i=10
+    local function ellipse(zone,sign,h)
+        for k=0,9 do
+            local a=k*math.pi/5
+            local x=(zone[1]+zone[3]*math.cos(a))*scale
+            local y=(zone[2]+zone[4]*math.sin(a))*sign*scale
+            local q=y3.point.create(origin:get_x()+x*c-y*s,origin:get_y()+x*s+y*c,origin:get_z()+h)
+            i=i+1
+            mark(i,q,'·',16,255,177,93)
+        end
+    end
+    ellipse({0,0,89,89},1,0)
+    local h=y3.sync.isSingleMode() and 72*scale or 0
+    for _,z in ipairs(zones) do
+        ellipse(z,1,h)
+        if z[2]~=0 then ellipse(z,-1,h) end
     end
 end
 

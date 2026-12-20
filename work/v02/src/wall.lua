@@ -456,15 +456,7 @@ function M.diagnostics(player,p,grid,bounds,target,scale)
     if bounds then
         mark(10,p,'⊹',20,245,225,152)
         if target then
-            local origin=target:get_point()
-            local yaw=math.rad(target:get_facing())
-            for i=0,15 do
-                local a=i*math.pi/8
-                local x,y=115*scale*math.cos(a),96*scale*math.sin(a)
-                local q=at(origin:get_x()+x*math.cos(yaw)-y*math.sin(yaw),
-                           origin:get_y()+x*math.sin(yaw)+y*math.cos(yaw))
-                mark(11+i,q,'·',18,255,177,93)
-            end
+            require('pointer').outline(target,scale,mark)
         end
     end
 end

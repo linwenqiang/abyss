@@ -628,11 +628,8 @@ local function queue(button, d, is_unit)
     if not item then
         item = { round = round }
         pending[button] = item
-        y3.timer.wait(.01, function()
-            if pending[button] ~= item then return end
-            pending[button] = nil
-            if item.round == round and not blocked() then click(button, item) end
-        end)
+        -- Keep the two press notifications together until the gesture ends.
+        -- A world press followed by release over F8 must never issue an order.
     end
     item.player = d.player
     item.blocked = item.blocked or d.is_click_swallowed_by_ui or blocked()
@@ -772,6 +769,14 @@ local function start()
     for _, b in ipairs({ 'LEFT', 'RIGHT' }) do
         y3.game:event('鼠标-按下', b, function(_, d) queue(b, d, false) end)
         y3.game:event('鼠标-按下单位', b, function(_, d) queue(b, d, true) end)
+        y3.game:event('鼠标-抬起', b, function(_,d)
+            if not mine(d) then return end
+            local item=pending[b]
+            pending[b]=nil
+            if item and item.round==round and not d.is_click_swallowed_by_ui and not blocked() then
+                click(b,item)
+            end
+        end)
     end
     for _, k in ipairs({ 'SPACE', 'M', 'S', 'R', 'B', 'Q', 'E', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
         'NUM_1', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5' }) do

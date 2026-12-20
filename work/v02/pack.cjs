@@ -34,7 +34,8 @@ function make(dir) {
     return Buffer.concat(a);
 }
 
-const base = p.join(__dirname, '../v01_arch/stage/Y3-Abyss-V01/AbyssV01/maps/EntryMap');
+const review = /^private[\\/]AbyssV02_([0-9]+)$/.exec(process.argv[3]);
+const base = p.join(__dirname, review ? 'stage/AbyssV02_'+review[1] : '../v01_arch/stage/Y3-Abyss-V01/AbyssV01', 'maps/EntryMap');
 const file = fs.readdirSync(base).find(x => x.endsWith('.gmp'));
 const orig = fs.readFileSync(p.join(base, file));
 assert.equal(orig.readUInt16BE(16), 73);
