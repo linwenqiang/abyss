@@ -3,11 +3,22 @@ from pathlib import Path
 import sys,subprocess,shutil,json,hashlib,uuid
 from bundle import W, check
 def digest(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+def resources(root):
+    result={}
+    for folder in ('custom','editor_table'):
+        for p in (root/folder).rglob('*'):
+            if p.is_file():result[p.relative_to(root).as_posix()]=digest(p)
+    return result
+def fingerprint(root):
+    return hashlib.sha256(json.dumps(resources(root),sort_keys=True).encode()).hexdigest()
 def instrument(name,text,prefix):
     def once(s,a,b):
         assert s.count(a)==1,a
         return s.replace(a,b)
     if name=='main.lua':
+        text="local qaRelease={}\n"+text
+        text=once(text,"y3.game:event('鼠标-抬起', b, function(_,d)","qaRelease[b]=function(_,d)")
+        text=once(text,"                click(b,item)\n            end\n        end)","                click(b,item)\n            end\n        end\n        y3.game:event('鼠标-抬起',b,qaRelease[b])")
         text=once(text,'    fitWindow(false)','    -- Keep display mode unchanged in the private copy.')
         text+='\n'+(W/'scene.lua').read_text(encoding='utf8').replace('PREFIX',prefix)
     if name=='camera_panel.lua':
@@ -49,7 +60,9 @@ def prepare(tag):
     head,new=check.parse(gmp.read_bytes())
     assert old==head and [k for k in parts if parts[k]!=new[k]]==[88]
     check.match_scripts(check.script_hashes(new[88][1]),check.inventory(root))
-    manifest=dict(prefix=prefix,source=source,gmp=digest(gmp),baseline=digest(original/gmp.relative_to(root)))
+    stamp=fingerprint(original)
+    assert fingerprint(root)==stamp
+    manifest=dict(resources=stamp,prefix=prefix,source=source,gmp=digest(gmp),baseline=digest(original/gmp.relative_to(root)))
     (root.parent/(tag+'.json')).write_text(json.dumps(manifest,indent=2),encoding='utf8')
     print('verified private tree',root,prefix)
 if __name__=='__main__':prepare(sys.argv[1])

@@ -160,6 +160,7 @@ local function makeUi(name)
     function n:add_fast_event(ev, fn) self._events['fast:' .. ev] = fn end
     function n:create_child(kind)
         local c = makeUi(name .. '/' .. kind .. '#' .. (#self._children + 1))
+        c._parent = self
         self._children[#self._children + 1] = c
         return c
     end

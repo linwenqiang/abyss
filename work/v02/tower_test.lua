@@ -2,7 +2,42 @@ local T=require 'tower'
 local function key(k) fireEvent('键盘-按下:'..k,{player=playerObj});step(.1) end
 local h
 for _,u in pairs(units) do if u._key==520010 and u:is_alive() then h=u end end
-assert(h:get_attr('物理攻击')==48 and _G.AbyssV01Debug.state().power==48 and findUiText('48'))
+local images=require 'ui_images'
+local panel=require 'camera_panel'
+local function visibleImage(id)
+    assert(id)
+    for _,n in pairs(uiPool) do
+        if n._vis and n._img==id then return n end
+    end
+    error('missing visible image '..id)
+end
+local function expectText(parent,text)
+    for _,n in ipairs(parent._children) do
+        if parent._vis and n._vis and n._text==text then return n end
+    end
+    error('missing visible text '..text..' under '..parent._name)
+end
+local function openTune()
+    key('F8')
+    assert(panel.open and panel.page=='tune')
+    return visibleImage(images[require('ui29').pages.tune.layers[1].key])
+end
+local function tuneClick(root,x,y)
+    local s=math.min(ww/1672,wh/941)
+    mouseUi.x,mouseUi.y=1-(1672-x)*s/ww,1-y*s/wh
+    step(.05)
+    root._events['左键-按下']()
+    assert(panel.captured)
+    root._events['左键-抬起']()
+    mouseUi.x,mouseUi.y=.5,.5
+    step(.12)
+end
+assert(h:get_attr('物理攻击')==48)
+assert(_G.AbyssV01Debug.state().power==48)
+local deck=visibleImage(images.deck)._parent
+local attackRow=expectText(deck,'48')
+expectText(openTune(),'主角攻击 48')
+key('F8')
 local site=makePt(225,125)
 mousePos.x,mousePos.y=225,125
 key('KEY_3')
@@ -58,8 +93,22 @@ a:set_point(makePt(826,125))
 assert(not T.nearest(part,units))
 T.tick({part},units,3,true)
 assert(a:get_hp()==130)
-B.tower.radius,B.tower.damage=650,20
-assert(select(2,T.circle())==650)
+local tune=openTune()
+tuneClick(tune,1216,351)
+tuneClick(tune,1216,445)
+expectText(tune,'射程 650')
+key('F8')
+assert(B.tower.radius==650 and B.tower.damage==20)
+T.select(part)
+assert(wall.begin(playerObj,h,'tower'))
+local ghost650,r650,_,preview650=T.circle()
+assert(ghost650~=part and preview650 and r650==650)
+wall.cancel()
+assert(T.circle()==part and select(2,T.circle())==650)
+a:set_point(makePt(part.x+651,part.y))
+T.tick({part},units,3,true)
+assert(a:get_hp()==130 and not T.nearest(part,units))
+a:set_point(makePt(part.x+650,part.y))
 T.tick({part},units,3.01,true)
 assert(a:get_hp()==110)
 resetHook()
@@ -85,6 +134,16 @@ key('KEY_3')
 key('Q')
 gesture('RIGHT',foe:get_point(),foe)
 assert(h._target==foe and not T.circle(),'preview right-click should attack')
+-- 模拟无减伤普攻，以真实指令目标执行伤害前后回调。引擎实扣另由实机核对。
+local target=h._target
+local hit={source_unit=h,target_unit=target,damage=h:get_attr('物理攻击')}
+hit.damage_instance={set_damage=function(_,value) hit.damage=value end}
+local before=target:get_hp()
+fireEvent('单位-受到伤害时',hit)
+h:damage{target=target,damage=hit.damage}
+fireEvent('单位-受到伤害后',hit)
+assert(before-target:get_hp()==48,'simulated unarmored basic attack')
+print('PASS builder attribute, deck, F8, simulated basic attack HP delta=48')
 key('Q')
 gesture('LEFT',site,nil,true)
 assert(wall.wood()==2 and T.circle(),'swallowed release should not place')
@@ -100,8 +159,10 @@ step(3.5)
 local built=assert(wall.towerAt(site))
 gesture('LEFT',makePt(277,125))
 assert(T.circle()==built)
+assert(attackRow._vis and attackRow._text=='15','tower attack in deck first row')
 gesture('LEFT',makePt(278,125))
 assert(not T.circle())
+assert(attackRow._vis and attackRow._text=='48','builder attack restored in deck first row')
 gesture('LEFT',site)
 local stand=h:get_point()
 h:set_point(site)

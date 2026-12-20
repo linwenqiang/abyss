@@ -4,8 +4,9 @@ import csv,json,re
 from PIL import Image
 W=Path(__file__).resolve().parent
 ART=W.parents[1]/'outputs/美术/V0.2/29-界面送审01'
-def rows(name):
-    with (ART/(name+'.csv')).open(encoding='utf-8-sig',newline='') as f:
+TOWER_UI=W/'tower_ui'
+def rows(name,folder=ART):
+    with (folder/(name+'.csv')).open(encoding='utf-8-sig',newline='') as f:
         return list(csv.reader(f))[1:]
 def lua(obj):
     if isinstance(obj,dict):
@@ -13,6 +14,43 @@ def lua(obj):
     if isinstance(obj,list):return '{'+',\n'.join(map(lua,obj))+'}'
     return json.dumps(obj,ensure_ascii=False)
 def rect(values):return dict(zip('xywh',map(int,values),strict=True))
+def tower_controls(panel):
+    def read(name):
+        for page,parent,key,x,y,X,Y,w,h,*rest in rows(name,TOWER_UI):
+            assert (page,parent)==('10A-对局','10A')
+            box=rect([x,y,w,h])
+            assert (int(X),int(Y))==(panel['x']+box['x'],panel['y']+box['y']),key
+            assert 0<=box['x']<box['x']+box['w']<=panel['w'],key
+            assert 0<=box['y']<box['y']+box['h']<=panel['h'],key
+            yield key,box,rest
+    layers=[]
+    buttons={}
+    field=None
+    with Image.open(ART/'png/side0.png') as im:
+        size=im.size
+    for key,box,(text,font,style) in read('分层'):
+        if key=='动态':
+            if text in ('塔伤害','射程'):
+                field={'塔伤害':'damage','射程':'range'}[text]
+            elif text in ('−','+'):
+                pos=tuple(box.values())
+                assert field and pos in buttons and buttons[pos] is None
+                buttons[pos]=field+('Down' if text=='−' else 'Up')
+            else:
+                assert text=='建筑者攻击'
+            layers.append(dict(**box,key=key,text=text,size=int(font),align=style[7],bold=style.endswith('B'),color=style[:7]))
+        else:
+            assert key=='side0.png' and (box['w'],box['h'])==size
+            layers.append(dict(**box,key='side0'))
+            buttons[tuple(box.values())]=None
+    hits=[]
+    for key,box,_ in read('热区'):
+        expected=buttons.pop(tuple(box.values()),None)
+        assert expected==key,key
+        hits.append(dict(**box,key=key))
+    assert len(hits)==4 and not buttons and {hit['key'] for hit in hits}=={'damageDown','damageUp','rangeDown','rangeUp'}
+    return layers,hits
+
 def tables():
     panels={name:dict(**rect(vals[:4]),anchor=vals[4]) for name,*vals in rows('锚点')}
     pages={key:dict(layers=[],hits=[]) for key in ('fold','tune','camera','F1','03')}
@@ -30,16 +68,9 @@ def tables():
                 text,size,style=rest
                 item.update(text=text,size=int(size),color=style[:7],align=style[7],bold=style.endswith('B'))
             pages[key][group].append(item)
-    tune=pages['tune']
-    # Extend the vacant navigation column with #29's original 42 px controls.
-    for i,(name,title) in enumerate([('damage','塔伤害'),('range','射程')]):
-        y=246+94*i
-        tune['layers'].append(dict(x=10,y=y-32,w=108,h=26,key='动态',text=title,size=16,align='m',bold=False,color='#dcece7'))
-        for x,op,sign in [(17,'Down','−'),(69,'Up','+')]:
-            box=dict(x=x,y=y,w=42,h=42)
-            tune['hits'].append(dict(**box,key=name+op))
-            tune['layers'].extend([dict(**box,key='side0'),dict(**box,key='动态',text=sign,size=23,align='m',bold=True,color='#90ffe0')])
-    tune['layers'].append(dict(x=10,y=406,w=108,h=26,key='动态',text='建筑者攻击',size=15,align='m',bold=False,color='#dcece7'))
+    layers,hits=tower_controls(panels['10A'])
+    pages['tune']['layers'].extend(layers)
+    pages['tune']['hits'].extend(hits)
     return dict(panels=panels,pages=pages)
 ART31=ART.parent/'31-射击塔送审01'
 parts=['默认','悬停','按下','禁用','选中','弩塔','接地','选中描边','02-可建投影','03-禁建投影','02-可建外沿','03-禁建外沿','02-可建格','03-禁建格','02-可建标签','03-禁建标签']
