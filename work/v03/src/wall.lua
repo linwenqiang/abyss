@@ -451,11 +451,14 @@ local function command(u,target,dest,clearance)
 end
 function M.hunt(beast,hero) return command(beast,hero,nil,B.enemyClearance) end
 function M.attack(hero,beast) return command(hero,beast,nil,B.heroClearance) end
+function M.canMove(hero,dest)
+    return canStand(wall,dest) and reachable(wall,hero:get_point(),dest)
+end
 function M.move(hero,dest)
     prune()
     paths[hero]=nil
     if #wall.parts==0 then return false end
-    if not canStand(wall,dest) or not reachable(wall,hero:get_point(),dest) then
+    if not M.canMove(hero,dest) then
         hero:stop()
         return true,nil,'落点受阻或无法到达'
     end

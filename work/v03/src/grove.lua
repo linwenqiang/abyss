@@ -190,25 +190,26 @@ local function collect(n, t, amount)
     end
 end
 
-function M.begin(n, t)
+function M.begin(n, t, onAccepted)
     if not n then return false end
     if n.left <= 0 then
         notify('活木已采空 · 再生中')
         return false
     end
     if M.active == n then return true end
+    local p=hero:get_point()
+    local dest=wall.harvestPoint(p,n.p)
+    if not dest then
+        notify('无可达采集点')
+        return false
+    end
+    if onAccepted then onAccepted() end
     M.stop()
     wall.stop(hero)
     hero:stop()
     M.active, M.progress = n, '前往活木'
     n.deadline, n.started, n.best = t + 5, nil, math.huge
-    local p=hero:get_point()
-    local dest=wall.harvestPoint(p,n.p)
-    if not dest then
-        notify('无可达采集点')
-        M.stop()
-        return false
-    elseif wall.canGather(p,n.p) then
+    if wall.canGather(p,n.p) then
         gather(n, t)
     elseif not wall.move(hero,dest) then
         hero:move_to_pos(dest,0)

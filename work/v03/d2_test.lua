@@ -161,3 +161,40 @@ h=setup()
 step(2.5)
 assert(not wall.confirm(q) and not wall.action() and wall.wood()==2 and #wall.ledger()==0)
 print('PASS D2 gather, reserve, cancel once, damage, half tower credit, reset')
+h=setup()
+local wallTarget=build('wall',p)
+requestAtSite()
+command('CONFIRM')
+step(.15)
+local job=assert(wallTarget.job)
+local started=assert(job.startTime)
+gesture('RIGHT',p)
+assert(wallTarget.job==job,'blocked wall click cancelled work')
+local getMouse=playerObj.get_mouse_pos
+playerObj.get_mouse_pos=function() return nil end
+gesture('RIGHT',nil)
+playerObj.get_mouse_pos=getMouse
+assert(wallTarget.job==job,'missing destination cancelled work')
+local tree=require('grove').nodes[1]
+tree.left=0
+tree.empty=y3.game.current_game_run_time()
+gesture('RIGHT',tree.p)
+assert(wallTarget.job==job,'empty wood cancelled work')
+tree.left=5
+tree.empty=nil
+local origin=tree.p
+tree.p=makePt(-4000,125)
+gesture('RIGHT',tree.p)
+tree.p=origin
+assert(wallTarget.job==job and job.startTime==started,'unreachable harvest cancelled work')
+step(1.6)
+assert(not wall.valid(wallTarget) and wall.wood()==2)
+print('PASS D2 invalid destination, missing position, empty and unreachable wood preserve same work')
+wallTarget=build('wall',p)
+requestAtSite()
+command('CONFIRM')
+gesture('RIGHT',tree.p)
+assert(not wall.action() and wall.valid(wallTarget) and require('grove').isGathering())
+step(3)
+assert(wall.wood()==2 and wall.valid(wallTarget))
+print('PASS D2 reachable wood supersedes work and yields one wood')

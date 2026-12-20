@@ -349,22 +349,6 @@ local function attack(u, reason)
     refresh()
 end
 
-local last_moving = 0
-local function move(p)
-    grove.stop()
-    last_moving = now()
-    local function limit(n) return math.min(3500, math.max(-3500, n)) end
-    dest = y3.point.create(limit(p:get_x()), limit(p:get_y()))
-    order, aim, selected = 'move', false, 'hero'
-    local routed, actual, why = wall.move(hero, dest)
-    if why then order,dest='idle',nil; say(why); refresh(); return end
-    if not routed then hero:move_to_pos(dest, 0)
-    elseif actual then dest = actual end
-    pointer.mark(dest, player)
-    trace('MOVE round=%d x=%.1f y=%.1f', round, dest:get_x(), dest:get_y())
-    refresh()
-end
-
 local function cancelBuild()
     if wall.quote() then
         wall.cancel()
@@ -376,6 +360,26 @@ local function cancelBuild()
     building, notice, order, aim = false, nil, 'idle', false
     wall.cancel()
     if wall.wood() > before then say(('已取消 · 退回 %d 建材'):format(wall.wood() - before)) end
+    refresh()
+end
+
+local last_moving = 0
+local function move(p)
+    local function limit(n) return math.min(3500, math.max(-3500, n)) end
+    local point = y3.point.create(limit(p:get_x()), limit(p:get_y()))
+    if wall.action() then
+        if not wall.canMove(hero,point) then say('落点受阻或无法到达'); refresh(); return end
+        cancelBuild()
+    end
+    grove.stop()
+    last_moving = now()
+    order, aim, selected, dest = 'move', false, 'hero', point
+    local routed, actual, why = wall.move(hero, dest)
+    if why then order,dest='idle',nil; say(why); refresh(); return end
+    if not routed then hero:move_to_pos(dest, 0)
+    elseif actual then dest = actual end
+    pointer.mark(dest, player)
+    trace('MOVE round=%d x=%.1f y=%.1f', round, dest:get_x(), dest:get_y())
     refresh()
 end
 
@@ -613,7 +617,6 @@ local function click(button, d)
     if not selecting() and stage ~= 'fight' then return end
     local p = d.pointing_world_pos or d.fallback
     if button=='RIGHT' and wall.quote() then cancelBuild(); return end
-    if button=='RIGHT' and wall.action() then cancelBuild() end
     if building and not wall.action() then
         if button == 'RIGHT' then
             local isWork = (building == 'work')
@@ -659,11 +662,12 @@ local function click(button, d)
         focus = u
         refresh()
     elseif u and not aim then
+        if wall.action() and live(u) then cancelBuild() end
         attack(u, part)
     elseif button == 'RIGHT' and not aim and p then
         local tree = grove.pick(p)
         if tree then
-            if grove.begin(tree, now()) then
+            if grove.begin(tree, now(), wall.action() and cancelBuild or nil) then
                 order, selected = 'gather', 'hero'
                 refresh()
             end
