@@ -2,6 +2,7 @@
 local B=require 'buildings'
 local M={}
 local tower=require 'tower'
+local health=require 'structure_health'
 local LIMIT, STEP = B.limit,.05
 local draft, routeTimer
 local wall={parts={}}
@@ -710,6 +711,9 @@ local function build(w,d)
     -- 原生部件仅用来结算物理减伤，预留血量避免引擎在读取差值前销毁部件。
     local body=w.unit or w.mast
     if body then
+        -- 普通单位换模后受击仍会自行走位，建筑只允许横弩转向。
+        body:add_state('禁止移动')
+        if w.bow then w.bow:add_state('禁止移动') end
         body:set_attr('生命恢复',0)
         body:set_attr('最大生命',1000)
         body:set_hp(1000)
@@ -1146,9 +1150,11 @@ function M.defend(t,fight,attacks)
             if a.hit.actual>0 then M.interrupt(a.target) end
         end
     end
+    health.draw(owner,wall.parts)
 end
 
 function M.reset()
+    health.hide()
     M.wave(nil)
     history,active={},nil
     M.select(nil)

@@ -83,9 +83,15 @@ wall.configure({foe},{makePt(940,105)})
 local hp=foe:get_hp()
 wall.defend(100,true)
 assert(foe:get_hp()==hp-15)
+local healthText
+for _,node in pairs(uiPool) do
+    if node._vis and node._text=='54/108' and node._intercept==false then healthText=node end
+end
+assert(healthText,'missing damaged tower health during repair')
 foe:remove()
 step(2.4)
 assert(t.hp==108 and t.paid==2 and not t.job)
+assert(not healthText._vis,'full health should clear the floating bar')
 assert(salvage(t,2)==direct and direct==2)
 print('PASS D4 right click, permissions, shortfall, reprice, fire, half tower net +1 either way')
 
@@ -207,3 +213,24 @@ step(.1)
 y3.ground.get_collision=collision
 assert(not w.job and w.hp==100 and wall.wood()==1)
 print('PASS D4 permission and HP recheck, swallowed input, double tap, retarget and invalid stand')
+
+-- 适配器将所有点投到同一屏幕位置，两个建筑的数字仍须分开。
+local a=setup('wall')
+local second=makePt(225,475)
+assert(wall.begin(playerObj,h,'wall') and wall.place(second))
+step(4)
+local b=assert(wall.at(second))
+a.hp,b.hp=90,72
+wall.select(nil)
+step(.1)
+local function visible(value)
+    for _,node in pairs(uiPool) do
+        if node._vis and node._text==value and node._intercept==false then return node end
+    end
+end
+local one,two=assert(visible('90/144')),assert(visible('72/144'))
+assert(math.abs(one._y-two._y)>=31,'overlapping health values')
+resetHook()
+step(.1)
+assert(not one._vis and not two._vis,'stale bars after reset')
+print('PASS unselected damaged structures, separate labels, repair, destruction and reset')

@@ -42,7 +42,7 @@ for _,case in ipairs({{'wall',8},{'tower',6}}) do
     step(1)
     u:set_point(makePt(451,125))
     assert(not wall.strike(u,w),'151')
-    wall.select(w)
+    local label
     local wood=wall.wood()
     for i=1,case[2] do
         if i>1 then step(1) end
@@ -52,6 +52,15 @@ for _,case in ipairs({{'wall',8},{'tower',6}}) do
         assert(hit.before-hit.after==10 and hit.after==w.hp and hit.lethal==(i==case[2]))
         assert(not wall.strike(u,w) and #wall.hits()==i)
         if i==case[2]-1 then assert(w.hp==10) end
+        if i==1 then
+            step(.1)
+            for _,node in pairs(uiPool) do
+                if node._vis and node._text==('%d/%d'):format(w.hp,w.maxHp) then label=node end
+            end
+            assert(label and label._intercept==false,'missing unselected '..w.kind..' health')
+            for _,part in ipairs(w.parts) do assert(part._states['禁止移动'],'mobile '..w.kind) end
+            wall.select(w)
+        end
     end
     assert(not wall.selection() and not T.circle() and not wall.valid(w))
     assert(wall.count(w.kind)==0 and wall.wood()==wood and w.hp==0)
@@ -59,6 +68,7 @@ for _,case in ipairs({{'wall',8},{'tower',6}}) do
     assert(wall.lineClear(makePt(-260,125),makePt(710,125)))
     local hp=u:get_hp()
     step(1.1)
+    assert(not label._vis,"stale health after destruction")
     assert(hp==u:get_hp() and h:is_alive() and AbyssV01Debug.state().stage=='fight')
 end
 print('PASS D3 controlled damage')
