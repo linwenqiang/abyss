@@ -1,0 +1,77 @@
+"""设计整屏专用入口。参考图、局部裁切和原生实机截图仍用看图预览。"""
+import argparse
+from pathlib import Path
+
+from PIL import Image, ImageChops
+
+from 看图预览 import build_html, launch_windowed
+
+SIZE = (1672, 941)
+
+
+def read_frame(path):
+    with Image.open(path) as image:
+        if image.size != SIZE:
+            raise ValueError(f"{path.name} 为 {image.width}×{image.height}，需要 1672×941。"
+                             "请核对原始画布，禁止拉伸或裁切补齐。")
+        if image.getexif().get(274, 1) != 1 or getattr(image, "is_animated", False):
+            raise ValueError("请使用方向已归一的静态整屏图")
+        return image.convert("RGBA")
+
+
+def check(path, baseline=None, regions=()):
+    frame = read_frame(path)
+    if not baseline:
+        if regions:
+            raise ValueError("指定固定区时需要 --base 基准图")
+        return
+    if path.samefile(baseline):
+        raise ValueError("基准与候选指向同一文件，请保留独立的原稿")
+    original = read_frame(baseline)
+    for region in regions or [(0, 0, *SIZE)]:
+        x, y, w, h = region
+        if not (0 <= x < x+w <= frame.width and 0 <= y < y+h <= frame.height):
+            raise ValueError(f"固定区 {region} 越界或为空，请使用左上角 x y 宽 高")
+        box = x, y, x+w, y+h
+        delta = ImageChops.difference(frame.crop(box), original.crop(box))
+        # RGBA 默认只看 alpha，逐通道检查才能发现不透明图的颜色变化。
+        bounds = [b for c in delta.split() if (b := c.getbbox())]
+        if bounds:
+            left = x + min(b[0] for b in bounds)
+            top = y + min(b[1] for b in bounds)
+            right = x + max(b[2] for b in bounds)
+            bottom = y + max(b[3] for b in bounds)
+            raise ValueError(f"固定区 {region} 有变化，差异范围 x=[{left},{right}) "
+                             f"y=[{top},{bottom})，请恢复基准图层或核对可改范围")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("image", type=Path)
+    parser.add_argument("--base", type=Path, help="基准图，默认全图逐像素比较")
+    parser.add_argument("--lock", type=int, nargs=4, action="append",
+                        metavar=("X", "Y", "W", "H"), help="固定区域，可重复")
+    parser.add_argument("--out", type=Path, help="通过后才生成单图 HTML")
+    parser.add_argument("--open", action="store_true")
+    args = parser.parse_args()
+    if args.open and not args.out:
+        parser.error("--open 需要 --out")
+    try:
+        check(args.image, args.base, args.lock)
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+    result = "尺寸和指定固定区" if args.base else "仅尺寸"
+    print(f"{result}通过，未判定风格、镜头或实机还原。")
+    if args.out:
+        if args.out.suffix.lower() != ".html" or args.out.exists() and any(
+                p and args.out.samefile(p) for p in (args.image, args.base)):
+            parser.error("输出须为独立的 .html 文件")
+        slide = dict(label=args.image.stem, src=args.image.resolve().as_uri(),
+                     desc=f"{result}通过，待制作人评审")
+        page = build_html("来自深渊 · 整屏送审", [slide], args.out)
+        if args.open:
+            return launch_windowed(page)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

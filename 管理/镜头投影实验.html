@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>来自深渊 · 镜头投影实验</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1500px;background:#0d171d;color:#e6eceb;font:15px/1.6 system-ui;padding:3vw}
+h1{font-size:24px;margin:0}p,small{color:#a6b8bd}header,form,section{display:flex;gap:18px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+form,section{padding:14px 18px;background:#182830;border-radius:8px}
+label{display:grid;grid-template-columns:auto auto;gap:5px 12px}input{grid-column:span 2;accent-color:#81d6c1}output,b{color:#93e0c6;font-variant-numeric:tabular-nums}
+button,select{background:#243d44;border:1px solid #53727a;color:inherit;font:inherit;border-radius:5px;padding:6px 14px}canvas{width:100%;display:block;margin:12px auto;border:1px solid #314952}
+</style>
+<header><h1>镜头投影实验</h1><small>几何模拟　/　1672 × 941　/　未校准 Y3 或 Dota 2</small></header>
+<p>观察三枚等大的标记。切换投影，或移动镜头让同一枚标记穿过画面。右上角方框固定在屏幕上。</p>
+<form id="panel">
+<select id="mode" aria-label="投影方式"><option value="perspective">透视投影</option><option value="ortho">正交投影</option></select>
+<label>俯角 <output></output><input id="pitch" type="range" min="42" max="85" value="60"></label>
+<label>垂直视场角 <output></output><input id="fov" type="range" min="32" max="62" value="43"></label>
+<label>视距 <output></output><input id="dist" type="range" min="3400" max="6200" value="4200" step="100"></label>
+<label>前后平移 <output></output><input id="pan" type="range" min="-1000" max="1000" value="0" step="50"></label>
+<button type="reset">复位</button>
+</form>
+<canvas id="view" width="1672" height="941" aria-label="地面网格和三枚等尺寸立柱"></canvas>
+<section id="stats"></section>
+<p>地面圆直径 360，立柱高 300，网格间距 250，均为模拟单位。读数按原画布像素计算。正交模式按目标点处的透视比例匹配，视场角仅用于匹配缩放。单张截图无法唯一确定相机参数。</p>
+<script>
+const el=id=>document.getElementById(id), ctx=el('view').getContext('2d');
+function camera(angle,fov,distance,pan,ortho){
+  const a=angle*Math.PI/180, s=Math.sin(a), c=Math.cos(a);
+  const focal=470.5/Math.tan(fov*Math.PI/360);
+  return (x,y,z=0)=>{
+    const scale=focal/(ortho?distance:distance+(y-pan)*c-z*s);
+    return [836+x*scale,470.5-((y-pan)*s+z*c)*scale];
+  };
+}
+function bounds(points){
+  const x=points.map(p=>p[0]), y=points.map(p=>p[1]);
+  return [Math.min(...x),Math.min(...y),Math.max(...x),Math.max(...y)];
+}
+function draw(){
+  const [angle,fov,distance,pan]=[...document.querySelectorAll('input')].map((e,i)=>{
+    e.parentElement.querySelector('output').value=e.value+(i<2?'°':'');return +e.value;
+  });
+  const p=camera(angle,fov,distance,pan,el('mode').value==='ortho');
+  function path(points,stroke,fill){
+    ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+    if(fill){ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+    ctx.strokeStyle=stroke;ctx.stroke();
+  }
+  ctx.fillStyle='#101f25';ctx.fillRect(0,0,1672,941);ctx.lineWidth=1;
+  for(let i=-7000;i<=7000;i+=250){
+    if(i>=-3000)path([p(-7000,i),p(7000,i)],'#294249');
+    path([p(i,-3000),p(i,7000)],'#294249');
+  }
+  path([p(-400,-3000),p(400,-3000),p(400,7000),p(-400,7000)],'#527778','#375b5c55');
+  ctx.font='22px system-ui';ctx.lineWidth=3;
+  const stats=el('stats');stats.replaceChildren();
+  for(const [name,x,y] of [['A',-610,900],['B',0,0],['C',610,-900]]){
+    const ring=Array.from({length:361},(_,i)=>p(x+180*Math.cos(i*Math.PI/180),y+180*Math.sin(i*Math.PI/180)));
+    const [l,t,r,b]=bounds(ring),color=name==='B'?'#ffc675':'#83dcc4';
+    path(ring,color,color+'18');
+    const face=z=>[[-80,80],[80,80],[80,-80],[-80,-80]].map(([u,v])=>p(x+u,y+v,z));
+    const low=face(0),high=face(300),side=x<0?1:3,j=(side+1)%4;
+    path([low[side],low[j],high[j],high[side]],color,'#253e42');
+    path([low[2],low[3],high[3],high[2]],color,'#3a5758');
+    path(high,color,color);
+    ctx.fillStyle=color;ctx.fillText(name,r+15,(t+b)/2);
+    const visible=l>=0&&r<=1672&&t>=0&&b<=941;
+    const mark=document.createElement('b');
+    mark.textContent=name+'　地面圆 '+(r-l).toFixed(1)+' × '+(b-t).toFixed(1)+' px'+(visible?'':'（超出画面）');
+    stats.append(mark);
+  }
+  ctx.strokeStyle='#eef5fa';ctx.strokeRect(1510,34,120,120);
+  ctx.fillStyle='#eef5fa';ctx.fillText('120 px',1534,101);
+}
+el('panel').oninput=draw;el('panel').onreset=()=>requestAnimationFrame(draw);draw();
+</script></html>
