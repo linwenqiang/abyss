@@ -1,5 +1,5 @@
 -- Full default run. Issue gameplay commands only, no edits to wave state, HP, wood or positions.
-local front,back=point(375,125),point(-1025,375)
+local front,back=point(375,125),point(-675,425)
 local first,fallen,replaced,won
 local state='start'
 local seen={}
@@ -22,19 +22,25 @@ local function play()
         first=wall.at(front)
         if building then command('ESCAPE') end
         report('placed'); trace('STATS %s %s',hero:get_attr('攻击范围'),tostring(hero.handle:api_get_unit_attack_interval()))
-        interact('RIGHT',point(-765,105))
-        state='gather'
-    elseif state=='gather' and wall.wood()>=2 then
-        interact('RIGHT',point(-965,125))
-        report('harvest')
+        interact('RIGHT',point(-260,105))
         shot('front')
         state='hold'
     elseif state=='hold' and not wall.valid(first) then
-        assert(wall.count('tower')==0 and wall.wood()==2)
+        assert(wall.count('tower')==0 and wall.count('wall')==0 and wall.wood()==0)
         fallen=true
         report('breach')
         shot('breach')
+        interact('RIGHT',point(-765,105))
+        state='gather'
+    elseif state=='gather' and wall.wood()>=2 then
+        assert(hero:get_point():get_x()<-590 and wall.wood()==2)
+        report('harvest')
+        shot('harvest')
+        command('S')
         state='fallback'
+    elseif state=='gather' and stage=='rest' and not grove.isGathering() then
+        report('resume')
+        interact('RIGHT',point(-765,105))
     elseif state=='fallback' then
         buildAt('tower',back)
         state='rebuild'
@@ -48,7 +54,8 @@ local function play()
         shot('rebuilt')
         state='defend'
     elseif state=='defend' and stage=='fight' and aliveCount()>0 and (order~='attack' or not live(beast)) then
-        command('SPACE')
+        local u,r=nearest()
+        if u and r<260 then command('SPACE') end
     end
     if stage=='win' then
         assert(fallen and replaced and waveIndex==3 and live(hero))
