@@ -6,7 +6,7 @@ from pathlib import Path
 
 def instrument(files, scene, manifest):
     assert scene.resolve().parent == Path(__file__).resolve().parent
-    assert scene.name in {f'd{i}.lua' for i in range(1, 7)} | {'p1.lua'}
+    assert scene.name in {f'd{i}.lua' for i in range(1, 7)} | {'p1.lua', 'compare.lua', 'regrow.lua'}
     prefix = 'ab03_' + uuid.uuid4().hex + '_'
 
     def replace(name, old, new):
