@@ -68,10 +68,6 @@ function M.towerAt(p)
     local w=M.at(p)
     if w and w.kind=='tower' then return w end
 end
-function M.defend(t,fight)
-    prune()
-    tower.tick(built.tower or {},enemies,t,fight)
-end
 -- 表在本局内继续追加怪物；读实时位置，尸体与已移除单位都不占工地。
 function M.configure(units,points,amount,spawn,player,hero)
     birth,owner,builder=spawn or birth or at(-260,105),player or owner,hero or builder
@@ -638,7 +634,7 @@ local function build(w,d)
         u:set_alert_range(0)
         u:set_collision_radius(0)
         u:set_scale(w.spec.scale)
-        for _,state in ipairs({'禁止普攻','无敌','无法被选中','无法被攻击','无视动态碰撞'}) do
+        for _,state in ipairs({'禁止普攻','无法被选中','无视动态碰撞'}) do
             u:add_state(state)
         end
         -- 若引擎另做寻位，校正后再读；仍偏离时不留下错位实体与碰撞。
@@ -655,6 +651,14 @@ local function build(w,d)
             local angle=i*math.pi/10
             w.ring[i]=at(w.x+math.cos(angle)*w.spec.radius,w.y+math.sin(angle)*w.spec.radius)
         end
+    end
+    -- 原生部件仅用来结算物理减伤，预留血量避免引擎在读取差值前销毁部件。
+    local body=w.unit or w.mast
+    if body then
+        body:set_attr('生命恢复',0)
+        body:set_attr('最大生命',1000)
+        body:set_hp(1000)
+        body:set_blood_bar_type('无')
     end
     if w.spec.blocks then
         for i,p in ipairs(w.cells) do
@@ -809,7 +813,7 @@ local function completeAction(d)
     trace('RECOVER order=%d asset=%d amount=%d wood=%d',d.orderId,w.id,amount,account.balance)
     return true,w.spec.name..'已拆除 · 返 '..amount..' 木'
 end
-local function tick(d)
+local function tick(d,submit)
     if draft~=d or d.round~=round then return end
     if not live(d.hero) then finish(d,false,'角色无法施工');return end
     if d.action then
@@ -858,6 +862,12 @@ local function tick(d)
         -- 引擎按帧分派定时器，用局内时间核对当前工时，避免帧率改变实际时长。
         d.ticks=math.floor((now()-d.startTime+.00001)/STEP)
         if d.ticks>=d.duration then
+            -- 同帧伤害回调可能在施工计时器之后分派，下一帧重验身份与受伤后再交账。
+            if d.action and not submit then
+                d.timer:remove()
+                d.timer=y3.timer.wait(.001,function() tick(d,true) end,'Abyss settle work')
+                return
+            end
             finish(d,(d.action and completeAction or commit)(d))
             return
         end
@@ -943,7 +953,99 @@ function M.place(point,onDone)
     if not M.move(d.hero,w.stand) then d.hero:move_to_pos(w.stand,0) end
     return true,nil,d.orderId
 end
+local arrived,swings,history,active
+function M.wave(t)
+    arrived,swings=t,{}
+end
+function M.hits() return history end
+function M.authorizedHit(u,part)
+    return active and active.source==u and active.part==part
+end
+-- 原生打人与主动打建筑共用出手表。冷却从实际出手开始，换目标不重置。
+function M.swing(u)
+    local t=now()
+    if not arrived or t-arrived<1 or not live(u) or not live(builder) then return end
+    local present=false
+    for _,v in ipairs(enemies) do if u==v then present=true;break end end
+    if not present or not u:is_enemy(builder) then return end
+    local prev=swings[u]
+    if prev and t+.00001<prev.ready then return end
+    local interval=y3.helper.tonumber(u.handle:api_get_unit_attack_interval())
+    if interval<=0 then return end
+    local swing={time=t,interval=interval,ready=t+interval,seq=prev and prev.seq+1 or 1}
+    swings[u]=swing
+    return swing
+end
+function M.canStrike(p,w)
+    if not M.valid(w) or gap(w,p)>150 or not canStand(wall,p) or room(wall,p)<B.enemyClearance then return false end
+    local x,y=xy(p)
+    local edge=at(math.max(w.x-w.hx,math.min(w.x+w.hx,x)),
+                  math.max(w.y-w.hy,math.min(w.y+w.hy,y)))
+    return clear(wall,p,edge,0,w)
+end
+local function measure(u,w)
+    if active or not live(u) or not M.canStrike(u:get_point(),w) then return nil,'不可命中' end
+    local body=w.unit or w.mast
+    if not u:is_enemy(body) then return nil,'友军' end
+    local hit=M.swing(u)
+    if not hit then return nil,'未就绪' end
+    hit.source,hit.target,hit.round=u:get_id(),w.id,round
+    local hp=body:get_hp()
+    active={source=u,part=body}
+    local ok,err=pcall(u.damage,u,{target=body,type='物理',damage=u:get_attr('物理攻击'),no_miss=true})
+    active=nil
+    if not ok then error(err) end
+    local remaining=live(body) and body:get_hp() or 0
+    hit.actual=math.max(0,hp-remaining)
+    if live(body) then body:set_hp(hp) end
+    return hit
+end
+local function apply(w,hit)
+    hit.before=w.hp
+    hit.actual=math.min(w.hp,hit.actual)
+    w.hp=w.hp-hit.actual
+    hit.after,hit.lethal=w.hp,w.hp==0 and hit.before>0
+    history[#history+1]=hit
+    trace('HIT round=%d t=%.3f source=%d seq=%d target=%d before=%g actual=%g after=%g lethal=%s interval=%g',
+        round,hit.time,hit.source,hit.seq,w.id,hit.before,hit.actual,w.hp,tostring(hit.lethal),hit.interval)
+    if hit.lethal then w.state='已摧毁' end
+end
+
+function M.strike(u,w)
+    local hit,why=measure(u,w)
+    if not hit then return nil,why end
+    apply(w,hit)
+    if hit.lethal then prune() elseif hit.actual>0 then M.interrupt(w) end
+    return hit
+end
+
+-- 同一轮先验证全部近战、读取引擎实扣，待同刻塔箭发出后再统一注销死亡。
+local resolving=false
+function M.resolving() return resolving end
+function M.defend(t,fight,attacks)
+    prune()
+    local pending={}
+    resolving=true
+    if fight and attacks then
+        for _,a in ipairs(attacks) do
+            local hit=measure(a.source,a.target)
+            if hit then pending[#pending+1]={target=a.target,hit=hit} end
+        end
+    end
+    tower.tick(built.tower or {},enemies,t,fight)
+    for _,a in ipairs(pending) do apply(a.target,a.hit) end
+    resolving=false
+    if #pending>0 then
+        prune()
+        for _,a in ipairs(pending) do
+            if a.hit.actual>0 then M.interrupt(a.target) end
+        end
+    end
+end
+
 function M.reset()
+    M.wave(nil)
+    history,active={},nil
     M.select(nil)
     tower.reset()
     M.cancel()

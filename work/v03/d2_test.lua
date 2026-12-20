@@ -44,7 +44,7 @@ assert(not wall.confirm(q) and replacement.id~=t.id)
 t=replacement
 q=requestAtSite()
 assert(not wall.request('拆除',enemyObj,h))
-t.hp=30
+t.hp=54
 clickHud('确认拆除')
 assert(not wall.action() and wall.quote().amount==1)
 assert(not wall.confirm(q))
@@ -93,7 +93,7 @@ command('CONFIRM')
 step(3.1)
 assert(not wall.valid(t) and wall.wood()==1)
 for _,e in ipairs(wall.ledger()) do print(e.reason,e.id,e.delta,e.balance) end
-for _,case in ipairs({{'tower',29,0},{'wall',79,0},{'wall',80,1},{'tower',60,0,true}}) do
+for _,case in ipairs({{'tower',53,0},{'wall',143,0},{'wall',144,1},{'tower',108,0,true}}) do
     h=setup()
     local kind=case[1]
     local spec=require('buildings')[kind]
@@ -146,7 +146,7 @@ assert(not wall.action() and wall.wood()==1)
 requestAtSite()
 command('CONFIRM')
 step(.15)
-t.hp=30
+t.hp=54
 step(.1)
 assert(not wall.action() and wall.wood()==1)
 requestAtSite()

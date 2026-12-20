@@ -14,7 +14,8 @@ local function part(w,key,model)
     u:set_blood_bar_type('无')
     u:set_alert_range(0)
     u:set_collision_radius(0)
-    for _,state in ipairs({'禁止普攻','无敌','无法被选中','无法被攻击','无视动态碰撞'}) do u:add_state(state) end
+    for _,state in ipairs({'禁止普攻','无法被选中','无视动态碰撞'}) do u:add_state(state) end
+    if key=='bow' then u:add_state('无敌');u:add_state('无法被攻击') end
     local function aligned()
         local q=u:get_point()
         return (q:get_x()-w.x)^2+(q:get_y()-w.y)^2<=1
