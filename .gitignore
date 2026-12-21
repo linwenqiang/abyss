@@ -88,3 +88,7 @@ __pycache__/
 /work/v03/adapter.lua
 /work/v03/tower_case.lua
 /work/v03/interaction.lua
+
+!/work/v04/
+!/work/v04/*.md
+!/work/v04/*.ps1

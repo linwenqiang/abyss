@@ -1,0 +1,95 @@
+-- Project world geometry each frame. Reuse non-interactive HUD elements.
+local M={}
+local models=require 'tower_models'
+local white=require 'ui_images'.white
+local pool,arrows={},{}
+local used,unit,height,width,root,scale
+local function canvas(player)
+    local h=y3.ui.get_window_height()
+    if h<=0 then return false end
+    height,width,unit=h,y3.ui.get_window_width(),1080/h
+    scale=math.max(.5,math.min(width/1672,height/941))
+    root=root or y3.ui.get_ui(player,'CommandHUD')
+    return true
+end
+local function project(x,y,z)
+    return y3.game.world_pos_to_camera_pos(y3.point.create(x,y,z))
+end
+local function line(x,y,a,b,thick,c,alpha,z)
+    if not x or not a or math.max(x,a)<0 or math.max(y,b)<0 or math.min(x,a)>width or math.min(y,b)>height then return end
+    used=used+1
+    local n=pool[used]
+    if not n then
+        n=root:create_child('图片')
+        n:set_image(white)
+        n:set_anchor(.5,.5)
+        n:set_intercepts_operations(false)
+        pool[used]=n
+    end
+    n:set_z_order(z or 4)
+    n:set_pos((x+a)*unit/2,(y+b)*unit/2)
+    n:set_ui_size((math.sqrt((x-a)^2+(y-b)^2)+.75)*unit,math.max(1,thick*scale)*unit)
+    n:set_widget_relative_rotation(-math.deg(math.atan(b-y,a-x)))
+    n:set_image_color(c[1],c[2],c[3],alpha)
+    n:set_visible(true)
+end
+function M.clear()
+    for _,n in ipairs(pool) do n:set_visible(false) end
+    used=0
+end
+function M.reset() M.clear();arrows={} end
+function M.fire(player,w,p,t)
+    local dx,dy=p:get_x()-w.x,p:get_y()-w.y
+    local d=math.max(1,math.sqrt(dx*dx+dy*dy))
+    local forward=92.57*models.scale/d
+    arrows[#arrows+1]={x=w.x+dx*forward,y=w.y+dy*forward,a=p:get_x(),b=p:get_y(),start=t}
+end
+local blue,red,dark,gold={92,238,231},{255,97,89},{3,14,22},{255,214,106}
+function M.draw(player,t,w,r,reason,preview)
+    if not w and #arrows==0 and (used or 0)==0 then return end
+    if not canvas(player) then return end
+    local previous=used or 0
+    used=0
+    if w then
+        local c,alpha=reason and red or blue,reason and 224 or 204
+        local function point(i,n,radius)
+            local a=i*2*math.pi/n
+            return project(w.x+radius*math.cos(a),w.y+radius*math.sin(a))
+        end
+        for i=0,71 do
+            local x,y=point(i,72,r)
+            local a,b=point(i+(reason and .6 or 1),72,r)
+            line(x,y,a,b,4,dark,158,3)
+            line(x,y,a,b,2,c,alpha)
+            if reason and i%6==0 and x then
+                for _,s in ipairs({-1,1}) do line(x-5,y-5*s,x+5,y+5*s,2,c,alpha) end
+            end
+        end
+        if not reason then
+            for i=0,47 do
+                local x,y=point(i,48,r)
+                local a,b=point(i,48,r-(i%4==0 and 22 or 13))
+                line(x,y,a,b,2,c,alpha)
+            end
+        end
+        if not preview then
+            local x,y=project(w.x,w.y)
+            if x then for _,s in ipairs({-1,1}) do line(x,y-22*scale,x+s*8*scale,y-14*scale,3,c,255) end end
+        end
+    end
+    for i=#arrows,1,-1 do
+        local a=arrows[i]
+        local age=t-a.start
+        if age>.18 then table.remove(arrows,i)
+        else
+            local x,y=project(a.x,a.y,261.83*models.scale)
+            local u,v=project(a.a,a.b,60)
+            if x and u then
+                local f=math.min(1,.32+age*5)
+                line(x+(u-x)*(f-.32),y+(v-y)*(f-.32),x+(u-x)*f,y+(v-y)*f,3,gold,245,8)
+            end
+        end
+    end
+    for i=used+1,previous do pool[i]:set_visible(false) end
+end
+return M
