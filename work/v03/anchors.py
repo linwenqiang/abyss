@@ -25,7 +25,7 @@ def verify_anchors(log, scene):
         try:
             fields = dict(token.split('=', 1) for token in payload.split())
             run = int(fields['round'])
-            if run in totals:
+            if run in totals and not (kind == 'FIXED' and fields['phase'] == 'settled'):
                 raise ValueError('event after round total')
             if kind == 'HIT_TOTAL':
                 if not counts[run] or int(fields['count']) != counts[run]:
@@ -44,13 +44,18 @@ def verify_anchors(log, scene):
                 raise ValueError('missing build coordinates; rerun the instrumented scene')
             building, origin = sites[site]
             if kind == 'HIT':
-                if site in deaths:
-                    raise ValueError('hit after destruction')
                 counts[run] += 1
                 key = run, counts[run]
                 when = float(fields['t'])
                 if not math.isfinite(when) or fields['lethal'] not in ('true', 'false'):
                     raise ValueError('invalid hit')
+                # Simultaneous attacks are measured together before cleanup.
+                # Only a zero-damage remainder may follow a lethal hit.
+                if site in deaths and not (
+                    when == deaths[site] and fields['lethal'] == 'false'
+                    and all(float(fields[k]) == 0 for k in ('before', 'actual', 'after'))
+                ):
+                    raise ValueError('hit after destruction')
                 hits[key] = site, when
                 if fields['lethal'] == 'true':
                     deaths[site] = when

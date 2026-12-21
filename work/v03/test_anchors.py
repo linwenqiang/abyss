@@ -60,6 +60,22 @@ class Anchors(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_anchors(stay, 'compare')
 
+    def test_same_frame_overkill_still_requires_impact(self):
+        # Both attacks were measured before the first one destroyed the tower.
+        extra = hit(1, 2, 12).splitlines(keepends=True)[:2]
+        extra[0] = extra[0].replace('lethal=false', 'before=0 actual=0 after=0 lethal=false')
+        log = SITE + hit(1, 1, 12, lethal=True) + ''.join(extra) + END
+        self.assertEqual(verify_anchors(log, 'D6'), 2)
+        for invalid in (log.replace(extra[1], ''), log.replace('actual=0', 'actual=1'),
+                        log.replace(extra[0], extra[0].replace('t=12', 't=14'))):
+            with self.assertRaises(ValueError):
+                verify_anchors(invalid, 'D6')
+
+    def test_last_delayed_sample_after_result(self):
+        a, b, late = hit(1, 1, 12).splitlines(keepends=True)
+        log = SITE + a + b + END.replace('count=2', 'count=1') + late
+        self.assertEqual(verify_anchors(log, 'D6'), 1)
+
 
 if __name__ == '__main__':
     unittest.main()
