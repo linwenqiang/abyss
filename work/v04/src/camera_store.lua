@@ -90,11 +90,19 @@ end
 local function path(slot,legacyFile)
     local root=type(script_path)=='string' and script_path:match('^(.-)%?')
     assert(root and root~='', 'script_path')
+    if legacyFile=='sibling' then
+        -- 只在已安装的试玩目录中读取同级 6612 的镜头档，测试副本与压缩包不携带个人数据。
+        local outputs=root:gsub('\\','/'):match('^(.-)/V0%.4/Y3%-Abyss%-V04/Native%-%d+/AbyssV04_%d+/maps/EntryMap/script/$')
+        if not outputs then return end
+        root=outputs..'/V0.3/Y3-Abyss-V03/Native-6612/AbyssV03_6612/maps/EntryMap/script/'
+    end
     return root:gsub('[/\\]+$','')..(legacyFile and '/abyss_v03_camera_' or '/abyss_v04_camera_')..slot..'.json'
 end
 
 local function read(slot,old)
-    local f,message,code=io.open(path(slot,old),'rb')
+    local file=path(slot,old)
+    if not file then return end
+    local f,message,code=io.open(file,'rb')
     if not f and code==2 then return end
     assert(f,message or 'camera file unreadable')
     local s,err=f:read(1025)
@@ -113,6 +121,7 @@ local function latest(strict,old)
     if a and (not b or a.seq>=b.seq) then return a,1 end
     if b then return b,2 end
     if not old then return latest(strict,true) end
+    if old==true then return latest(false,'sibling') end
     return M.default(),0
 end
 

@@ -58,7 +58,7 @@ function C.init(ctx)
         data.when=data.when or '即时'
         data.description=data.description or (group..' · '..label)
         data.defaultSource=prefix=='game.' and 'combat_debug / buildings' or '出生属性与正常增益'
-        assert(R.register(data))
+        R.install(data)
     end
     local function action(id,label,run,enabled,desc)
         add(id,label,'action',{run=run,enabled=enabled,description=desc,scope='一次'})

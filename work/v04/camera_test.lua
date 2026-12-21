@@ -14,3 +14,12 @@ assert(p.mode=='open' and p.category=='建筑' and p.smooth==0 and p.display==2 
 assert(S.save(p,1280,720,4200))
 assert(S.load().seq==11)
 print('PASS camera preferences')
+if arg[2] then
+    script_path=arg[2]..'/?.lua'
+    local migrated=S.load()
+    assert(migrated.speed==0 and migrated.seq==9)
+    migrated.speed=2
+    assert(S.save(migrated,1672,941,4200))
+    assert(S.load().speed==2)
+    print('PASS separate Native-6612 directory -> V0.4')
+end

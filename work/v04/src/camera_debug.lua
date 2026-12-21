@@ -27,7 +27,7 @@ return function(player,cam,p,save)
         end
         d.get,d.set=get,set
         if set then d.reset=function() return set(get(defaults)) end end
-        assert(R.register(d))
+        R.install(d)
     end
     local function number(key,label,order,lo,hi,step,unit)
         register(key,label,order,'slider',function(t) return (t or p)[key] end,

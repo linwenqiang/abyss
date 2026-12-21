@@ -41,6 +41,14 @@ function R.register(d)
     items[d.id]=d
     return true
 end
+-- 声明错误不能中止其余系统。保留首个同名项，日志记录拒绝原因。
+function R.install(d)
+    local ok,why=R.register(d)
+    if not ok and log and log.warn then
+        log.warn('[F8] '..tostring(type(d)=='table' and d.id)..' '..tostring(why))
+    end
+    return ok,why
+end
 function R.unregister(id)
     if not items[id] then return false end
     items[id],fault[id]=nil,nil

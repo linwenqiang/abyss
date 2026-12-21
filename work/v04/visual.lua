@@ -62,7 +62,29 @@ do
                 trace('P0SHOT 9 normal walls=6 towers=3 wood=0')
                 GameAPI.screenshot_func_for_lua('mcp_screenshots','PREFIX0009',2560,1440)
             end)
-            at(2,function() trace('ISOLATED_COMPLETE F8 normal 6+3') end)
+            for j,n in ipairs({5,10,20,30}) do
+                at(1+j*1.4,function()
+                    assert(r.apply('game.first',n))
+                    assert(r.apply('game.restart'))
+                    assert(wall.count()==0 and wall.count('tower')==0)
+                    assert(r.apply('game.now') and aliveCount()==n)
+                    trace('WAVE_CHECK n=%d',aliveCount())
+                end)
+            end
+            at(8.5,function()
+                assert(r.apply('game.defaults'))
+                assert(r.apply('game.pause',true))
+                for j=1,2 do
+                    assert(r.apply('game.now'))
+                    assert(r.apply('game.end'))
+                end
+                assert(stage=='rest' and waveIndex==3)
+                assert(r.apply('game.total',2))
+            end)
+            at(9.5,function()
+                assert(stage=='win' and waveIndex==2)
+                trace('ISOLATED_COMPLETE F8 normal 6+3 waves 5/10/20/30 trim=2')
+            end)
             return
         end
         assert(wall.begin(player,hero,i%3==0 and 'tower' or 'wall'))
