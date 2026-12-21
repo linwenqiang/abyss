@@ -72,6 +72,7 @@ local function play()
     if stage=='win' then
         assert(fallen and replaced and waveIndex==3 and live(hero))
         report('victory')
+        trace('HIT_TOTAL scene=default round=%d count=%d',round,#wall.hits())
         shot('victory')
         won=true
         at(.7,function() trace('ISOLATED_COMPLETE D6') end)

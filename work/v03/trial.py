@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from build import MAP, V02, W, check, verify
+from anchors import verify_anchors
 
 
 def inventory(folder):
@@ -41,6 +42,7 @@ def trial(outputs, tag, comparison):
         log = (run / MAP / 'script/.log/lua_player01_test_account1.log').read_text(encoding='utf8')
         assert 'AbyssV03_' + key in log and 'ISOLATED_COMPLETE ' + end in log
         assert 'FRAME_ERROR' not in log
+        print(key, 'verified building hits', verify_anchors(log, end))
         if end == 'D6':
             assert 'result=win wave=3' in log and 'RUN victory' in log
         else:
