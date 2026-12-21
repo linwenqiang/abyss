@@ -1,5 +1,6 @@
 -- 每波独立的短时反击记录。寻路与施工共用同一张可见图和净空判定。
 local B=require 'buildings'
+local combat=require 'combat_debug'
 local pad=B.enemyClearance
 local function at(x,y) return y3.point.create(x,y) end
 local function clamp(x,c,r) return math.max(c-r,math.min(c+r,x)) end
@@ -178,6 +179,11 @@ function S.new(nav)
     local function hunt(u,hero,layout,t)
         local s=state(u)
         local a,h,speed=u:get_point(),S.hero(hero,u),u:get_attr('移动速度')
+        if combat.monster.frozen then speed=0 end
+        if s.frozen~=combat.monster.frozen or s.disarmed~=combat.monster.disarmed then
+            s.frozen,s.disarmed=combat.monster.frozen,combat.monster.disarmed
+            s.sent,s.review,s.sample=nil,nil,nil
+        end
         local changed=layout~=s.layout
         local direct=canHit(layout,a,h)
         for w,r in pairs(s.sources) do
@@ -243,6 +249,10 @@ function S.new(nav)
         s.d.distance=distance(a,edge(target,a))
         if canHit(layout,a,target) then
             s.leg,s.sample,s.stuck=nil,nil,0
+            if not combat.canAttack() then
+                if s.sent~='hold' then u:stop();s.sent='hold' end
+                return
+            end
             if target.id then
                 if s.sent~='hold' then u:stop();s.sent='hold' end
                 return target
