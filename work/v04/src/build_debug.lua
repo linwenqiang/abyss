@@ -11,7 +11,8 @@ function M.init()
         d.id='build.'..d.id
         d.scope=d.scope or '重开保留'
         if d.default~=nil then d.reset=function() d.set(d.default) end end
-        R.register(d)
+        d.defaultSource=d.id=='build.hp' and '所选建筑最大耐久' or 'buildings / 建造规则'
+        assert(R.register(d))
     end
     local function flag(id,label,description,default,when)
         item{id=id,label=label,description=description,kind='toggle',default=default or false,

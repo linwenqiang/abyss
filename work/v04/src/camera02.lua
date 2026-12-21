@@ -150,9 +150,9 @@ local function paint()
         panel.paint(settings,readback,status,saved,minDistance,maxDistance,#historyStack>0)
     end
 end
-local panelDrag,cancelDrag
+local panelDrag,cancelDrag,panelInput
 local function edges()
-    y3.camera.set_moving_with_mouse(player,not panelDrag and not anchor and not preview and settings.edge==1 and settings.speed==0)
+    y3.camera.set_moving_with_mouse(player,not panelInput and not panelDrag and not anchor and not preview and settings.edge==1 and settings.speed==0)
 end
 local function interrupt()
     centerEnd=nil
@@ -276,7 +276,7 @@ function M.escape()
 end
 
 -- 拖动期仅预览，松开时才追加一次历史并写入双槽存档。撤销保留当前存档序号。
-local fields={'distance','edge','speed','center_ms','follow'}
+local fields={'distance','edge','speed','center_ms','follow','smooth'}
 local function different(p)
     for _,k in ipairs(fields) do if p[k]~=settings[k] then return true end end
     return false
@@ -311,11 +311,13 @@ local function save(key,old)
         key,tostring(ok),ok and tostring(seq) or '-',settings.distance,settings.edge,
         settings.speed,settings.center_ms,settings.follow)
     paint()
+    return saved
 end
 function M.snapshot()
     local result={}
     local current=settings or store.default()
     for _,key in ipairs(fields) do result[key]=current[key] end
+    result.display=current.display
     return result
 end
 function M.limits()
@@ -328,8 +330,8 @@ function M.setOption(key,v)
     elseif key=='center_ms' then
         if v<0 or v>600 or v%50~=0 then return false,false end
     elseif key=='speed' then
-        if settings.edge~=1 or v<0 or v>3 then return false,false end
-    elseif key=='edge' or key=='follow' then
+        if v<0 or v>3 then return false,false end
+    elseif key=='edge' or key=='follow' or key=='smooth' then
         if v~=0 and v~=1 then return false,false end
     else return false,false end
     if settings[key]==v and saved~=false then return true,true end
@@ -413,15 +415,21 @@ local function action(key,value)
 end
 local function buildPanel()
     if not panelBuilt then
-        local ok,err=pcall(panel.build,player,action,mouse,window)
+        local ok,err=pcall(panel.build,player,action,mouse,window,settings.mode,settings.category,
+            function(mode,category)
+                if mode==settings.mode and category==settings.category then return end
+                settings.mode,settings.category=mode,category
+                return save('panel')
+            end)
         if not ok then trace('PANEL_ERROR %s',tostring(err)); return end
         panelBuilt=true
     end
     return true
 end
 function M.toggle(page)
-    if not solo or M.typing() or not buildPanel() then return end
-    if panel.open and (page=='tune' or page==panel.page) then panel.show(false,'fold')
+    if not solo or (page~='tune' and M.typing()) or not buildPanel() then return end
+    if page=='tune' then panel.toggle()
+    elseif panel.open and page==panel.page then panel.show(false,'fold')
     else panel.show(true,page or 'camera') end
     readback=attr('focus_distance')
     paint()
@@ -507,6 +515,7 @@ local function edgeStep(dx,dy,t,dt,mx,my)
     local k=1-math.exp(-dt/tau)
     local target=speeds[settings.speed]/math.max(1,math.sqrt(dx*dx+dy*dy))
     local tx,ty=target*dx,target*dy
+    if settings.smooth==0 then vx,vy=tx,ty end
     local sx=tx*dt+(vx-tx)*tau*k
     local sy=ty*dt+(vy-ty)*tau*k
     vx,vy=vx+(tx-vx)*k,vy+(ty-vy)*k
@@ -554,6 +563,9 @@ local function tick()
         panel.step(x,y,window())
         if preview then return end
     end
+    local input=panel.captured or M.typing() or M.blocked()
+    if panelInput~=input then panelInput=input; edges() end
+    if input then stopEdge();return end
     local function edge(v) return v<=.015 and -1 or v>=.985 and 1 or 0 end
     local dx,dy=edge(x),edge(y)
     if x<0 or y<0 or x>1 or y>1 then
@@ -628,7 +640,13 @@ function M.init(owner,heroGetter,blockedByChecklist,onRestart,onSwitchWindow)
         if mine(d) and not M.blocked() then M.panTo(d.mini_map_touched_world_pos) end
     end)
     if not solo then return end
+    require 'camera_debug'(player,M,settings,save)
     if buildPanel() then paint() end
+    for _,sign in ipairs({-1,1}) do
+        y3.game:event(prefix..'鼠标-滚轮',sign<0 and 0xF3 or 0xF4,function(_,d)
+            if mine(d) and panel.open and M.blocked() then panel.scroll(sign) end
+        end)
+    end
     -- 轨道外松开没有控件事件时，由同一路本地鼠标事件收尾。
     y3.game:event(prefix..'鼠标-抬起','LEFT',function(_,d)
         if mine(d) and panel.captured then panel.release() end
@@ -639,7 +657,7 @@ function M.init(owner,heroGetter,blockedByChecklist,onRestart,onSwitchWindow)
         end)
     end
     for i=0,9 do bindKey('KEY_'..i); bindKey('NUM_'..i) end
-    for _,k in ipairs({'PERIOD','NUM_PERIOD','ENTER','NUM_ENTER','BACKSPACE'}) do bindKey(k) end
+    for _,k in ipairs({'MINUS','NUM_MINUS','PERIOD','NUM_PERIOD','ENTER','NUM_ENTER','BACKSPACE'}) do bindKey(k) end
     -- 客户端定时器用同一只时钟。F1 及回中时长仍使用游戏时间。
     if y3.ctimer and y3.ctimer.loop_frame and os.clock_banned and localFocus then
         edgeClock=os.clock_banned

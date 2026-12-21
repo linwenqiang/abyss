@@ -42,14 +42,23 @@ function C.init(ctx)
     local R=require 'debug_registry'
     local wall=require 'wall'
     local category,group,scope,prefix,order='对局','进程','本局','game.',0
+    local priority={status=-6,pause=-5,first=-4,prep=-3,rest=-2}
     local function add(id,label,kind,data)
         order=order+1
         data.id,data.label,data.kind=prefix..id,label,kind
         data.category,data.group,data.order=category,group,order
+        if prefix=='game.' then
+            data.quick=id=='restart' or id=='now'
+            if priority[id] then
+                data.order=priority[id]
+                data.group=data.order<=-5 and '波次进度' or '来敌设置'
+            end
+        end
         data.scope=data.scope or scope
         data.when=data.when or '即时'
         data.description=data.description or (group..' · '..label)
-        R.register(data)
+        data.defaultSource=prefix=='game.' and 'combat_debug / buildings' or '出生属性与正常增益'
+        assert(R.register(data))
     end
     local function action(id,label,run,enabled,desc)
         add(id,label,'action',{run=run,enabled=enabled,description=desc,scope='一次'})
@@ -114,7 +123,11 @@ function C.init(ctx)
     action('minus','减少 10 木',function() wall.setWood(wall.wood()-10) end)
     scope='重开保留'
     toggle('unlimited','无限资源',wall.unlimited,wall.setUnlimited,'免费支付，已有订单按实付结算，重开保留')
-    action('defaults','恢复默认并重开',function() R.resetGameplay();resetTable();ctx.restart() end,nil,'清除玩法覆盖，保留操作偏好')
+    action('defaults','恢复默认并重开',function()
+        local ok,why=R.resetGameplay()
+        if not ok then return false,why end
+        ctx.restart()
+    end,nil,'清除玩法覆盖，保留操作偏好')
     local function attr(key,label,min,max,step,unit,default)
         local settings=prefix=='hero.' and C.hero or C.monster
         local list=settings==C.hero and ctx.heroes or ctx.monsters

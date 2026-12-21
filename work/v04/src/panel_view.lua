@@ -23,6 +23,13 @@ local function wrap(str,limit)
     lines[#lines+1]=line
     return lines
 end
+function V.rows(category)
+    local rows={}
+    for _,d in ipairs(R.list(category)) do
+        if not d.quick then rows[#rows+1]=d end
+    end
+    return rows
+end
 local function content(view)
     local items={}
     local function add(h,t,d) items[#items+1]={h=h,t=t,d=d} end
@@ -33,7 +40,7 @@ local function content(view)
         end
     else
         local group
-        for _,d in ipairs(R.list(view.category)) do
+        for _,d in ipairs(V.rows(view.category)) do
             if d.group~=group then add(43,d.group);group=d.group end
             add(d.kind=='slider' and 78 or 56,nil,d)
             if view.choice==d.id then
@@ -106,7 +113,7 @@ function V.draw(view)
     button(350,8,108,view.guide and '返回调试' or '本版更新','guide')
     button(468,8,48,view.fold and '﹀' or '︿','fold')
     local s=_G.AbyssV01Debug and _G.AbyssV01Debug.state() or {}
-    local phase=s.spawnPaused and '已暂停' or stages[s.stage] or '准备中'
+    local phase=s.spawnPaused and (s.stage=='prep' or s.stage=='rest' or s.stage=='ready') and '已暂停' or stages[s.stage] or '准备中'
     local eta=(s.stage=='prep' or s.stage=='rest') and ('　'..math.ceil(s.eta or 0)..' 秒') or ''
     text(176,54,182,56,'●　'..phase..eta,mint,15)
     for _,k in ipairs({'game.restart','game.now'}) do

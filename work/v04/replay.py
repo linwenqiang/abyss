@@ -1,4 +1,4 @@
-"""Replay #60 through #65 with the frozen v02 adapter and the v03 game modules."""
+"""Replay the inherited V0.3 scenarios with the frozen v02 adapter and the v03 game modules."""
 from pathlib import Path
 import subprocess
 import sys
@@ -29,23 +29,62 @@ tower = adapt(tower, "assert(wall.lineClear(", "assert(not wall.lineClear(")
 inputs = tower[:tower.index("local h\n")] + tower[tower.index("local function gesture"):tower.index("_G.AbyssV01Debug.command")]
 tracked = adapt(adapter, "        best.fn()", "        if onMove then for _,u in pairs(units) do\n"
                 "            if u:is_alive() then onMove(u) end\n        end end\n        best.fn()")
+# Drive the replacement F8 fields, with the same tower range/damage assertions.
+tower = tower[:tower.index('local function openTune')] + '''local R=require 'debug_registry'
+local function edit(id,value)
+    panel.show(true,'建筑')
+    assert(panel.focus(id))
+    for ch in tostring(value):gmatch('.') do panel.key('KEY_'..ch) end
+    panel.key('ENTER')
+    assert(R.read(id)==value)
+end
+''' + tower[tower.index("assert(h:get_attr"):]
+tower = adapt(tower, "expectText(openTune(),'主角攻击 48')", "panel.show(true,'英雄');assert(R.read('hero.power')==48)")
+tower = tower[:tower.index("local tune=openTune()")] + '''edit('build.damage',20)
+edit('build.radius',650)
+''' + tower[tower.index("key('F8')",tower.index("local tune=openTune()")):]
+tower = adapt(tower,"assert(B.tower.radius==650 and B.tower.damage==20)","assert(B.runtime.tower.radius==650 and B.runtime.tower.damage==20)")
+tower = adapt(tower,"assert(B.tower.radius==600 and B.tower.damage==15 and a:get_hp()==110)",'''assert(B.runtime.tower.radius==650 and B.runtime.tower.damage==20 and a:get_hp()==110)
+assert(R.resetCategory('建筑'))
+assert(B.runtime.tower.radius==600 and B.runtime.tower.damage==15)''')
+tower = tower.replace('\nB.tower.radius=', '\nB.runtime.tower.radius=')
+# The adapter does not chase. Verify both sides of the hero's actual range.
+tower = adapt(tower, "local before=target:get_hp()", '''local start=target:get_point()
+target:set_point(makePt(h._x+111,h._y))
+fireEvent('单位-受到伤害时',hit)
+assert(hit.damage==0,'out-of-range melee')
+target:set_point(makePt(h._x+110,h._y))
+hit.damage=h:get_attr('物理攻击')
+local before=target:get_hp()''')
+tower = adapt(tower, "print('PASS builder attribute", "target:set_point(start)\nprint('PASS builder attribute")
+d6 = (here.parent / 'v03/d6_test.lua').read_text(encoding='utf8')
+d6 = adapt(d6,"assert(not ok and why:find('已建满') and wall.wood()==before and wall.count(kind)==limit)",
+           '''assert(ok and wall.wood()==before and wall.count(kind)==limit)
+    wall.cancel()
+    build(kind,125,1175)
+    assert(wall.count(kind)==limit+1)''').replace("wall/tower limits","wall/tower expansion")
 src = here / "src"
 with tempfile.TemporaryDirectory(dir=here) as tmp:
     def run(name, code, width=1672, height=941):
         case = Path(tmp) / name
+        prefs = Path(tmp) / (name + str(width))
+        prefs.mkdir()
         case.write_text(code, encoding="utf8")
         result = subprocess.run([lua, case, "local", src / "main.lua", src / "?.lua",
-                                 str(width), str(height), tmp], cwd=sdk)
+                                 str(width), str(height), prefs], cwd=sdk)
         if result.returncode:
             sys.exit(result.returncode)
 
-    run("d1.lua", "local onMove\n" + tracked + inputs + (here / "replay.lua").read_text(encoding="utf8"))
+    run("building.lua",adapter.split("dofile(mainPath)")[0]+(here/"build_test.lua").read_text(encoding="utf8"))
+    run("d1.lua", "local onMove\n" + tracked + inputs + (here.parent / "v03/replay.lua").read_text(encoding="utf8"))
     for width, height in [(1672, 941), (1280, 720), (1920, 1080), (2560, 1080), (1024, 768)]:
         run("tower.lua", adapter + tower, width, height)
-    run("d2.lua", adapter + inputs + (here / "d2_test.lua").read_text(encoding="utf8"))
-    run("d3.lua", adapter + inputs + (here / "d3_test.lua").read_text(encoding="utf8"))
-    run("d4.lua", adapter + inputs + (here / "d4_test.lua").read_text(encoding="utf8"))
-    run("d5.lua", adapter + inputs + (here / "d5_test.lua").read_text(encoding="utf8"))
+    run("d2.lua", adapter + inputs + (here.parent / "v03/d2_test.lua").read_text(encoding="utf8"))
+    d3=(here.parent / "v03/d3_test.lua").read_text(encoding="utf8")
+    d3=adapt(d3,"command('INTERNAL_CLEAR_ENEMIES')","assert(require('debug_registry').apply('game.end'))")
+    run("d3.lua", adapter + inputs + d3)
+    run("d4.lua", adapter + inputs + (here.parent / "v03/d4_test.lua").read_text(encoding="utf8"))
+    run("d5.lua", adapter + inputs + (here.parent / "v03/d5_test.lua").read_text(encoding="utf8"))
     # D6 measures time across multiple timers. Advance movement once per elapsed
     # second of simulation, independently of HUD and route callback frequency.
     timed = adapt(adapter, "local function step(dt)", "local movedAt=nowTime\nlocal function step(dt)")
@@ -57,4 +96,4 @@ with tempfile.TemporaryDirectory(dir=here) as tmp:
     timed = adapt(timed, "api_get_unit_attack_interval=function() return 1 end",
                   "api_get_unit_attack_interval=function() return key==520010 and 1.0625 or 2.0769 end")
     timed = adapt(timed, "        self._moving = true", "        self._target=nil\n        self._moving = true")
-    run("d6.lua", timed + inputs + (here / "d6_test.lua").read_text(encoding="utf8"))
+    run("d6.lua", timed + inputs + d6)

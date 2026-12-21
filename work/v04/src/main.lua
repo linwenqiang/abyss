@@ -37,7 +37,7 @@ local spawnPaused = false
 local manual, cleared = {}, false
 
 local function trace(fmt, ...)
-    log.info('[AbyssV03] ' .. string.format(fmt, ...))
+    log.info('[AbyssV04] ' .. string.format(fmt, ...))
 end
 local function now() return y3.game.current_game_run_time() end
 
@@ -146,7 +146,7 @@ local function paint()
     info.seconds = wall.seconds()
     info.category = category
     info.wave = waveIndex
-    info.totalWaves = math.max(waveIndex,combat.total)
+    info.totalWaves = math.max(waveIndex,stage=='fight' and info.waveLimit or combat.total)
     info.heroMax = live(hero) and math.ceil(hero:get_attr('最大生命')) or maxLife
     info.heroAtk = live(hero) and math.floor(hero:get_attr('物理攻击')) or power
     if buildingSelected(selected) and not wall.selection() then selected='hero' end
@@ -291,6 +291,7 @@ end
 local function release(t)
     arrival,nextHeal,finalKill=t,t+1,nil
     hunting = false
+    info.waveLimit,info.waveRow=combat.total,math.min(waveIndex,combat.total)
     total = combat.count(waveIndex)
     cleared=true
     clearEnemies(true)
@@ -860,8 +861,9 @@ local function start()
         end,
         applied=function(id)
             if id=='start' or id=='prep' or (id=='rest' and stage=='rest') then return info[id] end
-            if stage=='fight' and ((id=='first' and waveIndex==1) or
-                (id=='count' and combat.index==math.min(waveIndex,combat.total))) then return total end
+            if stage=='fight' and id=='total' then return info.waveLimit end
+            if stage=='fight' and ((id=='first' and info.waveRow==1) or
+                (id=='count' and combat.index==info.waveRow)) then return total end
         end,
         status=function() return ('第 %d 波 · 余 %d 只'):format(waveIndex,aliveCount()) end,
         clear=function() command('INTERNAL_CLEAR_ENEMIES') end,

@@ -59,10 +59,13 @@ local B = {
 
 -- 正式目录只读。实例与预览共享本次运行的覆盖，重开不丢失。
 B.rules={showRange=true}
-B.runtime={}
-for _,kind in ipairs({'wall','tower','core','station'}) do
-    B.runtime[kind]=setmetatable({},{__index=B[kind]})
-end
+B.runtime=setmetatable({},{__index=function(runtime,kind)
+    local base=B[kind]
+    if type(base)~='table' or not base.cols then return end
+    local view=setmetatable({},{__index=base})
+    runtime[kind]=view
+    return view
+end})
 function B.cost(kind)
     if B.rules.free or B.rules.unlimited then return 0 end
     return B[kind].cost

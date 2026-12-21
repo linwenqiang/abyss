@@ -141,6 +141,7 @@ end
 function M.canBuild(kind)
     local spec=B.runtime[kind or 'wall']
     if type(spec)~='table' or spec.enabled==false then return false,'暂未开放' end
+    if spec.max and M.count(kind)>=spec.max then return false,'已建满' end
     if account.balance<B.cost(kind or 'wall') then return false,'建材不足' end
     return true
 end
@@ -892,9 +893,10 @@ end
 local function completeAction(d)
     local w=d.site
     if d.action=='维修' then
+        local gain=math.min(d.amount,w.maxHp-w.hp)
+        if gain<=0 then return false,'已满耐久，取消维修' end
         if not account.finish(d.orderId,true) then return false,'订单失效' end
         d.paid=nil
-        local gain=math.min(d.amount,w.maxHp-w.hp)
         w.hp=w.hp+gain
         return true,w.spec.name..'维修完成 · 恢复 '..gain..' 生命'
     end

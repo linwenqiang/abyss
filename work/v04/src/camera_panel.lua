@@ -68,7 +68,10 @@ local function draw(layers)
         if o.color~=l.color or o.alpha~=l.alpha then
             local c=l.color
             local r,g,b=math.floor(c/65536),math.floor(c/256)%256,c%256
-            if l.str then n:set_text_color(r,g,b,l.alpha) else n:set_image_color(r,g,b,l.alpha) end
+            if l.str then n:set_text_color(r,g,b,l.alpha) else
+                n:set_image_color(r,g,b,255)
+                if n.set_alpha then n:set_alpha(math.floor(l.alpha*100/255+.5)) end
+            end
             o.color,o.alpha=c,l.alpha
         end
         if l.str then
@@ -141,7 +144,9 @@ function M.show(flag,name)
         refresh()
         bg:set_visible(true)
     end
-    if save then save(flag and 'open' or M.collapsed and 'fold' or 'hidden',view.category) end
+    if save and save(flag and 'open' or M.collapsed and 'fold' or 'hidden',view.category)==false then
+        view.hint='面板偏好未保存 · 仅本次生效'
+    end
 end
 function M.toggle()
     if M.open or M.collapsed then M.show(false)
@@ -241,7 +246,7 @@ end
 function M.locate(id)
     if not M.open or view.guide then return false end
     local group,index=nil,0
-    for _,d in ipairs(R.list(view.category)) do
+    for _,d in ipairs(V.rows(view.category)) do
         if d.group~=group then group=d.group;index=index+1 end
         index=index+1
         if d.id==id then
@@ -316,8 +321,7 @@ function M.build(owner,dispatch,getMouse,getWindow,mode,category,savePanel)
     bg:set_visible(false)
     bg:set_anchor(0,0)
     bg:set_z_order(100)
-    bg:set_image(white)
-    bg:set_image_color(0,0,0,0)
+    bg:set_image(require('ui_images').nav0)
     bg:set_intercepts_operations(true)
     bg:add_local_event('右键-按下',function() consume();M.cancel() end)
     bg:add_local_event('左键-按下',function()

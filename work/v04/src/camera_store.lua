@@ -2,7 +2,7 @@
 -- v2 只写当前设置，v1 只读最后一次采用值。
 local M = {}
 function M.default()
-    return {distance=4200, edge=1, speed=0, center_ms=0, follow=1, seq=0}
+    return {distance=4200, edge=1, speed=3, smooth=1, mode="fold", category="对局", display=1, resolution=1, center_ms=0, follow=1, seq=0}
 end
 
 function M.copy(t)
@@ -47,7 +47,7 @@ local function record(v)
     return current:format(v.seq,v.distance,v.edge,v.speed,v.center_ms,v.follow,
         v.width,v.height,v.actual_distance)
 end
-function M.decode(s)
+local function decodeOld(s)
     if type(s)~='string' or #s>1024 then return end
     local old=legacy(s)
     if old then
@@ -67,14 +67,34 @@ function M.decode(s)
     p.seq,p.width,p.height,p.actual_distance=t[1],t[7],t[8],t[9]
     if record(p)==s then return p end
 end
-local function path(slot)
+-- 旧档只读取，写入使用 V0.4 自己的双槽。分类名不作为 Lua 或 JSON 执行。
+local function encodeNew(v)
+    return ('{"version":3,"camera":%s,"smooth":%d,"mode":"%s","category":"%s","display":%d,"resolution":%d}'):format(
+        record(v),v.smooth,v.mode,v.category,v.display,v.resolution)
+end
+function M.decode(s)
+    if type(s)~='string' or #s>1024 then return end
+    local core,smooth,mode,category,display,resolution=s:match(
+        '^{"version":3,"camera":(.-),"smooth":([01]),"mode":"(%a+)","category":"([^"%c]+)","display":([123]),"resolution":([1234])}$')
+    local p=decodeOld(core or s)
+    if not p then return end
+    if core then
+        if mode~='fold' and mode~='open' and mode~='hidden' then return end
+        if #category>96 or category:find('\\',1,true) then return end
+        p.smooth,p.mode,p.category,p.display,p.resolution=tonumber(smooth),mode,category,tonumber(display),tonumber(resolution)
+    else
+        for k,v in pairs(M.default()) do if p[k]==nil then p[k]=v end end
+    end
+    return p
+end
+local function path(slot,legacyFile)
     local root=type(script_path)=='string' and script_path:match('^(.-)%?')
     assert(root and root~='', 'script_path')
-    return root:gsub('[/\\]+$','')..'/abyss_v03_camera_'..slot..'.json'
+    return root:gsub('[/\\]+$','')..(legacyFile and '/abyss_v03_camera_' or '/abyss_v04_camera_')..slot..'.json'
 end
 
-local function read(slot)
-    local f,message,code=io.open(path(slot),'rb')
+local function read(slot,old)
+    local f,message,code=io.open(path(slot,old),'rb')
     if not f and code==2 then return end
     assert(f,message or 'camera file unreadable')
     local s,err=f:read(1025)
@@ -83,15 +103,16 @@ local function read(slot)
     return M.decode(s)
 end
 
-local function latest(strict)
-    local sa,a=pcall(read,1)
-    local sb,b=pcall(read,2)
+local function latest(strict,old)
+    local sa,a=pcall(read,1,old)
+    local sb,b=pcall(read,2,old)
     -- 权限错误时无法判定哪一份最新。允许读取另一份，但不覆盖任意一份。
     if strict then assert(sa and sb,'camera file unreadable') end
     if not sa then a=nil end
     if not sb then b=nil end
     if a and (not b or a.seq>=b.seq) then return a,1 end
     if b then return b,2 end
+    if not old then return latest(strict,true) end
     return M.default(),0
 end
 
@@ -104,14 +125,14 @@ local function write(a,w,h,d)
     local nextSlot=slot==1 and 2 or 1
     local v=M.copy(a)
     v.seq,v.width,v.height,v.actual_distance=old.seq+1,w,h,d
-    local s=record(v)
+    local s=encodeNew(v)
     assert(M.decode(s),'invalid camera data')
     local f=assert(io.open(path(nextSlot),'wb'))
     local ok,err=f:write(s)
     assert(f:close())
     assert(ok,err)
     local r=assert(read(nextSlot),'camera readback')
-    assert(record(r)==s,'camera mismatch')
+    assert(encodeNew(r)==s,'camera mismatch')
     return r.seq
 end
 
