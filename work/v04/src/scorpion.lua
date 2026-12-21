@@ -287,6 +287,7 @@ function S.new(nav)
         end,
         struck=function(u) state(u).struck=true end,
         decision=function(u) return agents[u] and agents[u].d end,
+        forget=function(u) agents[u]=nil end,
         reset=function() agents={} end,
     }
 end

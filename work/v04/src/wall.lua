@@ -509,9 +509,23 @@ local brain=scorpion.new{clear=clear,terrain=terrainClear,distance=distance,stan
     network=network,valid=M.valid,trace=trace}
 M.decision=brain.decision
 local arrived,swings,history,active,castDriven
+-- 一次性配置整批敌人用 wave，运行中追加和移除只改对应单位的时钟与决策。
+local arrivals={}
+function M.arrive(u,t)
+    arrived=arrived or t
+    arrivals[u]=t
+end
+function M.depart(u)
+    arrivals[u],swings[u],castDriven[u]=nil,nil,nil
+    brain.forget(u)
+end
+function M.ready(u,t)
+    local start=arrivals[u] or arrived
+    return start and t-start>=1
+end
 function M.hunt(beast,hero)
     if not arrived then return command(beast,hero,nil,B.enemyClearance) end
-    if live(beast) and live(hero) and beast:is_enemy(hero) and now()-arrived>=1 then
+    if live(beast) and live(hero) and beast:is_enemy(hero) and M.ready(beast,now()) then
         return brain.hunt(beast,hero,wall,now())
     end
 end
@@ -1066,7 +1080,7 @@ function M.place(point,onDone)
 end
 function M.wave(t)
     brain.reset()
-    arrived,swings,castDriven=t,{},{}
+    arrived,swings,castDriven,arrivals=t,{},{},{}
 end
 function M.hits() return history end
 function M.authorizedHit(u,part)
@@ -1075,7 +1089,7 @@ end
 -- 原生打人与主动打建筑共用出手表。冷却从实际出手开始，换目标不重置。
 local function swing(u)
     local t=now()
-    if not arrived or t-arrived<1 or not live(u) or not live(builder) then return end
+    if not M.ready(u,t) or not live(u) or not live(builder) then return end
     local present=false
     for _,v in ipairs(enemies) do if u==v then present=true;break end end
     if not present or not u:is_enemy(builder) then return end
@@ -1156,7 +1170,7 @@ function M.resolving() return resolving end
 function M.defend(t,fight,attacks)
     prune()
     local pending={}
-    if fight and arrived and t-arrived>=1 and not attacks then
+    if fight and arrived and not attacks then
         attacks={}
         for _,u in ipairs(enemies) do
             local target=M.hunt(u,builder)

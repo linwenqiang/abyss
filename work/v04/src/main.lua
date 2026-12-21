@@ -146,7 +146,7 @@ local function paint()
     info.seconds = wall.seconds()
     info.category = category
     info.wave = waveIndex
-    info.totalWaves = math.max(waveIndex,stage=='fight' and info.waveLimit or combat.total)
+    info.totalWaves = stage=='fight' and info.waveLimit or combat.total
     info.heroMax = live(hero) and math.ceil(hero:get_attr('最大生命')) or maxLife
     info.heroAtk = live(hero) and math.floor(hero:get_attr('物理攻击')) or power
     if buildingSelected(selected) and not wall.selection() then selected='hero' end
@@ -218,6 +218,7 @@ local function clearEnemies(keepManual)
             manual[u]=nil
             table.remove(enemies,i)
             wall.stop(u)
+            wall.depart(u)
             if u:is_exist() then u:remove() end
         end
     end
@@ -283,12 +284,19 @@ local function spawnGroup(n,custom)
         local yaw=y3.point.create(x,y):get_angle_with(hero:get_point())
         local u=spawn(enemy,520020,x,y,yaw,scale,162,18)
         enemies[#enemies+1]=u
+        wall.arrive(u,now())
         if custom then manual[u]=true end
         trace('RELEASE round=%d wave=%d index=%d monster=%d x=%.1f y=%.1f',round,waveIndex,i,u:get_id(),x,y)
     end
 end
 
+-- 休整时 waveIndex 表示尚未生成的下一波，缩表后不得把它当作末行重复生成。
+local function exhausted()
+    return stage=='rest' and not combat.infinite and waveIndex>combat.total
+end
 local function release(t)
+    if exhausted() then return end
+    if stage=='prep' and not combat.infinite and waveIndex>combat.total then waveIndex=combat.total end
     arrival,nextHeal,finalKill=t,t+1,nil
     hunting = false
     info.waveLimit,info.waveRow=combat.total,math.min(waveIndex,combat.total)
@@ -297,7 +305,6 @@ local function release(t)
     clearEnemies(true)
     cleared=false
     spawnGroup(total,false)
-    wall.wave(t)
     stage = 'fight'
     info.eta = 0
     info.wave = waveIndex
@@ -330,6 +337,10 @@ local function finish()
     if not live(hero) then
         settle('lose')
         return
+    end
+    if exhausted() then
+        -- 复用末击的一帧缓冲，让同刻死亡依然优先判败。
+        waveIndex,stage,info.waveLimit,info.eta=combat.total,'fight',combat.total,0
     end
     if stage ~= 'fight' or cleared or aliveCount() > 0 then
         if focus and not live(focus) then focus, selected = nil, 'hero' end
@@ -776,7 +787,7 @@ local function guardHit(_, d)
     end
     if not battling() or not live(hero) or not live(u)
         or (ours and (building or order == 'stop' or order == 'move' or order == 'gather'))
-        or (not ours and now() - arrival < 1)
+        or (not ours and not wall.ready(u,now()))
         or not wall.lineClear(hero:get_point(), u:get_point()) then
         d.damage_instance:set_damage(0)
     end
@@ -847,7 +858,7 @@ local function start()
     require 'build_debug'.init()
     combat.init{
         restart=reset,now=function() launch(true) end,
-        waiting=function() return selecting(),'准备或休整时可用' end,
+        waiting=function() return selecting() and not exhausted(),'准备或休整时可用' end,
         fighting=function() return stage=='fight' and not finalKill,'当前无进行中的波次' end,
         active=function() return (selecting() or stage=='fight') and live(hero),'请先重开本局' end,
         finish=function() command('INTERNAL_NEXT_WAVE') end,
@@ -868,7 +879,7 @@ local function start()
         status=function() return ('第 %d 波 · 余 %d 只'):format(waveIndex,aliveCount()) end,
         clear=function() command('INTERNAL_CLEAR_ENEMIES') end,
         spawn=function()
-            if not battling() then arrival=now();wall.wave(arrival) end
+            if not battling() then arrival=now() end
             spawnGroup(combat.amount,true)
         end,
         heroes=function() return live(hero) and {hero} or {} end,

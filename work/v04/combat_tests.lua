@@ -182,3 +182,53 @@ for _,d in ipairs(R.list()) do
     assert(d.group and d.description and d.scope and d.when and d.defaultSource,d.id)
 end
 print('PASS restore fault isolation, live wave snapshot and metadata',#R.list())
+
+-- 战斗中追加的手动怪不能继承老怪的到场时间，跳波也不能刷新它的出手表。
+apply('game.defaults')
+apply('game.now')
+step(1.2)
+h=actors(520010)[1]
+apply('monster.position','指定坐标')
+apply('monster.x',-170)
+apply('monster.y',105)
+apply('monster.interval',2)
+apply('monster.spawn')
+local fresh
+for _,u in ipairs(actors(520020)) do
+    if u:get_point():get_x()==-170 then fresh=u end
+end
+step(.9)
+assert(fresh and not wall.decision(fresh) and hit(fresh,h)==0,'manual grace')
+step(.2)
+local decision=wall.decision(fresh)
+assert(decision and hit(fresh,h)==18,'after grace')
+apply('game.index',2)
+apply('game.jump')
+assert(wall.decision(fresh)==decision,'manual brain retained')
+step(1.1)
+assert(hit(fresh,h)==0,'manual cooldown retained')
+step(.95)
+assert(hit(fresh,h)==18)
+apply('monster.interval',.5)
+step(2.1)
+assert(hit(fresh,h)==18)
+apply('game.jump')
+step(.55)
+assert(hit(fresh,h)==18,'no second grace for surviving manual')
+print('PASS individual arrival, retained decision and melee cooldown')
+
+for _,mode in ipairs{'自动','立即','暂停'} do
+    apply('game.defaults')
+    apply('game.index',2)
+    apply('game.jump')
+    apply('game.infinite',true)
+    kill()
+    assert(state().stage=='rest' and state().wave==3)
+    apply('game.pause',mode=='暂停')
+    apply('game.total',2)
+    apply('game.infinite',false)
+    if mode=='立即' then R.apply('game.now') end
+    step(mode=='自动' and 10.2 or .3)
+    assert(state().stage=='win' and state().wave==2 and #actors(520020)==0,'shortened rest '..mode)
+end
+print('PASS shortened wave table while resting')
