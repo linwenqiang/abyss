@@ -504,6 +504,9 @@ local function combatStand(layout,p,pad)
     return math.abs(x)<=LIMIT and math.abs(y)<=LIMIT and room(layout,p)>=pad
         and (room(wall,p)==0 or not blocked(p)) and terrainClear(p,p,pad)
 end
+function M.enemySpace(a,b)
+    return combatStand(wall,b,48) and clear(wall,a,b,48) and terrainClear(a,b,48)
+end
 local scorpion=require 'scorpion'
 local brain=scorpion.new{clear=clear,terrain=terrainClear,distance=distance,stand=combatStand,turn=TURN_RANGE,
     network=network,valid=M.valid,trace=trace}

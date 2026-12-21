@@ -96,6 +96,7 @@ local function selectCategory(name)
 end
 local function refresh()
     if not (M.open or M.collapsed) then return end
+    if view.confirmQuit and now()>view.confirmQuit then view.confirmQuit=nil end
     nextRefresh=now()+.12
     view.fold,view.down=M.collapsed,drag~=nil
     if M.open and not view.guide then
@@ -121,11 +122,12 @@ local function refresh()
 end
 function M.paint() refresh() end
 local function clear()
+    view.confirmQuit=nil
     view.edit,view.err,view.hint,view.choice,view.hover,view.slider=nil,nil,nil,nil,nil,nil
     drag,M.captured=nil,false
 end
 function M.cancel()
-    if not (view.edit or drag or view.choice) then return false end
+    if not (view.edit or drag or view.choice or view.confirmQuit) then return false end
     if drag then consume() end
     clear()
     refresh()
@@ -209,6 +211,17 @@ local function stepped(d,index)
 end
 local function activate(h)
     local k,d=h.key,h.d
+    local confirm=view.confirmQuit
+    view.confirmQuit=nil
+    if k=='quit' then
+        if confirm and now()<=confirm then
+            local ok=pcall(function() require('quit').request() end)
+            view.err,view.hint=not ok,ok and '正在关闭游戏' or '请通过试玩快捷方式启动'
+        else
+            view.confirmQuit=now()+3
+        end
+        return
+    end
     local was=view.choice
     view.choice,view.hint,view.err=nil,nil,nil
     if k=='fold' then M.show(M.collapsed,M.open and 'fold' or nil)
@@ -279,7 +292,9 @@ local function updateDrag(x,y)
     elseif h.key=='slider' then
         local d=h.d
         local f=clamp((x-h.x-6)/(h.w-12),0,1)
-        view.slider={d=d,value=stepped(d,(d.max-d.min)*f/d.step)}
+        local value=stepped(d,(d.max-d.min)*f/d.step)
+        if not view.slider or view.slider.value~=value then apply(d,value) end
+        view.slider={d=d,value=value}
     else
         local over=hitAt(x,y)
         if not over or over.id~=h.id or math.abs(x-drag.x)>8 or math.abs(y-drag.y)>8 then
@@ -294,8 +309,7 @@ function M.release()
     local h,moved=drag.hit,drag.moved
     drag,M.captured=nil,false
     if not moved then
-        if h.key=='slider' then apply(h.d,view.slider.value)
-        elseif h.key~='scroll' then activate(h) end
+        if h.key~='slider' and h.key~='scroll' then activate(h) end
     end
     view.slider=nil
     refresh()

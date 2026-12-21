@@ -42,13 +42,13 @@ function C.init(ctx)
     local R=require 'debug_registry'
     local wall=require 'wall'
     local category,group,scope,prefix,order='对局','进程','本局','game.',0
-    local priority={status=-6,pause=-5,first=-4,prep=-3,rest=-2}
+    local priority={status=-6,now=-5.5,pause=-5,first=-4,prep=-3,rest=-2}
     local function add(id,label,kind,data)
         order=order+1
         data.id,data.label,data.kind=prefix..id,label,kind
         data.category,data.group,data.order=category,group,order
         if prefix=='game.' then
-            data.quick=id=='restart' or id=='now'
+            data.quick=id=='restart'
             if priority[id] then
                 data.order=priority[id]
                 data.group=data.order<=-5 and '波次进度' or '来敌设置'
@@ -64,16 +64,17 @@ function C.init(ctx)
         add(id,label,'action',{run=run,enabled=enabled,description=desc,scope='一次'})
     end
     local function number(id,label,min,max,step,unit,get,set,reset,when,desc,enabled)
-        local pending
         if prefix=='game.' and when and when~='即时' then
-            local configured=get
-            get=function() return ctx.applied(id) or configured() end
-            pending=function()
-                local target=configured()
-                if target~=get() then return target end
+            local write,restore=set,reset
+            when='即时'
+            set=function(v)
+                local ok,msg=write(v)
+                if ok~=false then ctx.syncWave(id) end
+                return ok,msg
             end
+            reset=function() restore();ctx.syncWave(id) end
         end
-        add(id,label,'number',{unit=unit,min=min,max=max,step=step,get=get,set=set,pending=pending,
+        add(id,label,'number',{unit=unit,min=min,max=max,step=step,get=get,set=set,
             reset=reset,when=when,description=desc,enabled=enabled})
     end
     local function toggle(id,label,get,set,desc)
@@ -106,13 +107,14 @@ function C.init(ctx)
     field('index','编辑或跳至',1,99,'波','即时',within('index'))
     number('count','所选波数量',1,30,1,'只',function() return C.count(C.index) end,
         function(v) C.counts[C.index]=v end,function() C.counts[C.index]=nil end,'下次生成',
-        '选择波次后调整，场上怪物不变')
+        '调整当前波时即时增减，保留手动怪')
     action('jump','跳至所选波',ctx.jump,ctx.active,'直接替换本波，保留手动怪')
     field('prep','准备时间',0,600,'秒','重开')
     field('rest','波间休整',0,600,'秒','下一波')
     toggle('infinite','无限波',function() return C.infinite end,function(v) C.infinite=v end,'超过总波数后重复末波')
     local function resetTable()
         C.total,C.start,C.index,C.prep,C.rest,C.infinite,C.counts=3,1,1,12,10,false,{}
+        ctx.syncWave("table")
     end
     -- 类别恢复时清空隐藏波的数量覆盖。
     add('table','恢复波表','action',{run=resetTable,reset=resetTable,scope='一次'})

@@ -210,11 +210,15 @@ local function spawn(owner, key, x, y, yaw, size, health, atk)
 end
 
 local finalKill
-local function clearEnemies(keepManual)
+local function clearEnemies(keepManual,limit)
     -- 原地删，保留墙和塔持有的同一张敌人表。
     for i=#enemies,1,-1 do
         local u=enemies[i]
         if not keepManual or not manual[u] or not live(u) then
+            if limit and live(u) then
+                if limit==0 then break end
+                limit=limit-1
+            end
             manual[u]=nil
             table.remove(enemies,i)
             wall.stop(u)
@@ -273,6 +277,70 @@ local function reset()
     trace('READY round=%d hero=%d hp=%d wood=%d wave=%d prep=%d', round, hero:get_id(), hp(hero), wall.wood(), waveIndex, combat.prep)
 end
 
+local function freeSpawn(x,y)
+    local function free(a,b)
+        local function near(u)
+            if not live(u) then return false end
+            local p=u:get_point()
+            return (p:get_x()-a)^2+(p:get_y()-b)^2<105^2
+        end
+        if math.abs(a)>3500 or math.abs(b)>3500 then return false end
+        if live(hero) and dist(hero:get_point(),y3.point.create(a,b))<90 then return false end
+        for _,u in ipairs(enemies) do if near(u) then return false end end
+        local p=y3.point.create(a,b)
+        return wall.enemySpace(p,p)
+    end
+    if free(x,y) then return x,y end
+    for r=1,12 do
+        for i=-r,r do
+            for _,d in ipairs({-r,r}) do
+                if free(x+d*125,y+i*125) then return x+d*125,y+i*125 end
+                if free(x+i*125,y+d*125) then return x+i*125,y+d*125 end
+            end
+        end
+    end
+    return x,y
+end
+-- 原生寻路半径不作用于动态碰撞。按到英雄的距离依次固定前排，后排沿接触法线退让。
+local function separate()
+    if not live(hero) then return end
+    local center=hero:get_point()
+    local units={}
+    for i,u in ipairs(enemies) do
+        if live(u) then
+            local p=u:get_point()
+            units[#units+1]={u=u,p=p,x=p:get_x(),y=p:get_y(),d=dist(center,p),id=i}
+        end
+    end
+    table.sort(units,function(a,b) return a.d<b.d or a.d==b.d and a.id<b.id end)
+    units[0]={x=center:get_x(),y=center:get_y()}
+    for i,a in ipairs(units) do
+        local x,y=a.x,a.y
+        for pass=1,5 do
+            local moved=false
+            for j=0,i-1 do
+                local b=units[j]
+                local dx,dy=x-b.x,y-b.y
+                local gap=j==0 and 90 or 100
+                local r2=dx*dx+dy*dy
+                if r2<gap*gap-.01 then
+                    local r=math.sqrt(r2)
+                    if r<.001 then dx,dy,r=1,0,1 end
+                    x,y=b.x+dx*gap/r,b.y+dy*gap/r
+                    moved=true
+                end
+            end
+            if not moved then break end
+        end
+        if (x-a.x)^2+(y-a.y)^2>.01 then
+            local q=y3.point.create(x,y)
+            if wall.enemySpace(a.p,q) then
+                a.u:set_point(q,false)
+                a.x,a.y=x,y
+            end
+        end
+    end
+end
 local function spawnGroup(n,custom)
     for i=1,n do
         local p=entries[(i-1)%#entries+1]
@@ -281,6 +349,7 @@ local function spawnGroup(n,custom)
             x=combat.x+((i-1)%5)*125*(combat.x>0 and -1 or 1)
             y=combat.y+math.floor((i-1)/5)*125*(combat.y>0 and -1 or 1)
         end
+        x,y=freeSpawn(x,y)
         local yaw=y3.point.create(x,y):get_angle_with(hero:get_point())
         local u=spawn(enemy,520020,x,y,yaw,scale,162,18)
         enemies[#enemies+1]=u
@@ -870,11 +939,33 @@ local function start()
                 if not v and selecting() then phaseEnd=now()+(info.eta or 0) end
             end
         end,
-        applied=function(id)
-            if id=='start' or id=='prep' or (id=='rest' and stage=='rest') then return info[id] end
-            if stage=='fight' and id=='total' then return info.waveLimit end
-            if stage=='fight' and ((id=='first' and info.waveRow==1) or
-                (id=='count' and combat.index==info.waveRow)) then return total end
+        syncWave=function(id)
+            local all=id=='table'
+            if selecting() then
+                if stage=='prep' then
+                    waveIndex,info.start,info.prep=combat.start,combat.start,combat.prep
+                else
+                    info.rest=combat.rest
+                end
+                info.wave,info.total=waveIndex,combat.count(waveIndex)
+                if all or id==stage then
+                    info.eta=combat[stage]
+                    phaseEnd=now()+info.eta
+                end
+            elseif stage=='fight' and not cleared and not finalKill then
+                info.waveLimit=combat.total
+                if not combat.infinite then waveIndex=math.min(waveIndex,combat.total) end
+                info.wave,info.waveRow=waveIndex,math.min(waveIndex,combat.total)
+                if all or id=='total' or (id=='first' and info.waveRow==1) or
+                    (id=='count' and combat.index==info.waveRow) then
+                    local n=combat.count(info.waveRow)
+                    local delta=n-total
+                    if delta>0 then spawnGroup(delta,false)
+                    elseif delta<0 then clearEnemies(true,-delta) end
+                    total,info.total=n,n
+                end
+            end
+            refresh()
         end,
         status=function() return ('第 %d 波 · 余 %d 只'):format(waveIndex,aliveCount()) end,
         clear=function() command('INTERNAL_CLEAR_ENEMIES') end,
@@ -967,6 +1058,7 @@ local function start()
     end)
     reset()
     y3.timer.loop(.05,function()
+        if battling() then separate() end
         wall.defend(now(),battling())
         if stage=='fight' and aliveCount()==0 then finish() end
     end,'Tower defense')

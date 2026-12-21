@@ -116,11 +116,8 @@ function V.draw(view)
     local phase=s.spawnPaused and (s.stage=='prep' or s.stage=='rest' or s.stage=='ready') and '已暂停' or stages[s.stage] or '准备中'
     local eta=(s.stage=='prep' or s.stage=='rest') and ('　'..math.ceil(s.eta or 0)..' 秒') or ''
     text(176,54,182,56,'●　'..phase..eta,mint,15)
-    for _,k in ipairs({'game.restart','game.now'}) do
-        local ok,reason=R.enabled(k)
-        local restart=k=='game.restart'
-        button(restart and 18 or 361,63,155,restart and '重开本局' or '立即来敌',k,nil,nil,not ok and (reason or '不可用'))
-    end
+    button(18,63,155,'重开本局','game.restart')
+    button(361,63,155,view.confirmQuit and '确认关闭' or '关闭游戏','quit')
     if view.fold then return layers,hits,height end
     band(114,height-114,0x0c1f1f,186,false,true)
     local y=view.guide and 114 or 163

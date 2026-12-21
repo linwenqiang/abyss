@@ -5,7 +5,7 @@ from pathlib import Path
 
 def instrument(files, scene, manifest):
     here=Path(__file__).resolve().parent
-    assert scene.resolve()==here/'visual.lua'
+    assert scene.resolve() in (here/'visual.lua',here/'feedback.lua')
     prefix='ab04_'+uuid.uuid4().hex+'_'
     def replace(name,old,new):
         assert files[name].count(old.encode())==1,old

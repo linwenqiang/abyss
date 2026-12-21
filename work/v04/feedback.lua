@@ -1,0 +1,60 @@
+do
+    local p,r=require 'camera_panel',require 'debug_registry'
+    local function at(t,f)
+        y3.timer.wait(t,function()
+            local ok,err=xpcall(f,debug.traceback)
+            if not ok then trace('FRAME_ERROR %s',tostring(err)) end
+        end)
+    end
+    local function capture(i,change)
+        at(3+i*1.4,change)
+        at(3.7+i*1.4,function()
+            local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
+            local c=y3.point.get_by_handle(GameAPI.get_local_player_camera_focus())
+            local u=hero:get_point()
+            trace('P0SIZE %d %d %d',i,w,h)
+            trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',i,now(),hero:get_id(),u:get_x(),u:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
+            GameAPI.screenshot_func_for_lua('mcp_screenshots',string.format('PREFIX%04d',i),w,h)
+        end)
+    end
+    capture(1,function()
+        assert(#r.categories()==5)
+        assert(r.apply('game.pause',true))
+        p.show(true,'对局')
+    end)
+    capture(2,function() p.show(false,'fold') end)
+    capture(3,function() p.show(true,'对局');assert(p.focus('game.first'));p.key('KEY_1');p.key('KEY_0') end)
+    capture(4,function() p.cancel();assert(p.focus('game.first'));p.key('KEY_0');p.key('ENTER');assert(r.read('game.first')==1) end)
+    capture(5,function() p.show(true,'建筑');p.locate('build.hp');assert(not r.enabled('build.hp')) end)
+    capture(6,function() p.show(true,'guide') end)
+    capture(7,function() p.show(true,'镜头与窗口') end)
+    capture(8,function()
+        p.show(false,'fold')
+        assert(r.apply('hero.god',true))
+        assert(r.apply('monster.god',true))
+        assert(r.apply('game.first',10))
+        assert(r.apply('game.restart'))
+        assert(r.apply('game.now'))
+    end)
+    capture(9,function()
+        assert(aliveCount()==10)
+        assert(r.apply('monster.spawn'))
+        assert(r.apply('monster.spawn'))
+        assert(r.apply('game.first',14) and aliveCount()==14)
+        assert(r.apply('game.first',8) and aliveCount()==8)
+        assert(#enemies==10)
+    end)
+    at(24,function()
+        local closest=9999
+        for i,u in ipairs(enemies) do
+            for j=1,i-1 do
+                closest=math.min(closest,dist(u:get_point(),enemies[j]:get_point()))
+            end
+        end
+        trace('SPACING min=%.2f',closest)
+        assert(closest>=80)
+        assert(r.apply('game.end'))
+        assert(r.apply('game.rest',35) and info.eta==35)
+        trace('ISOLATED_COMPLETE F8 live wave and collision')
+    end)
+end

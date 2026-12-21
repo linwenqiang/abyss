@@ -46,6 +46,9 @@ def check_sdk(sc):
     bodies['Unit'] = (sdk / 'meta/unit.lua').read_text(encoding='utf8')
     source = '\n'.join(p.read_text(encoding='utf8') for p in sc.glob('*.lua'))
     source = re.sub(r'--.*', '', source)
+    if "require 'y3.develop.arg'" in source:
+        assert 'GameAPI.lua_get_start_args()' in (sdk/'develop/arg.lua').read_text(encoding='utf8')
+        source = source.replace("require 'y3.develop.arg'", '')
     refs = set(re.findall(r'y3\.(\w+)\.(\w+)', source))
     refs.update(('GameAPI', name) for name in re.findall(r'GameAPI\.(\w+)', source))
     for mod, name in refs:
