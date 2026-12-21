@@ -64,6 +64,7 @@ local function compare(start,migrate)
     at(checkpoint+13.5,function() shot(name..'-fight') end)
     at(checkpoint+29.95,function()
         trace('RESULT %s loss=%d alive=%d wood=%d',name,320-hp(hero),aliveCount(),wall.wood())
+        trace('HIT_TOTAL scene=%s round=%d count=%d',name,round,#wall.hits())
         assert(finished and first and contact)
     end)
 end
