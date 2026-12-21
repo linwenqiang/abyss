@@ -7,7 +7,7 @@ local LIMIT, STEP = B.limit,.05
 local draft, routeTimer
 local wall={parts={}}
 local spill, coreLabels, unsupported = {}, {}, {}
-local seconds=B.wall.seconds
+local rules=B.rules
 local enemies,entries={},{}
 local shownEntries=0
 local paths, labels, built = {}, {}, {}
@@ -108,15 +108,28 @@ end
 function M.previewing()
     return draft~=nil and draft.site==nil
 end
-function M.seconds() return seconds end
+function M.unlimited() return rules.unlimited or false end
+function M.setUnlimited(value) rules.unlimited=value end
+function M.seconds() return rules.instant and 0 or B.runtime.wall.seconds end
 function M.setSeconds(value)
-    value=tonumber(value)
-    if not value or value~=value then return seconds end
-    seconds=math.max(.5,math.min(5,math.floor(value*2+.5)/2))
-    B.wall.seconds,B.core.seconds,B.tower.seconds=seconds,seconds,seconds
-    -- 按已施工的真实时间更新。这里不结算，不改原开工时间和预扣记录。
-    if draft and not draft.action then draft.duration=math.floor(seconds/STEP+.5) end
-    return seconds
+    B.runtime.wall.seconds,B.runtime.tower.seconds=value,value
+end
+function M.setMaxHp(kind,value)
+    B.runtime[kind].maxHp=value
+    for _,w in ipairs(built[kind] or {}) do
+        w.maxHp,w.hp=value,math.min(value,w.hp)
+    end
+end
+function M.repairAll()
+    for _,w in pairs(instances) do
+        if M.valid(w) then w.hp=w.maxHp end
+    end
+end
+function M.setInterval(value)
+    B.runtime.tower.interval=value
+    for _,w in ipairs(built.tower or {}) do
+        if w.lastShot then w.ready=w.lastShot+value end
+    end
 end
 function M.yaw() return draft and draft.yaw end
 function M.kind() return draft and draft.kind or nil end
@@ -126,10 +139,9 @@ function M.nearCore(hero)
     return core~=nil and live(hero) and distance(hero:get_point(),at(core.x,core.y))<=B.core.radius
 end
 function M.canBuild(kind)
-    local spec=B[kind or 'wall']
+    local spec=B.runtime[kind or 'wall']
     if type(spec)~='table' or spec.enabled==false then return false,'暂未开放' end
-    if M.count(kind)>=spec.max then return false,spec.name..'已建满' end
-    if account.balance<spec.cost then return false,'建材不足' end
+    if account.balance<B.cost(kind or 'wall') then return false,'建材不足' end
     return true
 end
 function M.spawnOffset(hero)
@@ -317,7 +329,7 @@ local function candidate(point)
     end
     local hero=d.hero:get_point()
     if gap(w,hero)<B.actorGap then return w,'距单位过近' end
-    if w.spec.blocks then
+    if w.spec.blocks and not rules.zone then
         -- 保护区可能重叠。仍保护全部入口，提示按落格后最近的入口判断。
         local closest,best=nil,math.huge
         for i,p in ipairs(entries) do
@@ -355,7 +367,7 @@ local function candidate(point)
     for _,tree in ipairs(sourcePoints) do
         if not harvestPoint(layout,birth,tree) then return w,'采集退路被堵' end
     end
-    w.stand=standPoint(w,hero,layout,birth,d.stand)
+    w.stand=rules.remote and hero or standPoint(w,hero,layout,birth,d.stand)
     if not w.stand then return w,'施工点有阻挡' end
     return w
 end
@@ -591,6 +603,10 @@ end
 local probes={}
 function M.diagnostics(player,p,grid,bounds,target,scale)
     if next(probes) then hide(probes) end
+    if rules.footprint and selected and player then
+        local mark=projector(probes,player,4)
+        for i,cell in ipairs(selected.cells) do mark(100+i,cell,'□',20,90,228,218) end
+    end
     if not p then return end
     local mark=projector(probes,player,4)
     if grid then
@@ -653,7 +669,7 @@ local function draw(d,w,reason)
     mark(14,center,d.status,18,r,g,b,d.ticks and 56 or 40)
     if not reason and (d.stand or w.stand) and not d.ticks then mark(15,d.stand or w.stand,'◇ 施工',15,255,222,160) end
     if d.kind=='tower' then return end
-    if d.spec.radius then
+    if d.spec.radius and rules.showRange then
         for i=1,24 do
             local theta=i*math.pi/12
             local p=at(w.x+math.cos(theta)*d.spec.radius,w.y+math.sin(theta)*d.spec.radius)
@@ -715,8 +731,9 @@ local function build(w,d)
         body:add_state('禁止移动')
         if w.bow then w.bow:add_state('禁止移动') end
         body:set_attr('生命恢复',0)
-        body:set_attr('最大生命',1000)
-        body:set_hp(1000)
+        -- 巨蝎可调至 9999 攻击，承伤部件必须能活过单次测量。
+        body:set_attr('最大生命',20000)
+        body:set_hp(20000)
         body:set_blood_bar_type('无')
     end
     if w.spec.blocks then
@@ -777,12 +794,11 @@ prune=function()
     end
 end
 local function commit(d)
-    if M.count(d.kind)>=d.spec.max then return false,d.spec.name..'已建满' end
     if draft~=d or d.round~=round or d.paid==nil then return false,'订单失效' end
     local part,reason=candidate(at(d.site.x,d.site.y))
     if reason then return false,reason end
     if part.x~=d.site.x or part.y~=d.site.y or part.yaw~=d.site.yaw then return false,'工地已变化' end
-    if not workingPosition(part,d.hero:get_point()) then return false,'施工点有阻挡' end
+    if not rules.remote and not workingPosition(part,d.hero:get_point()) then return false,'施工点有阻挡' end
     local success,err=pcall(build,d.site,d)
     if not success then
         dismantle(d.site)
@@ -857,7 +873,8 @@ local function price(w,action)
     if action=='拆除' then return refund(w),spec.demolishSeconds end
     if action=='维修' then
         local cap=math.floor(w.maxHp*spec.repairFraction)
-        return math.min(w.maxHp-w.hp,cap),spec.repairSeconds,spec.repairCost
+        return math.min(w.maxHp-w.hp,cap),rules.instantRepair and 0 or spec.repairSeconds,
+            (rules.freeRepair or rules.unlimited) and 0 or spec.repairCost
     end
 end
 function M.request(action,player,hero)
@@ -900,21 +917,25 @@ local function tick(d,submit)
     if not d.site then
         local ok,p=pcall(d.player.get_mouse_pos,d.player)
         local w,reason=candidate(ok and p or nil)
-        if account.balance<d.spec.cost then reason='余木 '..account.balance..'，需 '..d.spec.cost end
+        if account.balance<B.cost(d.kind) then reason='余木 '..account.balance..'，需 '..B.cost(d.kind) end
         showModel(d,w)
         local hint
         if reason then hint='× '..reason
         elseif d.spec.rotate then
             hint='✓ '..(d.yaw==90 and '纵向' or '横向')..(crosses(w,d.hero:get_point(),d.spawn,0) and ' · 拦路' or '')
         else
-            hint='✓ '..d.spec.cost..' 木 · 射程 '..d.spec.radius
+            hint='✓ '..B.cost(d.kind)..' 木 · 射程 '..d.spec.radius
         end
         d.status=reason and hint or ('可建 · '..hint)
         draw(d,w,reason)
         return
     end
-    local dist=distance(d.hero:get_point(),d.stand)
-    if (d.ticks or dist<=B.arriveRange) and
+    local remote=not d.action and rules.remote
+    if d.remote and not remote then finish(d,false,'远程建造已关闭');return end
+    if not d.action then d.duration=math.floor(M.seconds()/STEP+.5)
+    elseif d.action=='维修' then d.duration=rules.instantRepair and 0 or math.floor(d.spec.repairSeconds/STEP+.5) end
+    local dist=remote and 0 or distance(d.hero:get_point(),d.stand)
+    if not remote and (d.ticks or dist<=B.arriveRange) and
         (not workingPosition(d.site,d.stand) or not workingPosition(d.site,d.hero:get_point())) then
         finish(d,false,'施工点有阻挡')
         return
@@ -934,21 +955,25 @@ local function tick(d,submit)
     elseif dist>B.interruptRange then
         finish(d,false,'施工已中断')
         return
-    else
-        -- 引擎按帧分派定时器，用局内时间核对当前工时，避免帧率改变实际时长。
+    end
+    if d.ticks then
+        -- 用局内时间核对当前工时。零工时到达当帧走同一条复检与结算路径。
         d.ticks=math.floor((now()-d.startTime+.00001)/STEP)
         if d.ticks>=d.duration then
-            -- 同帧伤害回调可能在施工计时器之后分派，下一帧重验身份与受伤后再交账。
             if d.action and not submit then
+                -- 同帧伤害可能晚于施工回调，下一帧再验身份与受伤。
                 d.timer:remove()
                 d.timer=y3.timer.wait(.001,function() tick(d,true) end,'Abyss settle work')
                 return
             end
             finish(d,(d.action and completeAction or commit)(d))
             return
+        elseif submit then
+            -- 两次校验间关闭了瞬间维修，恢复正常计时。
+            d.timer=y3.timer.loop(STEP,function() tick(d) end,'Abyss asset work')
         end
+        d.status=('%s %d%%'):format(d.action or '施工',math.floor(100*d.ticks/d.duration))
     end
-    if d.ticks then d.status=('%s %d%%'):format(d.action or '施工',math.floor(100*d.ticks/d.duration)) end
     draw(d,d.site)
 end
 
@@ -992,7 +1017,7 @@ function M.begin(player,hero,kind,yaw)
     if not player or (owner and player~=owner) or (builder and hero~=builder) then return false,'无建造权限' end
     owner,builder,birth=player,hero,birth or at(-260,105)
     if yaw and yaw~=0 and yaw~=90 then return false,'方向无效' end
-    local spec=B[kind]
+    local spec=B.runtime[kind]
     M.stop(hero)
     local spawn=primaryEntry()
     local d={round=round,player=player,hero=hero,spawn=spawn,middle=at((spawn:get_x()-260)/2,(spawn:get_y()+105)/2),
@@ -1026,14 +1051,15 @@ function M.place(point,onDone)
     end
     nextOrderId=nextOrderId+1
     d.orderId=nextOrderId
-    d.paid=d.spec.cost
+    d.paid=B.cost(d.kind)
     assert(account.reserve(d.orderId,d.paid))
     d.site,d.done,d.stand=w,onDone,w.stand
     d.nearest,d.stall,d.age=math.huge,0,0
-    d.status='走近工地'
+    d.status=rules.remote and '远程建造' or '走近工地'
     trace('PLACE order=%d kind=%s x=%d y=%d yaw=%d model=%s paid=%d wood=%d',d.orderId,d.kind,w.x,w.y,w.yaw,tostring(d.model~=nil),d.paid,account.balance)
     draw(d,w)
-    if not M.move(d.hero,w.stand) then d.hero:move_to_pos(w.stand,0) end
+    d.remote=rules.remote
+    if not rules.remote and not M.move(d.hero,w.stand) then d.hero:move_to_pos(w.stand,0) end
     return true,nil,d.orderId
 end
 function M.wave(t)
@@ -1086,12 +1112,13 @@ function M.canStrike(p,w)
     return M.valid(w) and brain.canHit(wall,p,w)
 end
 local function measure(u,w)
-    if active or not live(u) or not M.canStrike(u:get_point(),w) then return nil,'不可命中' end
+    if active or not live(u) or not require("combat_debug").canAttack(u) or not M.canStrike(u:get_point(),w) then return nil,'不可命中' end
     local body=w.unit or w.mast
     if not u:is_enemy(body) then return nil,'友军' end
     local hit=swing(u)
     if not hit then return nil,'未就绪' end
     hit.source,hit.target,hit.round=u:get_id(),w.id,round
+    if rules.invincible then hit.actual=0;return hit end
     local hp=body:get_hp()
     active={source=u,part=body}
     local ok,err=pcall(u.damage,u,{target=body,type='物理',damage=u:get_attr('物理攻击'),no_miss=true})
@@ -1154,6 +1181,7 @@ function M.defend(t,fight,attacks)
 end
 
 function M.reset()
+    hide(probes)
     health.hide()
     M.wave(nil)
     history,active={},nil

@@ -1,5 +1,6 @@
 -- 建筑的耐久由实例结算。原生单位只用于减伤，不能用其生命条。
 local white=require('ui_images').white
+local rules=require('buildings').rules
 local pool={}
 local M={}
 
@@ -38,7 +39,7 @@ function M.draw(player,parts)
     local width,h=y3.ui.get_window_width(),y3.ui.get_window_height()
     if h<=0 then M.hide(); return end
     for _,w in ipairs(parts) do
-        if w.hp>0 and w.hp<w.maxHp then
+        if w.hp>0 and (rules.showHealth or w.hp<w.maxHp) then
             local x,y=y3.game.world_pos_to_camera_pos(y3.point.create(w.x,w.y))
             if x and y and x>=0 and x<=width and y>0 and y<h then
                 used=used+1

@@ -1,4 +1,4 @@
--- V0.3 建筑目录（严格依据 Mono/规范/系统-建造.md 已定版）
+-- V0.4 建筑目录（严格依据 Mono/规范/系统-建造.md 已定版）
 -- 场景单位为厘米。每格 50 cm，地面格决定逻辑占地，高度按角色视觉比例定。
 local B = {
     initialWood = 2,
@@ -26,10 +26,10 @@ local B = {
         { id = 'guard',   key = 'KEY_3', num = '3', label = '防卫', enabled = true },
         { id = 'eco',     key = 'KEY_4', num = '4', label = '生态', enabled = false },
     },
-    -- V0.3 实装藤木墙与射击塔；其他槽位按规范保留可扩展结构，不埋假功能
+    -- V0.4 实装藤木墙与射击塔；其他槽位按规范保留可扩展结构，不埋假功能
     wall = {
         name = '藤木墙', category = 'defense', hotkey = 'Q',
-        enabled = true, cost = 1, max = 5, seconds = 2,
+        enabled = true, cost = 1, seconds = 2,
         blocks = true, demolishSeconds = 2, rotate = true, maxHp = 144,
         repairCost = 1, repairSeconds = 2, repairFraction = 1,
         unit = 520002, model = 134268084, scale = 1, yaw = 90,
@@ -37,29 +37,40 @@ local B = {
     },
     core = {
         name = '治疗核心', category = 'eco', hotkey = 'E',
-        enabled = false, cost = 2, max = 1, seconds = 2,
+        enabled = false, cost = 2, seconds = 2,
         blocks = false, radius = 350, heal = 4,
         model = 134270153, scale = 1, yaw = 0,
         cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 124.78, 83.19, 65.39 },
     },
     station = {
         name = '采集站', category = 'supply',
-        enabled = false, cost = 2, max = 1, seconds = 2,
+        enabled = false, cost = 2, seconds = 2,
         blocks = false,
         cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 120, 120, 90 },
     },
     tower = {
         name = '射击塔', category = 'guard', yaw = 0, radius = 600, damage = 15,
-        enabled = true, cost = 2, max = 2, seconds = 2,
+        enabled = true, cost = 2, seconds = 2,
         blocks = true, demolishSeconds = 2, maxHp = 108,
         repairCost = 1, repairSeconds = 2, repairFraction = 0.5, interval = 1, hotkey = 'Q',
         cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 180.6, 163.4, 270.2 },
     },
 }
 
+-- 正式目录只读。实例与预览共享本次运行的覆盖，重开不丢失。
+B.rules={showRange=true}
+B.runtime={}
+for _,kind in ipairs({'wall','tower','core','station'}) do
+    B.runtime[kind]=setmetatable({},{__index=B[kind]})
+end
+function B.cost(kind)
+    if B.rules.free or B.rules.unlimited then return 0 end
+    return B[kind].cost
+end
+
 -- 奇数格中心为格心，偶数格中心在格线上。旋转 90° 时互换行列，偏移 (x,y) -> (-y,x)。
 function B.pose(kind, x, y, yaw)
-    local spec = assert(B[kind])
+    local spec = assert(B.runtime[kind])
     local cols, rows = spec.cols, spec.rows
     local ox, oy = spec.anchor.x, spec.anchor.y
     if yaw == 90 then cols, rows = rows, cols; ox, oy = -oy, ox end

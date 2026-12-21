@@ -415,7 +415,7 @@ return function(player, command)
             local canW = wall.canBuild('wall')
             wallBtn:set_image(building == 'preview' and images.selected or images.button)
             wallTitle:set_text_color(canW and 242 or 154, canW and 246 or 170, canW and 250 or 181, 255)
-            setWallSub(('%d 木 [Q] %d/%d'):format(catalog.wall.cost, count or 0, catalog.wall.max))
+            setWallSub(('%d 木 [Q] ×%d'):format(catalog.cost('wall'), count or 0))
             wallSubLbl:set_text_color(canW and 255 or 230, canW and 220 or 92, canW and 142 or 82, 255)
         else
             setWallSub('')
@@ -435,7 +435,7 @@ return function(player, command)
         actionSlot(4,canDemolish and not q and '维修')
         setDockTip(q and q.action=='维修' and ('维修%s · %g 秒 · %d 木 · 补 %g 生命'):format(q.target.spec.name,q.seconds,q.cost,q.amount)
             or q and ('%s%s · %g 秒 · 预计返 %d 木'):format(q.action,q.target.spec.name,q.seconds,q.amount)
-            or action and wall.status() or showTower and ('射击塔 %d 木 [Q] · %d/%d'):format(catalog.tower.cost,wall.count('tower'),catalog.tower.max) or activeCat == 'defense' and '1-4 切类 · Q 选墙 · 零建材可查看' or '该分类暂未开放')
+            or action and wall.status() or showTower and ('射击塔 %d 木 [Q] · 已建 %d'):format(catalog.cost('tower'),wall.count('tower')) or activeCat == 'defense' and '1-4 切类 · Q 选墙 · 零建材可查看' or '该分类暂未开放')
 
         -- 居中胜负结算条
         local ended = (stage == 'win' or stage == 'lose')
@@ -449,9 +449,9 @@ return function(player, command)
         end
 
         local instruction = action and (action..'中 · 右键改令 · Esc 取消') or q and '右键取消确认' or aim and '请选择移动落点'
-            or building=='preview' and kind=='tower' and ('左键落位 · %d 木 · 右键取消'):format(catalog.tower.cost)
+            or building=='preview' and kind=='tower' and ('左键落位 · %d 木 · 右键取消'):format(catalog.cost('tower'))
             or building == 'preview' and '左键落位预扣 · T 旋转 90° · Esc 取消'
-            or building == 'work' and '施工中 · 右键撤单全额退木'
+            or building == 'work' and '施工中 · 右键撤单退还实付'
             or asset and asset.spec.damage and ('自有 · %s · 自动射击 · 射程 %d · %g 秒/击'):format(asset.state,asset.spec.radius,asset.spec.interval)
             or asset and ('自有 · '..asset.state..' · 阻挡通行')
             or order == 'gather' and '采集中 · 右键移动打断'

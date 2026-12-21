@@ -22,7 +22,7 @@ local function label(player,w,x,y,l,s,u,z)
         n:set_ui_size(104*s*u,l[4]*s*u)
         n:set_pos((tx+offset[1])*u,(ty+offset[2])*u)
         n:set_font_size(math.floor(15*s*u+.5))
-        n:set_text(w.reason or (w.spec.name..' '..w.spec.cost..' 木'))
+        n:set_text(w.reason or (w.spec.name..' '..require('buildings').cost(w.kind)..' 木'))
         n:set_visible(true)
     end
 end

@@ -1,5 +1,5 @@
 local B=require 'buildings'
-local spec=B.tower
+local spec=B.runtime.tower
 local models=require 'tower_models'
 local ring=require 'tower_ring'
 local art=require 'tower_art'
@@ -54,6 +54,7 @@ function T.preview(w,reason,player)
     if w then owner=player;w.reason=reason else ring.clear() end
 end
 function T.circle()
+    if not B.rules.showRange then return end
     local w=preview or selected
     if w then return w,spec.radius,w.reason,preview~=nil end
 end
@@ -81,10 +82,12 @@ function T.tick(parts,units,time,fight,record)
             if u then
                 local angle=w.bow:get_point():get_angle_with(u:get_point())
                 w.bow:set_facing((angle+models.offset)%360,.06)
-                w.ready=time+spec.interval
+                w.lastShot,w.ready=time,time+spec.interval
                 local hp=u:get_hp()
                 ring.fire(owner,w,u:get_point(),time)
-                w.bow:damage{target=u,type='物理',damage=spec.damage,no_miss=true}
+                if require('combat_debug').vulnerable(u) then
+                    w.bow:damage{target=u,type='物理',damage=spec.damage,no_miss=true}
+                end
                 if record then record(w,u,time,hp-(live(u) and u:get_hp() or 0)) end
                 log.info(('[Tower] hit t=%.3f target=%d base=%d actual=%.1f'):format(time,u:get_id(),spec.damage,hp-(live(u) and u:get_hp() or 0)))
             end
@@ -98,6 +101,5 @@ function T.reset()
     preview=nil
     ring.reset()
     art.draw(owner,nil)
-    spec.radius,spec.damage=600,15
 end
 return T
