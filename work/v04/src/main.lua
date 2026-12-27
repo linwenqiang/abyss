@@ -23,7 +23,7 @@ local combat = require 'combat_debug'
 local tune = require 'tune'
 local checklist = require 'checklist'
 
-local function buildingSelected(kind) return kind=='wall' or kind=='tower' end
+local function buildingSelected(kind) return kind=='base' end
 local maxLife, power = 320, 48
 local reportedStage
 local hovered, category = nil, 'defense'
@@ -167,13 +167,12 @@ local function paint()
     info.targetAtk = 18
     info.targetName = '巨蝎'
     info.spawnPaused = spawnPaused
-    local gs = grove.state()
-    info.woodStock = gs and gs.left or 0
+    info.woodStock,info.woodCapacity = grove.stock()
     info.heroCard = {
         [3] = ('攻击 %d'):format(info.heroAtk),
         [4] = ('建材 %d'):format(wall.wood()),
-        [6] = ('活木 %d/5'):format(info.woodStock),
-        [7] = ('墙 %d'):format(wall.count('wall')),
+        [6] = ('活木 %d/%d'):format(info.woodStock,info.woodCapacity),
+        [7] = ('构筑 %d'):format(wall.count()),
     }
     local current = live(focus) and focus or live(beast) and beast or (live(hero) and nearest() or nil)
     if selected == 'enemy' and live(current) then
@@ -396,7 +395,7 @@ local function finish()
         -- 复用末击的一帧缓冲，让同刻死亡依然优先判败。
         waveIndex,stage,info.waveLimit,info.eta=combat.total,'fight',combat.total,0
     end
-    if stage=='fight' and info.authority and not combat.infinite and not cleared then
+    if stage=='fight' and info.authority and waveIndex>=combat.total and not combat.infinite and not cleared then
         if not finalKill then
             finalKill=now()
         elseif now()>finalKill and not wall.resolving() then
@@ -545,6 +544,7 @@ local function command(k,index)
         return
     end
     if camera.typing() and not k:match('^INTERNAL_') then return end
+    if k=='Q' and buildingSelected(selected) and not building and not wall.quote() then selected='hero';wall.select(nil) end
     local newBuild
     for _,a in ipairs(catalog.actions) do
         if k==a.key then
@@ -557,7 +557,7 @@ local function command(k,index)
     end
     arming=nil
     if k=='KEY_5' or k=='KEY_6' then activeSlot=k=='KEY_5' and 1 or 2;say('当前槽位 '..activeSlot);refresh();return end
-    if k=='PICK_C' or k=='PICK_Z' or k=='PICK_X' then
+    if k=='PICK_G' or k=='PICK_C' or k=='PICK_Z' or k=='PICK_X' then
         if not (selecting() or stage=='fight') or not live(hero) then return end
         if building or wall.quote() or aim then say('请先结束当前操作');paint();return end
         local key=k:sub(-1)
@@ -566,10 +566,10 @@ local function command(k,index)
         refresh()
         return
     end
-    if k=='C' or k=='Z' or k=='X' or k=='V' then
+    if k=='G' or k=='C' or k=='Z' or k=='X' or k=='V' then
         if not (selecting() or stage=='fight') or not live(hero) then return end
         local slot=selected=='hero' and meme.hero or buildingSelected(selected) and wall.selection()
-        say(slot and meme.swap(slot,k,hero,index or activeSlot) or '请选建筑者、墙或塔')
+        say(slot and meme.swap(slot,k,hero,index or activeSlot) or '请选建筑者或基础构筑')
         refresh()
         return
     end
@@ -679,9 +679,9 @@ local function command(k,index)
         if k == 'B' or k == 'S' then cancelBuild(); return end
         if newBuild and building ~= 'work' then
             preview(newBuild)
-        elseif k == 'T' and building == 'preview' and wall.kind() == 'wall' then
+        elseif k == 'T' and building == 'preview' and wall.kind() == 'base' then
             local ok, reason = wall.rotate()
-            if ok then notice = nil else say(reason or '墙体无法旋转') end
+            if ok then notice = nil else say(reason or '构筑无法旋转') end
         end
         refresh()
         return
@@ -766,7 +766,7 @@ local function click(button, d)
         if aim and p and building ~= 'work' then move(p); return end
         if building ~= 'preview' then return end
         if not p then say('未取得落点，请再点地面'); paint(); return end
-        local generation, kind, yaw = round, wall.kind(), wall.yaw()
+        local generation = round
         building, notice = 'work', nil
         if order == 'move' then order, dest = 'idle', nil end
         syncOptions()
@@ -775,8 +775,9 @@ local function click(button, d)
         ok,reason,orderId = wall.place(p, function(done, why)
             if generation ~= round or building ~= 'work' then return end
             building = false
-            if kind == 'wall' and live(hero) and wall.canBuild('wall') then
-                preview('wall', yaw)
+            if done then
+                local part=wall.pick(p)
+                if part then selected='base';wall.select(part) end
             end
             local msg = why or (done and '已完工' or '未完工')
             if not done and paid and paid>0 and wall.wood() == before then msg = msg .. ' · 已退木' end
@@ -805,7 +806,7 @@ local function click(button, d)
         if not arming and u and (part=='native' or p and dist(u:get_point(),p)<=52) then target,onHero=nil,false end
         if target or onHero then u=nil end
         if arming then
-            if not target and not onHero then say('请点墙、塔或建筑者');paint();return end
+            if not target and not onHero then say('请点基础构筑或建筑者');paint();return end
             local key=arming
             arming,focus,selected=nil,nil,target and target.kind or 'hero'
             wall.select(target)
@@ -935,7 +936,7 @@ local function tick()
     syncOptions()
     finish()
     local t = now()
-    grove.step(t)
+    if live(hero) and stage~='win' and stage~='lose' then grove.step(t,wall.structures()) end
     grove.draw(t)
     if live(hero) then
         local working = (building == 'work' and wall.isWorking()) or grove.isHarvesting()
@@ -1074,8 +1075,8 @@ local function start()
         state = function()
             return {
                 stage = stage, wave = waveIndex, totalWaves = combat.total, authority=info.authority,
-                alive = aliveCount(), wood = wall.wood(), walls = wall.count('wall'),
-                selected=selected,category=category,towers=wall.count('tower'),
+                alive = aliveCount(), wood = wall.wood(), structures = wall.count(),
+                selected=selected,category=category,
                 power=info.heroAtk,grid=grid, bounds=bounds, eta=info.eta, spawnPaused = spawnPaused, godMode = combat.hero.god or false, heroHp = hp(hero),
             }
         end,
@@ -1092,7 +1093,7 @@ local function start()
             end
         end)
     end
-    local keys={ 'SPACE', 'Z', 'X', 'C', 'V', 'KEY_6', 'M', 'S', 'B', 'E', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
+    local keys={ 'SPACE', 'Z', 'X', 'C', 'G', 'V', 'KEY_6', 'M', 'S', 'B', 'E', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
         'NUM_1', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5' }
     for _,a in ipairs(catalog.actions) do keys[#keys+1]=a.key end
     for _,k in ipairs(keys) do
@@ -1120,7 +1121,7 @@ local function start()
         local dead=d and find(d.unit)
         if stage=='fight' and dead and not manual[dead] and not cleared then
             local kind=tide.get(dead)
-            if kind then meme.drop(kind.drop) end
+            if kind then meme.drop(kind.drop,waveIndex) end
             if tide.boss and dead==tide.boss.unit then info.authority=true;tide.boss.area=nil end
         end
         if not wall.resolving() then finish() end

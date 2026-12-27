@@ -1,6 +1,5 @@
 -- Project world geometry each frame. Reuse non-interactive HUD elements.
 local M={}
-local models=require 'tower_models'
 local white=require 'ui_images'.white
 local pool,arrows={},{}
 local used,unit,height,width,root,scale
@@ -41,7 +40,7 @@ function M.reset() M.clear();arrows={} end
 function M.fire(player,w,p,t)
     local dx,dy=p:get_x()-w.x,p:get_y()-w.y
     local d=math.max(1,math.sqrt(dx*dx+dy*dy))
-    local forward=92.57*models.scale/d
+    local forward=56/d
     arrows[#arrows+1]={x=w.x+dx*forward,y=w.y+dy*forward,a=p:get_x(),b=p:get_y(),start=t}
 end
 local fields={}
@@ -119,7 +118,7 @@ function M.draw(player,t,w,r,reason,preview)
         local age=t-a.start
         if age>.18 then table.remove(arrows,i)
         else
-            local x,y=project(a.x,a.y,a.bolt and 85 or 261.83*models.scale)
+            local x,y=project(a.x,a.y,a.bolt and 85 or 113)
             local u,v=project(a.a,a.b,60)
             if x and u then
                 local f=math.min(1,.32+age*5)

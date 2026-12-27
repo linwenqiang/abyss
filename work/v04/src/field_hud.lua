@@ -233,8 +233,9 @@ return function(player, command)
     end
     local actions,slots,updatePetal={},{},{}
     local badges=meme.badges
+    sprite('slot_item_bg',54,table.unpack(data.actions[2]))
     for i,a in ipairs(catalog.actions) do
-        local x,y,w,h=table.unpack(data.actions[i])
+        local x,y,w,h=table.unpack(data.actions[a.cell or i])
         local n=sprite(a.art,54,x,y,w,h)
         local state=states(n,w,h,a.key)
         local title=caption(n,0,0,w,20,13)
@@ -265,7 +266,7 @@ return function(player, command)
     for i,r in ipairs(data.inventory) do
         local x,y,w,h=table.unpack(r)
         local n=sprite('slot_item_bg',54,x,y,w,h)
-        local k=({'Z','X','C'})[i]
+        local k=({'Z','X','C','G'})[i]
         if k then
             local state=states(n,w,h,'PICK_'..k)
             image(n,art[badges[k]].id,5,4,28,28,6)
@@ -275,7 +276,7 @@ return function(player, command)
                 local picked=arming==meme.name(k)
                 state(meme.bag[k]>0,picked)
                 count(meme.name(k)..' ×'..meme.bag[k])
-                hint(picked and '已选 · 待装' or k=='C' and 'C 感能脉囊' or k..' 选中装入')
+                hint(picked and '已选 · 待装' or k=='C' and 'C 感能脉囊' or k=='G' and 'G 采集模因' or k..' 选中装入')
             end
         end
     end
@@ -405,12 +406,12 @@ return function(player, command)
         -- V4 底栏原位切换目标
         local showingEnemy = (selected == 'enemy' and beast and beast:is_exist() and beast:is_alive())
         local asset=stats.asset
-        portrait:set_image(asset and (art['portrait_'..asset.kind] or art.portrait_builder).id or showingEnemy and images.blank or art.portrait_builder.id)
+        portrait:set_image(asset and (art.portrait_wall or art.portrait_builder).id or showingEnemy and images.blank or art.portrait_builder.id)
         setClass(asset and '建筑' or showingEnemy and '敌方' or '建造')
         if asset then
             hpFraction=asset.hp/asset.maxHp
             setName(asset.spec.name)
-            setAtk(tostring(asset.spec.damage or '—'))
+            setAtk(meme.has(asset,'X') and tostring(asset.spec.damage) or meme.has(asset,'C') and '9' or '—')
             setHealth(('%d / %d'):format(math.ceil(asset.hp),asset.maxHp))
             fill:set_image_color(255,255,255,255)
         elseif showingEnemy then
@@ -460,7 +461,7 @@ return function(player, command)
         confirm(q and '确认'..q.action)
         cancel(q and '取消' or action and '取消'..action)
         setWood('建材  '..(wood or 0))
-        setTrees(('活木  %d/5'):format(stats.woodStock or 0))
+        setTrees(('活木 %d/%d'):format(stats.woodStock or 0,stats.woodCapacity or 0))
         for _,update in ipairs(actions) do update(selected,building,kind,q) end
         for _,update in ipairs(slots) do update(stats.arming) end
         local carrier=asset or selected=='hero' and meme.hero
@@ -484,17 +485,19 @@ return function(player, command)
         end
 
         local instruction = action and (action..'中 · 右键改令 · Esc 取消') or q and '右键取消确认' or aim and '请选择移动落点'
-            or building=='preview' and kind=='tower' and ('左键落位 · %d 木 · 右键取消'):format(catalog.cost('tower'))
             or building == 'preview' and '左键落位预扣 · T 旋转 90° · Esc 取消'
             or building == 'work' and '施工中 · 右键撤单退还实付'
-            or asset and asset.spec.damage and ('自有 · %s · 自动射击 · 射程 %d · %g 秒/击'):format(asset.state,meme.radius(asset,asset.spec.radius),meme.interval(asset,asset.spec.interval))
-            or asset and ('自有 · '..asset.state..' · 阻挡通行')
+            or asset and meme.has(asset,'X') and ('自动射击 · 射程 %d · %g 秒/击'):format(meme.radius(asset,asset.spec.radius),meme.interval(asset,asset.spec.interval))
+            or asset and meme.has(asset,'G') and ('%s · 半径 %d cm'):format(asset.harvesting and '自动采集 · 每 1.5 秒 +1' or '采集待机',meme.autoRadius(asset))
+            or asset and meme.has(asset,'C') and '范围脉冲 · 减速场'
+            or asset and meme.has(asset,'Z') and '耐久翻倍 · 受击反伤'
+            or asset and '空载 · 点击背包或按 Z / X / C / G 装入'
             or order == 'gather' and '采集中 · 右键移动打断'
             or ''
         if stats.boss then instruction='' end
-        setOrder(stats.arming and ('装'..stats.arming..' · 左键点墙、塔或建筑者 · 右键 / Esc 取消') or instruction)
+        setOrder(stats.arming and ('装'..stats.arming..' · 左键点构筑或建筑者 · 右键 / Esc 取消') or instruction)
         local who=asset and asset.spec.name or showingEnemy and (stats.targetName or '巨蝎') or '建筑者'
-        setWheelTitle(who..' · 模因槽')
+        setWheelTitle(who..' · '..(asset and meme.role(asset) or '模因槽'))
         if q then
             setOrder(('%s%s · %g 秒 · %s · 点击确认，右键取消'):format(q.action,q.target.spec.name,q.seconds,
                 q.action=='维修' and ('%d 木 · 补 %g 生命'):format(q.cost,q.amount) or ('预计返 %d 木'):format(q.amount)))

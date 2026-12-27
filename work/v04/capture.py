@@ -30,7 +30,9 @@ assert 'ISOLATED_COMPLETE F8' in log and 'FRAME_ERROR' not in log
 if proof['scene']=='loop_scene.lua':
     assert log.count('WATCH_POINT actor=')==29 and 'FORCED_POINT' not in log and 'SMASH targets=1' in log
     assert log.count('RALLY count=4')==2 and 'FOUR_WAVES_COMPLETE' in log and 'result=win wave=4' in log
-    assert 'RANGED source=' in log
+    assert 'RANGED source=' in log and '[Meme] 反伤' in log
+    assert '[Grove] HAND +2' in log and '[Grove] AUTO +1' in log
+    assert '[Construct] FIRE' in log and '自动采集' in log
 if proof['scene']=='native_probe.lua':
     assert 'NATIVE_DONE' in log
     sys.exit(0)
@@ -52,7 +54,7 @@ if proof['scene']=='visual.lua':
 screens=Path('E:/y3/games/2.0/game/LocalData/mcp_screenshots')
 if proof['scene']=='socket_scene.lua':
     assert 'HOTZONES actions=4 inventory=6 petals=6 world=pass' in log
-for i in range(1,13 if proof['scene']=='loop_scene.lua' else 11 if proof['scene']=='socket_scene.lua' else 10):
+for i in range(1,14 if proof['scene']=='loop_scene.lua' else 11 if proof['scene']=='socket_scene.lua' else 10):
     assert f'P0SIZE {i} 2560 1440' in log
     shutil.copyfile(screens/f"{proof['prefix']}{i:04d}.png",folder/f'e{i}.png')
     sample=next(x.split(',')[0] for x in (folder/'window.csv').read_text().splitlines() if x.split(',')[1]==str(i))

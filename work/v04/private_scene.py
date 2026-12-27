@@ -25,7 +25,7 @@ def instrument(files, scene, manifest, queue=False):
     if scene.name in ('socket_scene.lua','native_probe.lua','siege_probe.lua'):
         replace('camera02.lua','if t>=20 and t<20.5','if t>=0 then return .5,.5 end\n    if t>=20 and t<20.5')
     if scene.name=='loop_scene.lua':
-        replace('camera02.lua','if t>=20 and t<20.5', '''if t>=21 and t<21.28 then return .994,.5 end
+        replace('camera02.lua','if t>=20 and t<20.5', '''if t>=29 and t<29.21 then return .994,.5 end
     if t>=0 then return .5,.5 end
     if t>=20 and t<20.5''')
         replace('main.lua','        enemies[#enemies+1]=u', '''        trace('WATCH_POINT actor=%d',u:get_id())

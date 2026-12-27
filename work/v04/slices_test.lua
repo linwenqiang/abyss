@@ -46,15 +46,15 @@ for _,a in ipairs(B.actions) do
         assert(not find('slot_selected_cyan')._intercept)
     end
 end
-assert(table.concat(keys)=='QW')
-show('wall')
+assert(table.concat(keys)=='Q')
+show('base')
 emit('wall')
 for _,name in ipairs({'action_repair','action_dismantle'}) do
     find(name)._events['fast:左键-按下']()
 end
-assert(table.concat(keys)=='QWRD')
-show('tower')
-assert(find('portrait_tower'))
+assert(table.concat(keys)=='QRD')
+assert(find('portrait_wall'))
+for _,n in pairs(uiPool) do assert(not visible(n) or n._img~=art.action_build_tower.id) end
 step(.1)
 for line in io.lines(arg[7]) do
     local x,y,expected=line:match('(%S+) (%S+) (%S+)')

@@ -1,4 +1,4 @@
--- V0.4 建筑目录（严格依据 Mono/规范/系统-建造.md 已定版）
+-- V0.7 建筑目录（严格依据 Mono/规范/系统-建造.md 已定版）
 -- 场景单位为厘米。每格 50 cm，地面格决定逻辑占地，高度按角色视觉比例定。
 local B = {
     initialWood = 2,
@@ -10,7 +10,7 @@ local B = {
     interruptRange = 55,
     sourceHalf = 75, -- 活木 3×3 逻辑占地半宽（150×150 cm，可穿行不可叠建）
     wood = {
-        stock = 5,
+        stock = 18,
         seconds = 2,
         yield = 1,
         regen = 15,
@@ -18,55 +18,28 @@ local B = {
         model = 134226312,
         scale = 0.32,
     },
-    categories = {
-        { id = 'defense', key = 'KEY_1', num = '1', label = '工事', enabled = true },
-        { id = 'supply',  key = 'KEY_2', num = '2', label = '补给', enabled = false },
-        { id = 'guard',   key = 'KEY_3', num = '3', label = '防卫', enabled = true },
-        { id = 'eco',     key = 'KEY_4', num = '4', label = '生态', enabled = false },
-    },
-    -- V0.4 实装藤木墙与射击塔；其他槽位按规范保留可扩展结构，不埋假功能
-    wall = {
-        name = '藤木墙', category = 'defense', hotkey = 'Q',
+    base = {
+        name = '基础构筑', category = 'defense', hotkey = 'Q',
+        radius = 600, damage = 15, interval = 1,
         enabled = true, cost = 1, seconds = 2,
         blocks = true, demolishSeconds = 2, rotate = true, maxHp = 144,
         repairCost = 1, repairSeconds = 2, repairFraction = 1,
         unit = 520002, model = 134268084, scale = 2, yaw = 90,
         cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 145.97, 102.03, 123.61 },
     },
-    core = {
-        name = '治疗核心', category = 'eco', hotkey = 'E',
-        enabled = false, cost = 2, seconds = 2,
-        blocks = false, radius = 350, heal = 4,
-        model = 134270153, scale = 1, yaw = 0,
-        cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 124.78, 83.19, 65.39 },
-    },
-    station = {
-        name = '采集站', category = 'supply',
-        enabled = false, cost = 2, seconds = 2,
-        blocks = false,
-        cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 120, 120, 90 },
-    },
-    tower = {
-        name = '射击塔', category = 'guard', yaw = 0, radius = 600, damage = 15,
-        enabled = true, cost = 2, seconds = 2,
-        blocks = true, demolishSeconds = 2, maxHp = 108,
-        repairCost = 1, repairSeconds = 2, repairFraction = 0.5, interval = 1, hotkey = 'W',
-        cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 180.6, 163.4, 270.2 },
-    },
 }
 
 B.actions={
-    {key=B.wall.hotkey, kind='wall', art='action_build_wall', name=B.wall.name},
-    {key=B.tower.hotkey, kind='tower', art='action_build_tower', name=B.tower.name},
-    {key='R', command='REPAIR', art='action_repair', name='维修'},
-    {key='D', command='DEMOLISH', art='action_dismantle', name='拆除'},
+    {key='Q', kind='base', art='action_build_wall', name=B.base.name},
+    {key='R', cell=3, command='REPAIR', art='action_repair', name='维修'},
+    {key='D', cell=4, command='DEMOLISH', art='action_dismantle', name='拆除'},
 }
 
 -- Quoting disables the original buttons so a double tap cannot spend resources.
 function B.actionKey(a,selected,busy,quote)
     if a.kind then
         if selected=='hero' and busy~='work' then return a.key end
-    elseif (selected=='wall' or selected=='tower') and not busy then
+    elseif selected=='base' and not busy then
         if not quote then return a.command end
     end
 end

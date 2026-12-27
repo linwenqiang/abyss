@@ -1,5 +1,5 @@
--- V0.1 场边活木手采模块（精简吸收自 work/sboxC3/src/grove.lua）
--- 规范（Mono/规范/系统-建造.md）：1 处活木、储量 5、手采 2 秒/次、枯竭后 15 秒再生。
+-- 手采与自动采集共用库存、再生时钟和入账路径。
+local meme=require 'meme'
 local B = require 'buildings'
 local wall = require 'wall'
 
@@ -51,8 +51,16 @@ function M.isHarvesting()
     return M.active ~= nil and M.active.started ~= nil
 end
 
+function M.stock()
+    local left,capacity=0,0
+    for _,n in ipairs(M.nodes) do
+        left,capacity=left+n.left,capacity+n.capacity
+    end
+    return left,capacity
+end
+
 function M.state()
-    local n = M.nodes[1]
+    local n = M.active or M.nodes[1]
     if not n then return nil end
     return {
         left = n.left,
@@ -79,17 +87,17 @@ function M.draw(t)
     for _, n in ipairs(M.nodes) do
         local s
         local color = green
-        local font = 17
+        local font = 15
         if n.left <= 0 then
             local leftSec = math.ceil(math.max(0, (n.empty or t) + woodCfg.regen - t))
-            s = ('再生 %ds → 0'):format(leftSec)
+            s = ('再生 %ds'):format(leftSec)
             color = dim
         elseif n == M.active and M.progress then
             s = M.progress
             color = amber
             font = 18
         else
-            s = ('活木 · 剩 %d/%d'):format(n.left, n.capacity)
+            s = ('活木 %d'):format(n.left)
         end
         show(n.p, s, 82, color, font)
         if n.hitAt and t - n.hitAt < .65 then
@@ -126,14 +134,20 @@ function M.reset(p, h, say)
     end
     M.hide()
     M.nodes = {}
-    -- V0.1 固定场边 1 处活木（西侧开阔平地）
-    local points = { point(-765, 105) }
+    -- 四处近点，十处拓展点。东侧留出来敌通道。
+    local points = {
+        point(-765,105), point(-490,-405), point(50,-505), point(-380,630),
+        point(-1530,-770), point(-935,-780), point(-135,-950), point(630,-895),
+        point(1375,-650), point(-1475,-150), point(-1360,555), point(-900,890),
+        point(250,850), point(950,795),
+    }
     wall.sources(points)
     for i, pos in ipairs(points) do
         local u = y3.unit.create_unit(owner, 520020, pos, 50)
         if u then
             u:set_name_show_type('无')
             u:set_alert_range(0)
+            u:set_collision_radius(0)
             for _, state in ipairs({ '禁止普攻', '禁止移动', '无敌', '无法被选中', '无法被攻击', '无视动态碰撞', 'AI无视' }) do
                 u:add_state(state)
             end
@@ -178,19 +192,41 @@ local function face(p, n)
     end
 end
 
-local function collect(n, t, amount)
+local function collect(n, t, amount, w)
     local count = math.min(n.left, amount)
     if count <= 0 then return end
     n.left = n.left - count
     if n.left == 0 then n.empty = t end
-    wall.addWood(count)
+    wall.addWood(count,w and '自动采集' or '手采')
     n.hitAt, n.gain = t, count
     if n.u and n.u:is_exist() then
         n.u:set_scale(treeScale * .9)
         n.restore = t + .12
     end
     if log and log.info then
-        log.info(('[AbyssV01Grove] HAND +%d left=%d balance=%d'):format(count, n.left, wall.wood()))
+        log.info(('[Grove] %s +%d left=%d balance=%d'):format(w and 'AUTO' or 'HAND',count,n.left,wall.wood()))
+    end
+end
+
+local function automate(w,t)
+    if not meme.active(w,'G') then
+        w.harvestAt,w.harvesting=nil,nil
+        return
+    end
+    local nearest,best=nil,meme.autoRadius(w)^2
+    for _,n in ipairs(M.nodes) do
+        if n.left>0 then
+            local d=(n.p:get_x()-w.x)^2+(n.p:get_y()-w.y)^2
+            if d<=best then best,nearest=d,n end
+        end
+    end
+    w.harvesting=nearest
+    if not nearest then w.harvestAt=nil;return end
+    w.harvestAt=w.harvestAt or t+1.5
+    if t+1e-6>=w.harvestAt then
+        collect(nearest,t,1,w)
+        meme.flash(w,'自动采集 +1')
+        w.harvestAt=t+1.5
     end
 end
 
@@ -245,10 +281,11 @@ gather = function(n, t)
         return
     end
     local seconds = woodCfg.seconds
-    n.work=n.work+(t-n.lastWork)*require('meme').rate()
+    local enhanced=meme.has(meme.hero,'G')
+    n.work=n.work+(t-n.lastWork)*meme.rate()*(enhanced and 2 or 1)
     n.lastWork=t
     if n.work + 1e-6 >= seconds then
-        collect(n, t, woodCfg.yield)
+        collect(n,t,woodCfg.yield*(enhanced and 2 or 1))
         n.started,n.work = t,0
         if n.left <= 0 then
             M.stop()
@@ -262,7 +299,7 @@ gather = function(n, t)
     end
 end
 
-function M.step(t)
+function M.step(t,structures)
     for _, n in ipairs(M.nodes) do
         if n.restore and t >= n.restore then
             if n.u and n.u:is_exist() then n.u:set_scale(treeScale) end
@@ -276,6 +313,8 @@ function M.step(t)
         end
     end
     if M.active then gather(M.active, t) end
+    for _,w in ipairs(structures or {}) do automate(w,t) end
+    if M.active and M.active.left<=0 then M.stop() end
 end
 
 return M

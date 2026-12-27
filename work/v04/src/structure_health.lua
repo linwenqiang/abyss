@@ -103,7 +103,7 @@ function M.draw(player,parts,hero,time,step,enemies)
     for _,w in ipairs(parts) do
         local show=rules.showHealth or w.hp<w.maxHp
         if w.hp>0 and (show or meme.count(w)>0 or w.job) then
-            local z=w.spec and w.spec.sizeCm and w.spec.sizeCm[3] or (w.bow and 270 or 124)
+            local z=w.spec and w.spec.sizeCm and w.spec.sizeCm[3] or 124
             draw(w,y3.point.create(w.x,w.y,z),26,w.hp,w.maxHp,show)
         elseif w.hp==w.maxHp then
             history[w]={tail=1,time=time}

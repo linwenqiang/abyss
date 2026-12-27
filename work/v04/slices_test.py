@@ -73,8 +73,8 @@ def compare(state, rows, width, height):
              'bar_bottom_track','icon_essence_purple','icon_element_cyan',
              'wheel_outer_frame','wheel_vortex_core','wheel_energy_ring','wheel_title_plate']
     names += [f'wheel_petal_{i:02}' for i in range(1,7)]
-    actions = ['action_build_wall','action_build_tower','action_repair','action_dismantle']
-    names += actions[:2] if state=='hero' else actions[2:]
+    actions = ['action_build_wall','action_repair','action_dismantle']
+    names += actions[:1] if state=='hero' else actions[1:]
     expected = [(k,assets[k]['x'],assets[k]['y'],assets[k]['logical_w'],assets[k]['logical_h']) for k in names]
     expected += [('slot_item_bg',*r) for r in layout['inventory']]
     max_error = 0

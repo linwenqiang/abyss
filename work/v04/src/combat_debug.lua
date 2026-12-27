@@ -163,7 +163,8 @@ function C.init(ctx)
     action('thorn','发放棘甲(+1)',function() meme.grant('Z') end,ctx.active)
     action('swift','发放疾锋(+1)',function() meme.grant('X') end,ctx.active)
     action('pulse','发放感能脉囊(+1)',function() meme.grant('C') end,ctx.active)
-    action('empty','清空模因',function() meme.bag={Z=0,X=0,C=0} end,ctx.active,'只清空背包，已装入的保留')
+    action('gather','发放采集模因(+1)',function() meme.grant('G') end,ctx.active)
+    action('empty','清空模因',function() meme.bag={Z=0,X=0,C=0,G=0} end,ctx.active,'只清空背包，已装入的保留')
     local function attr(key,label,min,max,step,unit,default)
         local settings=prefix=='hero.' and C.hero or C.monster
         local list=settings==C.hero and ctx.heroes or ctx.monsters

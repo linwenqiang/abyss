@@ -1,4 +1,4 @@
--- 墙塔共用预约、实例和通行图。落位预扣，全部部件与阻挡成功后才发布实例。
+-- 基础构筑共用预约、实例和通行图。落位预扣，全部部件与阻挡成功后才发布实例。
 local B=require 'buildings'
 local M={}
 local meme=require 'meme'
@@ -9,7 +9,7 @@ local health=require 'structure_health'
 local LIMIT, STEP = B.limit,.05
 local draft, routeTimer
 local wall={parts={}}
-local spill, coreLabels, unsupported = {}, {}, {}
+local spill, unsupported = {}, {}
 local rules=B.rules
 local enemies,entries={},{}
 local shownEntries=0
@@ -51,7 +51,6 @@ function M.select(w)
     if quote and quote.target~=w then quote=nil end
     if selected and live(selected.unit) then selected.unit:set_outline_visible(false) end
     selected=w
-    tower.select(w and w.kind=='tower' and w or nil)
     if w and w.unit then
         w.unit:set_outlined_color(92,238,231)
         w.unit:set_outline_visible(true)
@@ -73,8 +72,7 @@ function M.pick(p,arming)
     if not p then return end
     local best,score
     for _,w in pairs(instances) do
-        -- 普通点地保留塔的旧边界，指定模因目标时塔也可点整块占地。
-        if M.valid(w) and gap(w,p)==0 and (arming or not w.bow or distance(p,at(w.x,w.y))<=B.pickRadius) then
+        if M.valid(w) and gap(w,p)==0 then
             local d=(p:get_x()-w.x)^2+(p:get_y()-w.y)^2
             if not score or d<score then best,score=w,d end
         end
@@ -88,7 +86,7 @@ function M.pick(p,arming)
             local a,b=y3.game.world_pos_to_camera_pos(at(w.x,w.y))
             if a and b then
                 local dx,dy=(x-a)*1080/h,(y-b)*1080/h
-                local height=w.bow and 116 or 68
+                local height=68
                 local d=dx*dx+(dy-height*.4)^2
                 if math.abs(dx)<=42 and dy>=10 and dy<=height and (not score or d<score) then
                     best,score=w,d
@@ -97,10 +95,6 @@ function M.pick(p,arming)
         end
     end
     return best
-end
-function M.towerAt(p)
-    local w=M.at(p)
-    if w and w.kind=='tower' then return w end
 end
 -- 表在本局内继续追加怪物；读实时位置，尸体与已移除单位都不占工地。
 function M.configure(units,points,amount,spawn,player,hero)
@@ -114,8 +108,12 @@ local function primaryEntry()
 end
 function M.count(kind)
     prune()
-    local parts=built[kind or 'wall']
+    local parts=built[kind or 'base']
     return parts and #parts or 0
+end
+function M.structures()
+    prune()
+    return built.base or {}
 end
 function M.wood() return account.balance end
 function M.ledger() return account.entries end
@@ -143,9 +141,9 @@ function M.previewing()
 end
 function M.unlimited() return rules.unlimited or false end
 function M.setUnlimited(value) rules.unlimited=value end
-function M.seconds() return rules.instant and 0 or B.runtime.wall.seconds end
+function M.seconds() return rules.instant and 0 or B.runtime.base.seconds end
 function M.setSeconds(value)
-    B.runtime.wall.seconds,B.runtime.tower.seconds=value,value
+    B.runtime.base.seconds=value
 end
 function M.setMaxHp(kind,value)
     B.runtime[kind].maxHp=value
@@ -160,23 +158,19 @@ function M.repairAll()
     end
 end
 function M.setInterval(value)
-    B.runtime.tower.interval=value
-    for _,w in ipairs(built.tower or {}) do
+    B.runtime.base.interval=value
+    for _,w in ipairs(built.base or {}) do
         if w.lastShot then w.ready=w.lastShot+meme.interval(w,value) end
     end
 end
 function M.yaw() return draft and draft.yaw end
 function M.kind() return draft and draft.kind or nil end
 function M.status() return draft and draft.status or nil end
-function M.nearCore(hero)
-    local core=built.core and built.core[1]
-    return core~=nil and live(hero) and distance(hero:get_point(),at(core.x,core.y))<=B.core.radius
-end
 function M.canBuild(kind)
-    local spec=B.runtime[kind or 'wall']
-    if type(spec)~='table' or spec.enabled==false then return false,'暂未开放' end
+    local spec=B.runtime[kind or 'base']
+    if (kind and kind~='base') or type(spec)~='table' or spec.enabled==false then return false,'暂未开放' end
     if spec.max and M.count(kind)>=spec.max then return false,'已建满' end
-    if account.balance<B.cost(kind or 'wall') then return false,'建材不足' end
+    if account.balance<B.cost(kind or 'base') then return false,'建材不足' end
     return true
 end
 function M.spawnOffset(hero)
@@ -572,7 +566,6 @@ local function clearModel(d)
     d.mx,d.my,d.angle=nil,nil,nil
 end
 local function showModel(d,w)
-    if d.kind=='tower' then return end
     if not w then clearModel(d); return end
     if d.mx==w.mx and d.my==w.my and d.angle==w.yaw then return end
     clearModel(d)
@@ -642,7 +635,7 @@ function M.diagnostics(player,p,grid,bounds,target,scale)
     if not p then return end
     local mark=projector(probes,player,4)
     if grid then
-        local w=B.pose('wall',p:get_x(),p:get_y(),0)
+        local w=B.pose('base',p:get_x(),p:get_y(),0)
         for i,cell in ipairs(w.cells) do mark(i,cell,'□',20,90,228,218) end
     end
     if bounds then
@@ -653,15 +646,6 @@ function M.diagnostics(player,p,grid,bounds,target,scale)
     end
 end
 
--- 无展示模型时使用独立的世界投影。完工后随镜头更新，不随新工地隐藏。
-local function updateCore()
-    local core=built.core and built.core[1]
-    if not core or not core.marker then return end
-    local mark=projector(coreLabels,core.marker,22)
-    mark(1,core.center,'＋',32,105,251,163,0)
-    mark(2,core.center,'治疗核心',17,178,255,207,26)
-    for i,p in ipairs(core.ring) do mark(2+i,p,'●',9,113,238,163,0,150) end
-end
 local function draw(d,w,reason)
     local mark=projector(labels,d.player,50)
     hide(labels)
@@ -672,14 +656,6 @@ local function draw(d,w,reason)
         end
         if not d.site and #wall.parts==0 then mark(2,d.middle,'◇',27,255,230,153) end
     end
-    if d.kind=='tower' then
-        if not d.site then
-            -- 射击塔预览的格、投影、标签由 tower_art 同步定位，施工后再显示进度。
-            tower.preview(w,reason,d.player)
-            return
-        end
-        tower.preview(nil)
-    end
     if not w then return end
     local r,g,b=reason and 230 or 74,reason and 92 or 214,reason and 82 or 150
     -- 标记直接投影将要写入的格点，中心、站位、范围均从这个落位对象读取。
@@ -687,7 +663,7 @@ local function draw(d,w,reason)
         mark(3+i,p,reason and '×' or '■',15,r,g,b,0,155)
     end
     local center=at(w.x,w.y)
-    if not d.model and d.kind~='tower' then
+    if not d.model then
         if d.spec.blocks then
             mark(3,center,reason and '×' or (w.yaw==90 and '┃' or '━━━'),22,r,g,b)
         else
@@ -701,17 +677,8 @@ local function draw(d,w,reason)
     end
     mark(14,center,d.status,18,r,g,b,d.ticks and 56 or 40)
     if not reason and (d.stand or w.stand) and not d.ticks then mark(15,d.stand or w.stand,'◇ 施工',15,255,222,160) end
-    if d.kind=='tower' then return end
-    if d.spec.radius and rules.showRange then
-        for i=1,24 do
-            local theta=i*math.pi/12
-            local p=at(w.x+math.cos(theta)*d.spec.radius,w.y+math.sin(theta)*d.spec.radius)
-            mark(15+i,p,'●',10,r,g,b,0,180)
-        end
-    end
 end
 local function dismantle(w)
-    if w.kind=='tower' then tower.destroy(w) end
     clearModel(w)
     if w.unit and w.unit:is_exist() then w.unit:remove() end
     for i=1,w.sealed or 0 do y3.ground.set_collision(w.cells[i],false,true,false) end
@@ -719,9 +686,7 @@ local function dismantle(w)
 end
 local function build(w,d)
     local adjacent={}
-    if w.kind=='tower' then
-        tower.create(w,d.player)
-    elseif w.spec.unit then
+    if w.spec.unit then
         -- 物编建筑可能额外占用相邻一排。只标记本次创建前可走、创建后立即
         -- 发生变化的外圈格，不改地图原有阻挡，也不对其他位置放宽判定。
         for dx=-2,2 do for dy=-2,2 do
@@ -747,22 +712,12 @@ local function build(w,d)
             u:set_point(origin,false)
             assert(distance(u:get_point(),origin)<=1,'unit origin differs from footprint')
         end
-    elseif d.model then
-        w.model,w.deleteModel=d.model,d.deleteModel
-        d.model,d.deleteModel=nil,nil
-    else
-        w.marker,w.center,w.ring=d.player,at(w.x,w.y),{}
-        for i=1,20 do
-            local angle=i*math.pi/10
-            w.ring[i]=at(w.x+math.cos(angle)*w.spec.radius,w.y+math.sin(angle)*w.spec.radius)
-        end
     end
     -- 原生部件仅用来结算物理减伤，预留血量避免引擎在读取差值前销毁部件。
-    local body=w.unit or w.mast
+    local body=w.unit
     if body then
         -- 普通单位换模后受击仍会自行走位，建筑只允许横弩转向。
         body:add_state('禁止移动')
-        if w.bow then w.bow:add_state('禁止移动') end
         body:set_attr('生命恢复',0)
         -- 巨蝎可调至 9999 攻击，承伤部件必须能活过单次测量。
         body:set_attr('最大生命',20000)
@@ -796,13 +751,11 @@ local function refreshLayout(changed)
             advance(u,path)
         end
     end
-    updateCore()
     if not routeTimer then
         local active=paths
         routeTimer=y3.timer.loop(STEP,function()
             if paths~=active then return end
             if #wall.parts>0 then for u,path in pairs(paths) do advance(u,path) end end
-            updateCore()
         end,'Abyss wall route')
     end
 end
@@ -845,7 +798,7 @@ local function commit(d)
     w.round,w.id,w.paid=round,d.orderId,d.paid
     w.owner,w.payer,w.issuer,w.builder=d.player,d.player,d.player,d.hero
     w.hp,w.maxHp,w.blocks=d.spec.maxHp,d.spec.maxHp,d.spec.blocks
-    w.parts=w.unit and {w.unit} or {w.mast,w.bow}
+    w.parts={w.unit}
     w.state='完工'
     instances[w.id]=w
     for _,u in ipairs(w.parts) do byPart[u]=w end
@@ -866,7 +819,6 @@ function M.cancel()
         d.site.job=nil
         if M.valid(d.site) then d.site.state='完工' end
     end
-    tower.preview(nil)
     if d.paid and account.finish(d.orderId,false) then
         trace('REFUND order=%d kind=%s amount=%d wood=%d',d.orderId,d.kind,d.paid,account.balance)
         d.paid=nil
@@ -1050,7 +1002,7 @@ end
 function M.begin(player,hero,kind,yaw)
     if not live(hero) then return false,'角色无法施工' end
     if draft then return false,'正在建造' end
-    kind=kind or 'wall'
+    kind=kind or 'base'
     local ok,why=M.canBuild(kind)
     if not ok and why~='建材不足' then return false,why end
     if not player or (owner and player~=owner) or (builder and hero~=builder) then return false,'无建造权限' end
@@ -1069,7 +1021,7 @@ function M.begin(player,hero,kind,yaw)
     return true
 end
 function M.rotate()
-    if not draft or draft.site or not draft.spec.rotate then return false,'仅墙体预览可旋转' end
+    if not draft or draft.site or not draft.spec.rotate then return false,'仅构筑预览可旋转' end
     draft.yaw=draft.yaw==90 and 0 or 90
     tick(draft)
     return true
@@ -1152,7 +1104,7 @@ function M.canStrike(p,w,u)
 end
 local function measure(u,w)
     if active or not live(u) or not require("combat_debug").canAttack(u) or not M.canStrike(u:get_point(),w,u) then return nil,'不可命中' end
-    local body=w.unit or w.mast
+    local body=w.unit
     if not u:is_enemy(body) then return nil,'友军' end
     local hit=swing(u)
     if not hit then return nil,'未就绪' end
@@ -1191,7 +1143,7 @@ function M.strike(u,w)
     local hit,why=measure(u,w)
     if not hit then return nil,why end
     apply(w,hit)
-    if hit.actual>0 then meme.reflect(w,u,w.unit or w.mast) end
+    if hit.actual>0 then meme.reflect(w,u,w.unit) end
     if hit.lethal then prune() elseif hit.actual>0 then M.interrupt(w) end
     return hit
 end
@@ -1210,13 +1162,13 @@ local function drawSockets(t)
         i=i+1
         local z=meme.has(w,'Z')
         local label=w.flash
-        local shift=w.kind=='wall' and w.flash and t<w.expires and 46 or 0
+        local shift=w.kind=='base' and w.flash and t<w.expires and 46 or 0
         shade(i,p,label,21,14,19,25,offset-1.5,nil,shift)
         mark(i,p,label,21,z and 255 or 68,z and 181 or 243,z and 54 or 255,offset,nil,shift)
     end
     if meme.count(meme.hero)>0 and live(builder) then tag(meme.hero,builder:get_point(),134) end
     for _,w in ipairs(wall.parts) do
-        if meme.count(w)>0 then tag(w,at(w.x,w.y),w.bow and 166 or 130) end
+        if meme.count(w)>0 then tag(w,at(w.x,w.y),130) end
     end
     for n=i+1,#tags do tags[n]:set_visible(false);shadows[n]:set_visible(false) end
 end
@@ -1236,7 +1188,7 @@ function M.smash(u,area)
         if M.valid(w) and not rules.invincible and tide.inside(area,w.x,w.y) then
             apply(w,{source=u:get_id(),target=w.id,seq=0,time=now(),interval=7,actual=94})
             M.interrupt(w)
-            meme.reflect(w,u,w.unit or w.mast)
+            meme.reflect(w,u,w.unit)
             n=n+1
         end
     end
@@ -1259,8 +1211,8 @@ local function aura(t,fight)
     local pulse=fight and live(builder) and meme.has(meme.hero,'C')
     local origin=pulse and builder:get_point()
     if fight then
-        for _,w in ipairs(built.wall or {}) do
-            if meme.has(w,'C') then effects.field(w.x,w.y,315) end
+        for _,w in ipairs(built.base or {}) do
+            if meme.active(w,'C') then effects.field(w.x,w.y,meme.pulseRadius) end
         end
     end
     local shock=false
@@ -1271,8 +1223,8 @@ local function aura(t,fight)
             if close and t>=(meme.hero.nextPulse or 0) then shock=true end
             local fog=false
             if fight then
-                for _,w in ipairs(built.wall or {}) do
-                    if meme.has(w,'C') and gap(w,u:get_point())<=240 then fog=true;break end
+                for _,w in ipairs(built.base or {}) do
+                    if meme.active(w,'C') and distance(at(w.x,w.y),u:get_point())<=meme.pulseRadius then fog=true;break end
                 end
             end
             if fog or (close and t>=(meme.hero.nextPulse or 0)) then
@@ -1282,8 +1234,8 @@ local function aura(t,fight)
                     u:set_attr('移动速度',u:get_attr('移动速度','基础')-slow.speed)
                     u:set_attr('攻击速度',u:get_attr('攻击速度','基础')-slow.rate)
                 end
-                slow.untilTime=math.max(slow.untilTime or 0,t+(close and 1.45 or .25))
-            elseif slow and (not fight or t>=slow.untilTime) then
+                slow.untilTime=math.max(slow.untilTime or 0,t+(close and 1.45 or 0))
+            elseif slow and (not fight or not pulse or t>=slow.untilTime) then
                 u:set_attr('移动速度',u:get_attr('移动速度','基础')+slow.speed)
                 u:set_attr('攻击速度',u:get_attr('攻击速度','基础')+slow.rate)
                 slows[u]=nil
@@ -1296,8 +1248,8 @@ local function aura(t,fight)
     end
 end
 function M.defend(t,fight,attacks)
-    aura(t,fight)
     prune()
+    aura(t,fight)
     local pending={}
     if fight and arrived and not attacks then
         attacks=live(builder) and brain.pack(enemies,builder,M.hunt) or {}
@@ -1309,16 +1261,13 @@ function M.defend(t,fight,attacks)
             if hit then pending[#pending+1]={target=a.target,hit=hit,source=a.source} end
         end
     end
-    tower.tick(built.tower or {},enemies,t,fight,brain.record)
+    tower.tick(built.base or {},enemies,t,fight,brain.record,owner,selected)
     for _,a in ipairs(pending) do
         local w=a.target
         apply(w,a.hit)
-        if a.hit.actual>0 then meme.reflect(w,a.source,w.unit or w.mast) end
+        if a.hit.actual>0 then meme.reflect(w,a.source,w.unit) end
     end
     if fight then
-        for _,w in ipairs(built.wall or {}) do
-            if w.hp>0 then meme.cut(w,t,enemies,w.unit,function(p) return gap(w,p)<=180 end) end
-        end
         if live(builder) then
             meme.cut(meme.hero,t,enemies,builder,function(p)
                 local origin=builder:get_point()
@@ -1350,7 +1299,6 @@ function M.reset()
     if routeTimer then routeTimer:remove(); routeTimer=nil end
     paths={}
     for _,parts in pairs(built) do for _,part in ipairs(parts) do dismantle(part) end end
-    hide(coreLabels)
     wall,built,account,spill={parts={}},{},materials(B.initialWood),{}
     enemies,entries,sourcePoints={},{},{}
     nextOrderId=0

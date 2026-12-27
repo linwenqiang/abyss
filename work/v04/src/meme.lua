@@ -19,23 +19,43 @@ function M.count(w)
     for _,slot in ipairs(M.slots(w)) do if slot.item then n=n+1 end end
     return n
 end
+M.pulseRadius=520
+function M.active(w,key)
+    return w.hp>0 and not (w.job and w.job.action=='拆除') and M.has(w,key)
+end
 function M.radius(w,base) return base+(M.has(w,'C') and 240 or 0) end
-M.badges={Z='meme_thorn_amber',X='meme_swift_cyan',C='wheel_vortex_core'}
-local names={Z='棘甲',X='疾锋',C='感能'}
+M.badges={Z='meme_thorn_amber',X='meme_swift_cyan',C='wheel_vortex_core',G='icon_essence_purple'}
+local names={Z='棘甲',X='疾锋',C='感能',G='采集'}
 function M.reset()
     M.reward=nil
-    M.bag,M.hero={Z=1,X=1,C=1},{}
+    M.bag,M.hero,M.first={Z=1,X=1,C=1,G=1},{},{}
 end
 M.reset()
 function M.name(k) return names[k] or '空' end
 function M.status()
-    return ('棘甲 x%d · 疾锋 x%d · 感能 x%d'):format(M.bag.Z,M.bag.X,M.bag.C)
+    return ('棘甲 x%d · 疾锋 x%d · 感能 x%d · 采集 x%d'):format(M.bag.Z,M.bag.X,M.bag.C,M.bag.G)
 end
 function M.grant(k) M.bag[k]=M.bag[k]+1 end
-function M.drop(k)
+function M.role(w)
+    local parts={}
+    for _,s in ipairs(M.slots(w)) do
+        if s.item then parts[#parts+1]=names[s.item] end
+    end
+    if #parts==0 then return '空载' end
+    if #parts==1 and parts[1]=='采集' then return '自动采集' end
+    return table.concat(parts,'+')
+end
+function M.autoRadius(w) return M.has(w,'C') and 680 or 520 end
+function M.drop(k,wave)
     if not names[k] then return end
     M.grant(k)
     M.reward='击杀入包 · '..names[k]..' +1'
+    if wave and not M.first[wave] then
+        M.first[wave]=true
+        local bonus=({'G','C','X','Z'})[(wave-1)%4+1]
+        M.grant(bonus)
+        M.reward='首杀 · '..names[k]..' +1 · '..names[bonus]..' +1'
+    end
     M.untilTime=y3.game.current_game_run_time()+2
 end
 function M.rate() return M.has(M.hero,'X') and 2 or 1 end
@@ -59,6 +79,8 @@ function M.swap(w,k,hero,index)
     if k then M.bag[k]=M.bag[k]-1 end
     slot.item=k
     w.socket,w.flash=w.slots[1].item,nil
+    if old=='G' or k=='G' then w.harvestAt,w.harvesting=nil,nil end
+    -- 攻击冷却属于载体。卸下后停止执行，快速重装也不能提前攻击。
     if w==M.hero then
         if old=='X' or k=='X' then
             hero:set_attr('移动速度',hero:get_attr('移动速度','基础')+(k=='X' and 180 or -180))

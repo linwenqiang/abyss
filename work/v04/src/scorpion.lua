@@ -254,7 +254,7 @@ function S.new(nav)
             if nearest~=s.near then s.near,s.review=nearest,nil end
         end
         for w,r in pairs(s.sources) do
-            if t-r.time>MEMORY or w~=HERO and (not nav.valid(w) or r.epoch~=w.disarm or not u:is_enemy(w.mast or w.unit)) then
+            if t-r.time>MEMORY or w~=HERO and (not nav.valid(w) or r.epoch~=w.disarm or not u:is_enemy(w.unit)) then
                 s.sources[w]=nil
                 s.review=nil
             end

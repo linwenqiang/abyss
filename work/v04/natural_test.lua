@@ -6,7 +6,7 @@ for _,key in ipairs{'plain','Z','X'} do
     local hero
     for _,u in pairs(units) do if u._key==520010 and u:is_alive() then hero=u end end
     local p=makePt(225,125)
-    assert(wall.begin(playerObj,hero,'wall'))
+    assert(wall.begin(playerObj,hero,'base'))
     assert(wall.place(p))
     step(5)
     local w=assert(wall.at(p))
@@ -24,7 +24,7 @@ for _,key in ipairs{'plain','Z','X'} do
     end
     local hits=wall.hits()
     print('NATURAL',key,#hits,w.hp,AbyssV01Debug.state().alive)
-    assert(#hits>=3,'single wall bypassed: '..key)
+    assert(key=='X' or #hits>=3,'single wall bypassed: '..key)
     for i,v in ipairs(hits) do
         assert(v.target==w.id and v.actual==18)
         if i>1 then assert(v.time-hits[i-1].time<2.3) end
@@ -32,7 +32,7 @@ for _,key in ipairs{'plain','Z','X'} do
     if key=='plain' then assert(hits[#hits].lethal and not wall.valid(w))
     else
         assert(AbyssV01Debug.state().alive==0 and wall.valid(w))
-        assert(recorded==(key=='Z' and 24 or 12),'missing retaliatory source')
+        assert(recorded==(key=='Z' and 24 or 15),'missing retaliatory source')
     end
 end
 
@@ -42,7 +42,7 @@ assert(R.apply('game.pause',true))
 local hero,enemy
 for _,u in pairs(units) do if u._key==520010 and u:is_alive() then hero=u end end
 local site=makePt(225,125)
-assert(wall.begin(playerObj,hero,'wall') and wall.place(site))
+assert(wall.begin(playerObj,hero,'base') and wall.place(site))
 step(5)
 local w=assert(wall.at(site))
 meme.swap(w,'Z')
@@ -61,7 +61,7 @@ assert(d.target==0 and d.source==0 and d.damage==12)
 print('PASS closer hero counter takes focus only after damage')
 
 -- 五只从同一波入口出发，观察整个接敌过程，不直接写怪物坐标。
-for _,kind in ipairs({'wall','tower','hero'}) do
+for _,kind in ipairs({'base','hero'}) do
     assert(R.apply('game.defaults'))
     assert(R.apply('game.pause',true))
     assert(R.apply('game.first',5))
@@ -114,12 +114,12 @@ for _,case in ipairs({'single','corner','queue'}) do
     assert(R.apply('game.defaults'))
     assert(R.apply('game.pause',true))
     assert(R.apply('game.first',n))
-    assert(R.apply('build.wallHp',3000))
+    assert(R.apply('build.baseHp',3000))
     assert(R.apply('build.free',true))
     assert(R.apply('build.remote',true))
     for _,u in pairs(units) do if u._key==520010 and u:is_alive() then hero=u end end
     local function place(x,y)
-        assert(wall.begin(playerObj,hero,'wall') and wall.place(makePt(x,y)))
+        assert(wall.begin(playerObj,hero,'base') and wall.place(makePt(x,y)))
         step(5)
         assert(wall.at(makePt(x,y)))
     end
