@@ -57,6 +57,19 @@ target:set_point(makePt(h._x+110,h._y))
 hit.damage=h:get_attr('物理攻击')
 local before=target:get_hp()''')
 tower = adapt(tower, "print('PASS builder attribute", "target:set_point(start)\nprint('PASS builder attribute")
+# V4 has direct Q/W actions. Keep the preview/selection precedence case
+# at the underlying build seam, since a selected tower now exposes R/D.
+tower = tower.replace("key('Q')", "key('W')")
+tower = adapt(tower, "visibleImage(images.deck)._parent", "visibleImage(require('ui_v4').atlas.portrait_builder.id)")
+tower = adapt(tower, "key('W')\nB.runtime.tower.radius=650", "key('W')\nassert(not wall.previewing())\nassert(wall.begin(playerObj,h,'tower'))\nstep(.1)\nB.runtime.tower.radius=650")
+tower = adapt(tower, "key('ESCAPE')\nassert(T.circle()==built", "wall.cancel()\nassert(T.circle()==built")
+d1=(here.parent / "v03/replay.lua").read_text(encoding="utf8")
+d1=adapt(d1,"key('KEY_3')\n    key('Q')","key('KEY_3')\n    key('W')")
+d1=adapt(d1,"key(tab)\n        key('Q')",'''key(tab)
+        assert(not wall.previewing())
+        key('Q')
+        assert(wall.kind()=='wall')
+        key('ESCAPE')''')
 d6 = (here.parent / 'v03/d6_test.lua').read_text(encoding='utf8')
 d6 = adapt(d6,"assert(not ok and why:find('已建满') and wall.wood()==before and wall.count(kind)==limit)",
            '''assert(ok and wall.wood()==before and wall.count(kind)==limit)
@@ -67,19 +80,6 @@ d6=adapt(d6,"job(test,'维修')",'''foe:set_hp(0)
 job(test,'维修')''')
 src = here / "src"
 
-# V4 removes the category tabs. Drive the direct tower key and exercise
-# insufficient-material preview validation through the underlying order API.
-tower=tower.replace("key('Q')","key('W')")
-tower=adapt(tower,"wall.setWood(1)\nkey('W')","wall.setWood(1)\nkey('W')\nassert(not wall.previewing())\nassert(wall.begin(playerObj,h,'tower'))")
-tower=adapt(tower,"and wall.wood()==1)\nkey('ESCAPE')","and wall.wood()==1)\nwall.cancel()")
-tower=adapt(tower,"gesture('LEFT',site)\nwall.addWood(2)","gesture('LEFT',site)\nkey('F1')\nwall.addWood(2)")
-tower=adapt(tower,"assert(T.circle()==built and select(2,T.circle())==650)","assert(not T.circle())\ngesture('LEFT',site)\nassert(T.circle()==built and select(2,T.circle())==650)")
-d1=(here.parent/'v03/replay.lua').read_text(encoding='utf8')
-d1=d1[:d1.index('    for _,tab')] + '''    wall.setWood(0)
-    key('Q')
-    key('W')
-    assert(not wall.previewing() and wall.wood()==0)
-''' + d1[d1.index('end\n\nlocal function routes'):]
 with tempfile.TemporaryDirectory(dir=here) as tmp:
     def run(name, code, width=1672, height=941):
         case = Path(tmp) / name
@@ -95,11 +95,11 @@ with tempfile.TemporaryDirectory(dir=here) as tmp:
     run("d1.lua", "local onMove\n" + tracked + inputs + d1)
     for width, height in [(1672, 941), (1280, 720), (1920, 1080), (2560, 1080), (1024, 768)]:
         run("tower.lua", adapter + tower, width, height)
-    run("d2.lua", adapter + inputs + (here.parent / "v03/d2_test.lua").read_text(encoding="utf8").replace("clickHud('拆除')","clickHud('D  拆除')"))
+    run("d2.lua", adapter + inputs + (here.parent / "v03/d2_test.lua").read_text(encoding="utf8"))
     d3=(here.parent / "v03/d3_test.lua").read_text(encoding="utf8")
     d3=adapt(d3,"command('INTERNAL_CLEAR_ENEMIES')","assert(require('debug_registry').apply('game.end'))")
     run("d3.lua", adapter + inputs + d3)
-    run("d4.lua", adapter + inputs + (here.parent / "v03/d4_test.lua").read_text(encoding="utf8").replace("assert(not healthText._vis,'full health should clear the floating bar')","assert(healthText._vis and wall.selection()==t);gesture('LEFT',h:get_point(),h);step(.12);assert(not healthText._vis);gesture('LEFT',p,t.bow)").replace("w.hp=143","w.hp=143;step(.12)").replace("button('维修')","button('R  维修')"))
+    run("d4.lua", adapter + inputs + (here.parent / "v03/d4_test.lua").read_text(encoding="utf8"))
     d5=(here.parent / "v03/d5_test.lua").read_text(encoding="utf8")
     d5=adapt(d5,"assert(u._target==h and #wall.hits()==0)","""if n==0 then assert(u._target==h and #wall.hits()==0)
         else assert(#wall.hits()>0 and wall.hits()[1].target==mid.id) end""")

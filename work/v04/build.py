@@ -16,6 +16,7 @@ W = Path(__file__).resolve().parent
 V02 = W.parent / 'v02'
 sys.path.insert(0, str(W.parent / 'demo0322/audit'))
 import check
+import slices_v4
 
 BASE_GMP = 'f4dfbce016e12f09dc0b1494c80eeb24fb4e92c0cde442a1975a60b44682ea1e'
 MAP = Path('maps/EntryMap')
@@ -97,14 +98,19 @@ def prototypes(root, original, probe):
     return variants
 
 
-def verify(root, original, variants):
+def verify(root, original, variants, isolated):
     check_sdk(root / MAP / 'script')
     inv = check.inventory(root)
     gmp = (MAP / original.name).as_posix()
     old, before = check.parse(original.read_bytes())
     head, after = check.parse(inv[gmp])
-    assert old == head and before.keys() == after.keys()
-    assert {k for k in before if before[k] != after[k]} == {20,88,25880}
+    # Verify prototype isolation separately so the script/UI pass can only touch 88/116.
+    proto_head, proto = check.parse(isolated)
+    assert old == proto_head == head and list(before) == list(proto) == list(after)
+    assert {k for k in before if before[k] != proto[k]} == {20,25880}
+    assert [k for k in proto if proto[k] != after[k]] == [88,116]
+    assert before[88][::2] == after[88][::2]
+    slices_v4.verify(root, original.parents[2], before[116], after[116])
     for section in (20,25880):
         if section==20:
             tables=[check.unpack(t[20])['trigger_dict'] for t in (before,after)]
@@ -120,6 +126,7 @@ def verify(root, original, variants):
                     inv[check.ENTRY+f'editor_table/editorunit/{key}.json'])
         assert new==old
     assert old_editor==new_editor
+    print('PASS GMP isolated prototypes', sorted(variants), 'sections 20/25880 only, scripts/UI 88/116 only')
     check.match_scripts(check.script_hashes(after[88][1]), inv)
     check.check_assets(inv)
     check.check_ground(after, {k[len(check.ENTRY):]: v for k, v in inv.items()
@@ -137,7 +144,8 @@ def verify(root, original, variants):
 
 def build(outputs, tag, scene=None, queue=False):
     assert not queue or (scene and scene.name=="siege_probe.lua")
-    assert __debug__ and tag.isascii() and tag.isdigit()
+    if not __debug__: raise RuntimeError('Build checks require Python assertions')
+    assert tag.isascii() and tag.isdigit()
     base = outputs / 'V0.3/Y3-Abyss-V03/Native-6612/AbyssV03_6612'
     original, = (base / MAP).glob('*.gmp')
     assert check.sha(original.read_bytes()) == BASE_GMP
@@ -146,17 +154,21 @@ def build(outputs, tag, scene=None, queue=False):
         assert (base / MAP / 'script' / p.name).read_text(encoding='utf8') == p.read_text(encoding='utf8')
         assert p.name in files
     notes = files['release_notes.lua'].decode('utf8')
-    assert 'V0.6 · Native-' + ('8601' if scene and scene.name in ('native_probe.lua','siege_probe.lua') else tag) + "'" in notes, 'Update release notes for this build'
+    version = re.search(r"'V0\.6 · Native-([0-9]+)'", notes)
+    assert version and (scene or version[1] == tag), 'Update release notes for this build'
     for name, data in files.items():
         check.no_qa(name, data)
     root = W / ('private' if scene else 'stage') / ('AbyssV06_' + tag)
     assert not root.exists() and not any(p.is_symlink() or p.is_junction()
                                         for p in base.rglob('*'))
     shutil.copytree(base, root, ignore=shutil.ignore_patterns('.log', '*.log', 'abyss_*.*'))
-    sys.path.insert(0,str(V02))
-    from bundle import texture
-    from hud_art import install
-    textures=install(root,texture)
+    slices_v4.register(root,base)
+    textures={}
+    for key, source in slices_v4.paths.items():
+        guid=slices_v4.bundle.guid('v4_'+key+slices_v4.bundle.md5(source.read_bytes()))
+        path=slices_v4.REPO/'Texture'/guid[:2]/('{'+guid+'}')/'texture'
+        textures[path.as_posix()]=check.sha((root/path).read_bytes())
+    assert len(textures)==40
     header = root / 'header.project'
     meta = json.loads(header.read_bytes())
     meta.update(project_name='AbyssV06', project_id=211563490203674704987853668231905189133)
@@ -165,15 +177,19 @@ def build(outputs, tag, scene=None, queue=False):
     (sc / '.log').mkdir()
     assert not list(sc.glob('*.lua')) or {p.name for p in sc.glob('*.lua')} <= files.keys()
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=W, text=True).strip()
-    manifest = dict(commit=commit, textures=textures, source={k: check.sha(v) for k, v in files.items()}, baseline=BASE_GMP)
+    manifest = dict(commit=commit, release=version[1], textures=textures, source={k: check.sha(v) for k, v in files.items()}, baseline=BASE_GMP)
     if scene:
         from private_scene import instrument
         instrument(files, scene, manifest, queue)
     for name, data in files.items():
         (sc / name).write_bytes(data)
-    repack(root, original)
     variants=prototypes(root,original,scene and scene.name=='native_probe.lua')
-    manifest['gmp'] = verify(root, original,variants)
+    prototype=root/MAP/original.name
+    isolated=prototype.read_bytes()
+    manifest['prototype']=check.sha(isolated)
+    repack(root, prototype)
+    slices_v4.pack(root / MAP)
+    manifest['gmp'] = verify(root, original, variants, isolated)
     (root.parent / (tag + '.json')).write_text(json.dumps(manifest, indent=2), encoding='utf8')
     print('PASS L0', root, manifest['gmp'])
 

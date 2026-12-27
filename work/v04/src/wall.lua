@@ -714,8 +714,7 @@ local function draw(d,w,reason)
             mark(3,center,reason and '×' or '＋',27,r,g,b)
         end
     end
-    if d.action then return end
-    if d.ticks then
+    if d.ticks and not d.action then
         local n=math.min(10,math.floor(10*d.ticks/d.duration))
         mark(13,center,string.rep('■',n)..string.rep('□',10-n),14,255,218,151,34)
     end
@@ -1222,12 +1221,13 @@ local function drawSockets(t)
     local mark=projector(tags,owner,22)
     local i=0
     local function tag(w,p,offset)
+        if not w.flash or t>=w.expires then return end
         i=i+1
         local z=w.socket=='Z'
-        local label=meme.label(w,t)
-        local shift=w.job and -90 or 0
-        shade(i,p,label,17,14,19,25,offset-1.5,nil,shift)
-        mark(i,p,label,17,z and 255 or 68,z and 181 or 243,z and 54 or 255,offset,nil,shift)
+        local label=w.flash
+        local shift=w.kind=='wall' and w.flash and t<w.expires and 46 or 0
+        shade(i,p,label,21,14,19,25,offset-1.5,nil,shift)
+        mark(i,p,label,21,z and 255 or 68,z and 181 or 243,z and 54 or 255,offset,nil,shift)
     end
     if meme.hero.socket and live(builder) then tag(meme.hero,builder:get_point(),134) end
     for _,w in ipairs(wall.parts) do
@@ -1272,7 +1272,7 @@ function M.defend(t,fight,attacks)
             if a.hit.actual>0 then M.interrupt(a.target) end
         end
     end
-    health.draw(owner,wall.parts,M.selection())
+    health.draw(owner,wall.parts,live(builder) and builder or nil,t,STEP)
     drawSockets(t)
 end
 

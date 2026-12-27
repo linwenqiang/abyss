@@ -52,10 +52,26 @@ local B = {
         name = '射击塔', category = 'guard', yaw = 0, radius = 600, damage = 15,
         enabled = true, cost = 2, seconds = 2,
         blocks = true, demolishSeconds = 2, maxHp = 108,
-        repairCost = 1, repairSeconds = 2, repairFraction = 0.5, interval = 1, hotkey = 'Q',
+        repairCost = 1, repairSeconds = 2, repairFraction = 0.5, interval = 1, hotkey = 'W',
         cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 180.6, 163.4, 270.2 },
     },
 }
+
+B.actions={
+    {key=B.wall.hotkey, kind='wall', art='action_build_wall', name=B.wall.name},
+    {key=B.tower.hotkey, kind='tower', art='action_build_tower', name=B.tower.name},
+    {key='R', command='REPAIR', art='action_repair', name='维修'},
+    {key='D', command='DEMOLISH', art='action_dismantle', name='拆除'},
+}
+
+-- Quoting disables the original buttons so a double tap cannot spend resources.
+function B.actionKey(a,selected,busy,quote)
+    if a.kind then
+        if selected=='hero' and busy~='work' then return a.key end
+    elseif (selected=='wall' or selected=='tower') and not busy then
+        if not quote then return a.command end
+    end
+end
 
 -- 正式目录只读。实例与预览共享本次运行的覆盖，重开不丢失。
 B.rules={showRange=true}

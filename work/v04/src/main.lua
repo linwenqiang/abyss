@@ -1,6 +1,7 @@
 require 'y3'
 local pointer = require 'pointer'
 local panel = require 'field_hud'
+local catalog=require 'buildings'
 y3.config.log.toGame = false
 y3.config.log.level = 'info'
 y3.config.sync.key = true
@@ -208,6 +209,7 @@ local function spawn(owner, key, x, y, yaw, size, health, atk)
     u:set_name_show_type('无')
     u:set_alert_range(0)
     u:set_scale(size)
+    if key==520010 then u:set_blood_bar_type('无') end
     u:set_attr('生命恢复', 0)
     u:set_attr('最大生命', health)
     u:set_attr('物理攻击', atk)
@@ -287,7 +289,7 @@ local function reset()
 end
 
 local spacing=require 'spacing'
-local spawnClearance=require 'buildings'.enemyClearance
+local spawnClearance=catalog.enemyClearance
 local function freeSpawn(x,y)
     local profile=spacing.profiles[520020]
     local function free(a,b)
@@ -499,7 +501,7 @@ local function preview(kind, yaw)
     syncOptions()
     local ok, reason = wall.begin(player, hero, kind, yaw)
     if ok then building, notice = 'preview', nil
-    else building = 'menu'; say(reason or '不可建造') end
+    else building = false; say(reason or '不可建造') end
     trace('PREVIEW round=%d kind=%s ok=%s', round, kind, tostring(ok))
 end
 
@@ -510,13 +512,7 @@ local function command(k)
     if k == 'INTERNAL_CAMERA' then camera.toggle('camera'); return end
     if k == 'INTERNAL_TOGGLE_GRID' then grid=not grid; return end
     if k == 'INTERNAL_TOGGLE_BOUNDS' then bounds=not bounds; return end
-    if k=='SOCKET' then
-        k=arming or 'V'
-    end
-    if arming then
-        arming=nil
-        if k=='ESCAPE' then notice=nil;refresh();return end
-    end
+    if arming and k=='ESCAPE' then arming,notice=nil,nil;refresh();return end
     if k == 'F8' then
         if y3.sync.isSingleMode() then camera.toggle('tune');paint() end
         return
@@ -529,7 +525,17 @@ local function command(k)
         return
     end
     if camera.typing() and not k:match('^INTERNAL_') then return end
-    -- 正式玩法取消 R 键重开！仅试玩调试台通过 INTERNAL_RESET 触发重开。
+    local newBuild
+    for _,a in ipairs(catalog.actions) do
+        if k==a.key then
+            k=catalog.actionKey(a,selected,building,wall.quote())
+            if not k then return end
+            newBuild=a.kind
+            if newBuild then category=catalog[newBuild].category end
+            break
+        end
+    end
+    arming=nil
     if k=='PICK_Z' or k=='PICK_X' then
         if not (selecting() or stage=='fight') or not live(hero) then return end
         if building or wall.quote() or aim then say('请先结束当前操作');paint();return end
@@ -545,19 +551,6 @@ local function command(k)
         say(slot and meme.swap(slot,k,hero) or '请选建筑者、墙或塔')
         refresh()
         return
-    end
-    if k=='R' or k=='D' then
-        local w=wall.selection()
-        if not buildingSelected(selected) or not w or wall.quote() or building then return end
-        if k=='R' and w.hp>=w.maxHp then return end
-        k=k=='R' and 'REPAIR' or 'DEMOLISH'
-    end
-    if k=='W' or k=='Q' then
-        if selected~='hero' or building=='work' then return end
-        category=k=='W' and 'guard' or 'defense'
-        local ok,why=wall.canBuild(k=='W' and 'tower' or 'wall')
-        if not ok then say(why);refresh();return end
-        k='Q'
     end
     if k == 'INTERNAL_RESET' then reset(); return end
     if k == 'INTERNAL_NEXT_WAVE' then
@@ -653,12 +646,8 @@ local function command(k)
     if k == 'KEY_2' then category = 'supply'; refresh(); return end
     if k == 'KEY_3' then category = 'guard'; refresh(); return end
     if k == 'KEY_4' then category = 'eco'; refresh(); return end
-    if k=='Q' and building~='work' and category~='guard' and category~='defense' then
-        say('该分类暂未开放'); refresh(); return
-    end
-    local newBuild=k=='Q' and (category=='guard' or category=='defense')
     if wall.action() and newBuild then
-        local can,why=wall.canBuild(category=='guard' and 'tower' or 'wall')
+        local can,why=wall.canBuild(newBuild)
         if not can and why~='建材不足' then say(why); refresh(); return end
     end
     if (wall.action() or wall.quote()) and (k=='B' or k=='S' or k=='M' or newBuild
@@ -667,8 +656,8 @@ local function command(k)
     end
     if building then
         if k == 'B' or k == 'S' then cancelBuild(); return end
-        if k == 'Q' and building ~= 'work' then
-            preview(category=='guard' and 'tower' or 'wall')
+        if newBuild and building ~= 'work' then
+            preview(newBuild)
         elseif k == 'T' and building == 'preview' and wall.kind() == 'wall' then
             local ok, reason = wall.rotate()
             if ok then notice = nil else say(reason or '墙体无法旋转') end
@@ -683,9 +672,9 @@ local function command(k)
         pointer.clear()
         wall.stop(hero)
         hero:stop()
-        building = 'menu'
-    elseif k == 'Q' then
-        preview(category=='guard' and 'tower' or 'wall')
+        building = false
+    elseif newBuild then
+        preview(newBuild)
     elseif k == 'SPACE' then
         if selecting() and not battling() then launch(false)
         else attack(live(focus) and focus or live(beast) and beast or nearest(), 'command') end
@@ -741,6 +730,7 @@ local function click(button, d)
     if camera.typing() then camera.escape() end
     if not selecting() and stage ~= 'fight' then return end
     local p = d.pointing_world_pos or d.fallback
+    if arming and button=='RIGHT' then arming=nil;notice=nil;refresh();return end
     if button=='RIGHT' and wall.quote() then cancelBuild(); return end
     if building and not wall.action() then
         if button == 'RIGHT' then
@@ -785,9 +775,22 @@ local function click(button, d)
         local onHero=d.unit==hero or p and dist(hero:get_point(),p)<=60
         local native=wall.resolve(d.unit)
         local target=not onHero and ((arming or not p) and native or wall.pick(p,arming))
-        if u and (part=='native' or p and dist(u:get_point(),p)<=52) then target,onHero=nil,false end
+        if arming and not target and not onHero and p and y3.sync.isSingleMode() then
+            local x,y=y3.game.world_pos_to_camera_pos(p)
+            local a,b=y3.game.world_pos_to_camera_pos(hero:get_point())
+            local scale=y3.ui.get_window_height()/1080
+            onHero=x and a and math.abs(x-a)<=34*scale and y-b>=10*scale and y-b<=76*scale
+        end
+        if not arming and u and (part=='native' or p and dist(u:get_point(),p)<=52) then target,onHero=nil,false end
         if target or onHero then u=nil end
-        arming=nil
+        if arming then
+            if not target and not onHero then say('请点墙、塔或建筑者');paint();return end
+            local key=arming
+            arming,focus,selected=nil,nil,target and target.kind or 'hero'
+            wall.select(target)
+            command(key)
+            return
+        end
         wall.select(target)
         selected = u and 'enemy' or target and target.kind or 'hero'
         focus = u
@@ -819,18 +822,23 @@ end
 
 local function queue(button, d, is_unit)
     if not mine(d) then return end
-    if button=='RIGHT' and arming then
-        arming,notice=nil,nil
-        pending.RIGHT={blocked=true,round=round}
-        refresh()
-        return
-    end
     local item = pending[button]
     if not item then
         item = { round = round }
         pending[button] = item
         -- Keep the two press notifications together until the gesture ends.
         -- A world press followed by release over F8 must never issue an order.
+    end
+    if button=='LEFT' and not item.blocked and not d.is_click_swallowed_by_ui and not camera.blocked() and hudBlocked then
+        local _,socket=hudBlocked()
+        if socket==1 then
+            local target=selected=='hero' and meme.hero or buildingSelected(selected) and wall.selection()
+            if target and (arming or target.socket) then
+                command(arming or 'V')
+                pending.LEFT={blocked=true}
+                return
+            end
+        end
     end
     item.player = d.player
     item.blocked = item.blocked or d.is_click_swallowed_by_ui or blocked()
@@ -1057,8 +1065,10 @@ local function start()
             end
         end)
     end
-    for _, k in ipairs({ 'SPACE', 'Z', 'X', 'V', 'M', 'S', 'R', 'B', 'Q', 'W', 'D', 'E', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
-        'NUM_1', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5' }) do
+    local keys={ 'SPACE', 'Z', 'X', 'V', 'M', 'S', 'B', 'E', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
+        'NUM_1', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5' }
+    for _,a in ipairs(catalog.actions) do keys[#keys+1]=a.key end
+    for _,k in ipairs(keys) do
         y3.game:event('键盘-按下', k, function(_, d) if mine(d) then command(k) end end)
     end
     y3.game:event('键盘-按下', 'F1', function(_, d)

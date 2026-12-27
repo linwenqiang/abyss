@@ -37,7 +37,7 @@ do
                 command('PICK_Z')
                 if count==1 then capture(2) end
                 at(1,function()
-                    command('SOCKET')
+                    click('LEFT',{player=player,pointing_world_pos=site})
                     assert(w.socket=='Z')
                     local function launchScene()
                     apply('game.now')
