@@ -1,4 +1,4 @@
-"""Derive an immutable V0.11 trial or a private replay from Native-6612."""
+"""Derive an immutable V0.12 trial or a private replay from Native-6612."""
 import argparse
 import json
 import re
@@ -143,7 +143,7 @@ def verify(root, original, variants, isolated):
     return check.sha(inv[gmp])
 
 
-def build(outputs, tag, scene=None, queue=False):
+def build(outputs, tag, scene=None, queue=False, scratch=None):
     assert not queue or (scene and scene.name=="siege_probe.lua")
     if not __debug__: raise RuntimeError('Build checks require Python assertions')
     assert tag.isascii() and tag.isdigit()
@@ -155,11 +155,12 @@ def build(outputs, tag, scene=None, queue=False):
         assert (base / MAP / 'script' / p.name).read_text(encoding='utf8') == p.read_text(encoding='utf8')
         assert p.name in files
     notes = files['release_notes.lua'].decode('utf8')
-    version = re.search(r"'V0\.11 · Native-([0-9]+)'", notes)
+    version = re.search(r"'V0\.12 · Native-([0-9]+)'", notes)
     assert version and (scene or version[1] == tag), 'Update release notes for this build'
     for name, data in files.items():
         check.no_qa(name, data)
-    root = W / ('private' if scene else 'stage') / ('AbyssV011_' + tag)
+    dest = scratch or W / ('private' if scene else 'stage')
+    root = dest / ('AbyssV012_' + tag)
     assert not root.exists() and not any(p.is_symlink() or p.is_junction()
                                         for p in base.rglob('*'))
     shutil.copytree(base, root, ignore=shutil.ignore_patterns('.log', '*.log', 'abyss_*.*'))
@@ -173,7 +174,7 @@ def build(outputs, tag, scene=None, queue=False):
     assert len(textures)==40
     header = root / 'header.project'
     meta = json.loads(header.read_bytes())
-    meta.update(project_name='AbyssV011', project_id=211563490203674704987853668231905189135)
+    meta.update(project_name='AbyssV012', project_id=211563490203674704987853668231905189235)
     header.write_text(json.dumps(meta, ensure_ascii=False, indent=4), encoding='utf8')
     sc = root / MAP / 'script'
     (sc / '.log').mkdir()
@@ -203,5 +204,10 @@ if __name__ == '__main__':
     parser.add_argument('--outputs', type=Path, default=W.parents[1] / 'outputs')
     parser.add_argument('--scene', type=Path)
     parser.add_argument('--queue', action='store_true', help='Run the reserved-seat replacement scene')
+    parser.add_argument('--check', action='store_true', help='Rebuild and verify in a disposable staging directory')
     args = parser.parse_args()
-    build(args.outputs.resolve(), args.tag, args.scene, args.queue)
+    if args.check:
+        with tempfile.TemporaryDirectory(dir=W) as temp:
+            build(args.outputs.resolve(), args.tag, args.scene, args.queue, Path(temp))
+    else:
+        build(args.outputs.resolve(), args.tag, args.scene, args.queue)

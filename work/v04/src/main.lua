@@ -14,7 +14,7 @@ local arming
 local meme=require 'meme'
 local round, stage, order, selected = 0, 'boot', 'idle', 'hero'
 local hunting, hits, counters, dest, allow_auto, aim, started
-local scale = .445 -- 调试默认逐热镰鳍。
+local book=require 'bestiary'
 local camera = require 'camera02'
 local wall = require 'wall'
 local grove = require 'grove'
@@ -42,7 +42,7 @@ local spawnPaused = false
 local manual, cleared = {}, false
 
 local function trace(fmt, ...)
-    log.info('[AbyssV011] ' .. string.format(fmt, ...))
+    log.info('[AbyssV012] ' .. string.format(fmt, ...))
 end
 local function now() return y3.game.current_game_run_time() end
 
@@ -199,7 +199,8 @@ end
 local function outlines()
     for _, u in ipairs(enemies) do
         local locked = order == 'attack' and u == beast
-        if hovered == u then outline(u, true, 255, 50, 27)
+        if (tide.get(u) or {}).hurtUntil and tide.get(u).hurtUntil>now() then outline(u,true,255,245,192)
+        elseif hovered == u then outline(u, true, 255, 50, 27)
         elseif tide.get(u) and not locked and u~=focus then outline(u,true,table.unpack(tide.get(u).color))
         else outline(u, locked or (selected == 'enemy' and u == focus), 255, locked and 118 or 183, 42) end
     end
@@ -236,7 +237,7 @@ local function clearEnemies(keepManual,limit)
             manual[u]=nil
             table.remove(enemies,i)
             wall.stop(u)
-            if tide.boss and tide.boss.unit==u then tide.boss=nil end
+            tide.depart(u)
             wall.depart(u)
             if u:is_exist() and not (stage~='reset' and (tide.get(u) or {}).dying) then u:remove() end
         end
@@ -262,7 +263,7 @@ local function reset()
     builderVisual.reset()
     wall.reset()
     arming=nil
-    tide.boss=nil
+    tide.reset()
     meme.reset()
     pointer.clear()
     if hero and hero:is_exist() then hero:remove() end
@@ -297,7 +298,7 @@ end
 
 local spawnClearance=catalog.enemyClearance
 local function freeSpawn(x,y,kind)
-    local profile=kind.boss and spacing.boss or spacing.profiles[520020]
+    local profile=kind or spacing.profiles[520020]
     local function free(a,b)
         local function near(u)
             if not live(u) then return false end
@@ -329,7 +330,7 @@ local function spawnGroup(n,custom,forced,offset)
             x=combat.x+((i-1)%5)*175*(combat.x>0 and -1 or 1)
             y=combat.y+math.floor((i-1)/5)*175*(combat.y>0 and -1 or 1)
         end
-        local kind=forced or not custom and tide.pick(waveIndex,i+(offset or 0)) or tide.manual()
+        local kind=type(forced)=='string' and tide.create(forced) or forced or not custom and tide.pick(waveIndex,i+(offset or 0)) or tide.manual()
         x,y=freeSpawn(x,y,kind)
         if not x then trace("SPAWN_BLOCKED index=%d",i);break end
         local yaw=y3.point.create(x,y):get_angle_with(hero:get_point())
@@ -355,7 +356,7 @@ local function release(t)
     cleared=true
     clearEnemies(true)
     cleared=false
-    tide.boss,info.authority=nil,nil
+    info.authority=nil
     spawnGroup(total,false)
     stage = 'fight'
     info.eta = 0
@@ -365,7 +366,7 @@ local function release(t)
 end
 
 local function settle(result)
-    tide.boss=nil
+    for _,u in ipairs(enemies) do tide.depart(u) end
     arming=nil
     wall.wave(nil)
     stage, order, dest, aim = result, 'idle', nil, false
@@ -744,14 +745,14 @@ local function hoverTick()
             if u then p = pt end
         end
     end
-    if hovered ~= u then
-        hovered = u
+    if hovered ~= u or tide.visualDirty then
+        hovered,tide.visualDirty = u,nil
         outlines()
     end
     pointer.hover(player, p)
     local cursor
     if (grid or bounds) and not blocked() then cursor=player:get_mouse_pos() end
-    wall.diagnostics(player,cursor,grid,bounds,u,scale)
+    wall.diagnostics(player,cursor,grid,bounds,u,(tide.get(u) or book.kinds[book.default]).size)
 end
 
 local function click(button, d)
@@ -1154,22 +1155,17 @@ local function start()
         local dead=d and find(d.unit)
         if dead and (manual[dead] or stage=='fight' and not cleared) then
             local kind=tide.get(dead)
-            if kind and dead:is_exist() then
-                dead:play_animation('die',1,0,-1,false,true,.05,true)
-                kind.dying=true
-                y3.timer.wait(1.7,function()
-                    if dead:is_exist() and not dead:is_alive() then dead:remove() end
-                end)
-            end
+            if tide.boss and dead==tide.boss.unit and #tide.bosses==1 then info.authority=true end
+            tide.die(dead,now())
             meme.drop(kind)
-            if tide.boss and dead==tide.boss.unit then info.authority=true;tide.boss.area=nil end
         end
         if not wall.resolving() then finish() end
     end)
     reset()
     y3.timer.loop(.05,function()
+        tide.reap(now())
         if stage=='fight' and live(hero) and tide.boss and combat.canAttack() then
-            tide.tick(now(),wall.front(tide.boss.unit),function(n,k)
+            tide.tick(now(),wall.front,function(n,k)
                 spawnGroup(n,false,k)
                 trace('RALLY count=%d',n)
             end,wall.smash)

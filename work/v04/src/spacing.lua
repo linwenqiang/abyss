@@ -1,12 +1,9 @@
 -- 每次决策只提交移动意向。原生移动是唯一的位置写入者。
-local M={profiles={[520020]={radius=70,reach=150}}}
+local book=require 'bestiary'
+local M={profiles={[520020]=book.kinds[book.default]}}
 local margin=12
-M.boss={radius=145,reach=220}
 function M.profile(u)
-    local k=require('tide').get(u)
-    if k and k.boss then return M.boss end
-    if k and k.reach then return {radius=70,reach=k.reach,ranged=true} end
-    return M.profiles[u and u.get_key and u:get_key()] or M.profiles[520020]
+    return require('tide').get(u) or M.profiles[u and u.get_key and u:get_key()] or M.profiles[520020]
 end
 function M.gap(a,b) return a.radius+b.radius+margin end
 local function at(x,y) return y3.point.create(x,y) end

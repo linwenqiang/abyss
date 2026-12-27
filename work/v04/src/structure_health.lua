@@ -11,7 +11,7 @@ local M={}
 function M.hide(used,count)
     for i=(count or 0)+1,#labels do labels[i]:set_visible(false) end
     for i=(used or 0)+1,#pool do pool[i]:set_visible(false) end
-    if not used then history=setmetatable({},{__mode='k'}) end
+    if not used then M.layout=nil;history=setmetatable({},{__mode='k'}) end
 end
 
 function M.draw(player,parts,hero,time,step,enemies)
@@ -20,7 +20,15 @@ function M.draw(player,parts,hero,time,step,enemies)
     if width<=0 or h<=0 then M.hide();return end
     local root=y3.ui.get_ui(player,'CommandHUD')
     local scale=layout.scale(width,h)
-    local used,placed,count=0,{},0
+    local used,count=0,0
+    local span,high=width*1080/h/scale,1080/scale
+    local placed=require('tag_layout').new(span,high)
+    M.layout=placed
+    placed.reserve(0,0,span,160)
+    placed.reserve(0,160,211,54)
+    placed.reserve(span-303,160,303,145)
+    placed.reserve(0,high-163,136,163)
+    placed.reserve(span/2-265,high-137,530,137)
     local function sprite(key,x,y,w,height,z,f)
         if f and f<=0 then return end
         used=used+1
@@ -62,33 +70,52 @@ function M.draw(player,parts,hero,time,step,enemies)
         label:set_pos(x*scale,y*scale)
         label:set_text(value)
     end
-    -- 建筑只依赖自身世界坐标。拥挤时只将次要文字放到底部，不移动血条。
+    local dense=enemies and #enemies>12
     local function draw(w,p,offset,hp,maxHp,show)
         local x,y=y3.game.world_pos_to_camera_pos(p)
         if not x or not y or x<0 or x>width or y<=0 or y>=h then return end
-        x,y=x*1080/h/scale-43,(y*1080/h+offset)/scale
-        local crowded=0
-        for _,prev in ipairs(placed) do
-            if math.abs(x-prev.x)<92 and math.abs(y-prev.y)<28 then crowded=crowded+1 end
+        local short=dense and w.enemy and not w.boss
+        local bar=short and 60 or 86
+        x,y=x*1080/h/scale-bar/2,(y*1080/h+offset)/scale
+        local n=meme.count(w)
+        local label=show and w~=meme.hero and (not w.enemy or n>0 and not short)
+        local badge=w.badgeOffset or -5
+        local left,right=label and -6 or 0,label and 92 or bar
+        local low,high=-1,label and 28 or 13
+        if hp<maxHp*.3 then right=bar+18 end
+        for i,s in ipairs(meme.slots(w)) do
+            if s.item then
+                if i%2==1 then left=-25 else right=bar+42 end
+                high=math.max(high,badge+((i-1)//2)*23+22)
+                low=math.min(low,badge)
+            end
         end
-        if w~=meme.hero and show then placed[#placed+1]={x=x,y=y} end
-        if show and w~=meme.hero and (not w.enemy or meme.count(w)>0) then
-            text(x+43,y+(crowded>0 and -21* crowded or 11),w.enemy and meme.role(w) or ('%g/%g'):format(hp,maxHp))
+        if w.job then low,right=-24,math.max(right,134) end
+        if w.enemy then
+            local l,b=placed.place(x+left,y+low,right-left,high-low)
+            if not l then return end
+            x,y=l-left,b-low
+        else
+            -- 保持施工血条与世界锚点一致，敌方与飘字避让施工信息。
+            placed.reserve(x+left,y+low,right-left,high-low)
+        end
+        if label then
+            text(x+bar/2,y+12,w.enemy and (n>3 and ('精英 · %d 枚'):format(n) or meme.role(w)) or ('%g/%g'):format(hp,maxHp))
         end
         if show then
             local f=math.max(0,math.min(1,hp/maxHp))
             local prev=history[w]
             local tail=prev and math.max(f,prev.tail-math.max(0,time-prev.time)*.65) or f
             history[w]={tail=tail,time=time}
-            sprite('hp_track',x,y,86,11,18)
-            if tail>f then sprite('hp_damage_tail',x+2,y+2,82,7,19,tail) end
-            sprite((w.enemy or f<.3) and 'hp_fill_red' or 'hp_fill_green',x+2,y+2,82,7,20,f)
-            if f<.3 then sprite('hp_danger_corner',x+90,y-1,14,14,21) end
+            sprite('hp_track',x,y,bar,11,18)
+            if tail>f then sprite('hp_damage_tail',x+2,y+2,bar-4,7,19,tail) end
+            sprite((w.enemy or f<.3) and 'hp_fill_red' or 'hp_fill_green',x+2,y+2,bar-4,7,20,f)
+            if f<.3 then sprite('hp_danger_corner',x+bar+3,y-1,14,14,21) end
         end
         for i,slot in ipairs(meme.slots(w)) do
             if slot.item then
                 local row=(i-1)//2
-                sprite(meme.badges[slot.item],i%2==1 and x-23 or x+104,y-5+row*23,22,22,21)
+                sprite(meme.badges[slot.item],i%2==1 and x-24 or x+bar+19,y+badge+row*23,22,22,21)
             end
         end
         local job=w.job
@@ -112,11 +139,19 @@ function M.draw(player,parts,hero,time,step,enemies)
             history[w]={tail=1,time=time}
         end
     end
+    local groups={{},{},{}}
+    local tide=require 'tide'
     for _,u in ipairs(enemies or {}) do
-        local kind=require('tide').get(u)
-        if kind and u:is_exist() and u:is_alive() then
-            local p=u:get_point()
-            draw(kind,y3.point.create(p:get_x(),p:get_y(),p:get_z()+kind.top),kind.boss and 54 or 27,u:get_hp(),u:get_attr('最大生命'),true)
+        local k=tide.get(u)
+        if k and u:is_exist() and u:is_alive() then
+            local list=groups[k.boss and 1 or meme.count(k)>0 and 2 or 3]
+            list[#list+1]=u
+        end
+    end
+    for _,list in ipairs(groups) do
+        for _,u in ipairs(list) do
+            local k,p=tide.get(u),u:get_point()
+            draw(k,y3.point.create(p:get_x(),p:get_y(),p:get_z()+k.top),k.barOffset,u:get_hp(),u:get_attr('最大生命'),true)
         end
     end
     M.hide(used,count)

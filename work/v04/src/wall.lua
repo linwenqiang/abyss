@@ -1096,6 +1096,8 @@ function M.launchMelee(u,target,ability,fromDamage)
     end
     local hit=swing(u)
     if hit and brain.canHit(wall,u:get_point(),scorpion.hero(target,u),u) then
+        if tide.charging(u) then return end
+        tide.attack(u,now(),hit.interval)
         hit.ability=ability
     end
 end
@@ -1105,7 +1107,7 @@ function M.consumeMelee(u,target,ability)
     local hit=swings[u]
     if target~=builder or not hit or not hit.ability or hit.ability~=ability then return false end
     hit.ability=nil
-    return now()<hit.ready and live(u) and live(target) and u:is_enemy(target)
+    return not tide.charging(u) and now()<hit.ready and live(u) and live(target) and u:is_enemy(target)
         and brain.canHit(wall,u:get_point(),scorpion.hero(target,u),u)
 end
 function M.canStrike(p,w,u)
@@ -1130,7 +1132,7 @@ local function measure(u,w)
     local p=u:get_point()
     tide.face(u,w)
     hit.time=now()
-    if tide.get(u) and tide.get(u).reach then
+    if tide.get(u) and tide.get(u).ranged then
         effects.bolt(p,w,now())
         trace('RANGED source=%d target=%d gap=%.1f',u:get_id(),w.id,gap(w,p))
     end
@@ -1208,26 +1210,26 @@ local function drawSockets(t)
     end
     for n=i+1,#tags do tags[n]:set_visible(false);shadows[n]:set_visible(false) end
 end
-function M.front(u)
+function M.front(u,trigger)
     if not live(u) or not live(builder) then return end
     local p,h=u:get_point(),builder:get_point()
     local d=brain.decision(u)
     if d and d.target~=0 then
         local target=instances[d.target]
-        if M.valid(target) and gap(target,p)<=425 then return target end
+        if M.valid(target) and gap(target,p)<=trigger then return target end
     end
     local nearest,r={x=h:get_x(),y=h:get_y()},distance(p,h)
     for _,w in ipairs(wall.parts) do
         if M.valid(w) and gap(w,p)<r then nearest,r=w,gap(w,p) end
     end
-    if r<=425 then return nearest end
+    if r<=trigger then return nearest end
 end
 function M.smash(u,area)
     local n=0
     -- 蓄力段已播放，峰值落击。
     for _,w in ipairs(wall.parts) do
         if M.valid(w) and not rules.invincible and tide.inside(area,w.x,w.y) then
-            apply(w,{source=u:get_id(),target=w.id,seq=0,time=now(),interval=7,actual=94})
+            apply(w,{source=u:get_id(),target=w.id,seq=0,time=now(),interval=area.skill.cooldown+area.skill.windup,actual=area.skill.structure})
             M.interrupt(w)
             meme.reflect(w,u,w.unit)
             n=n+1
@@ -1236,7 +1238,7 @@ function M.smash(u,area)
     if live(builder) and not require('combat_debug').hero.god then
         local p=builder:get_point()
         if tide.inside(area,p:get_x(),p:get_y()) then
-            local hp=builder:get_hp()-meme.reduce(75)
+            local hp=builder:get_hp()-meme.reduce(area.skill.hero)
             if hp<=0 then builder:kill_by(u) else builder:set_hp(hp) end
             M.interrupt(builder)
             meme.reflect(meme.hero,u,builder)

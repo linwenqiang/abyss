@@ -1,6 +1,7 @@
 ﻿"""Pinned stage-one Y3 payload. Only the repository index is merged."""
 import hashlib
 import math
+import subprocess
 import json
 import shutil
 import xml.etree.ElementTree as ET
@@ -8,8 +9,33 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parents[1] / 'outputs/V0.10/assets'
-IDS = [134255819, 134249948, 134266583, 134270756]
-PACKS = dict(zip(('01_m1', '02_m2', '03_m3', '10_boss'), IDS))
+# The Lua table is the source of runtime and editor data. The accepted models
+# remain an independent lower bound, even when a new type reuses an old pack.
+def registry(script):
+    lua = next((Path.home()/'.vscode/extensions').glob('actboy168.lua-debug-*/runtime/win32-x64/lua54/lua.exe'))
+    code = b"""
+local kinds=dofile('bestiary.lua').kinds
+for id,k in pairs(kinds) do
+    assert(id==k.id and k.radius>0 and k.reach>=k.radius and k.fps>0 and k.peak>0)
+    local clips=k.clips
+    print(k.pack,k.model,('%.17g'):format(k.yaw),clips.walk,clips.idle,clips.attack,clips.death)
+end
+"""
+    rows = subprocess.check_output([lua, '-'], input=code, cwd=script).decode('utf8')
+    packages = {}
+    for row in sorted(rows.splitlines()):
+        folder, model, yaw, *clips = row.split('\t')
+        assert Path(folder).name == folder and folder not in ('.','..')
+        data = int(model), float(yaw), frozenset(clips)
+        assert packages.setdefault(folder, data) == data
+    assert len({v[0] for v in packages.values()}) == len(packages)
+    assert {134255819,134249948,134266583,134270756} <= {v[0] for v in packages.values()}
+    return packages
+
+
+BOOK = registry(HERE/'src')
+PACKS = {name: data[0] for name, data in BOOK.items()}
+IDS = list(PACKS.values())
 REPO = Path('custom/CustomImportRepo.local/resource.repository')
 
 
@@ -44,7 +70,7 @@ def register(root):
                 table = json.loads(target.read_bytes())
                 assert table['yaw'] == 0
                 # editormodel uses radians. Unit:set_facing uses Y3 degrees.
-                table['yaw'] = -math.pi / 2
+                table['yaw'] = BOOK[folder][1]
                 target.write_text(json.dumps(table, indent=4), 'utf8')
                 sha = digest(target)
             result[name.as_posix()] = sha
@@ -73,12 +99,12 @@ def verify(root, base, assets):
     for source in [base, *(ASSETS / k for k in PACKS)]:
         for e in entries(source):
             assert items[e.findtext('GUID')] == ET.tostring(e).strip()
+    assert registry(root/'maps/EntryMap/script') == BOOK
     for mid in IDS:
         model = json.loads((root / f'editor_table/model/{mid}.json').read_bytes())
         name = f'editor_table/editormodel/{mid}.json'
         folder = next(key for key, value in PACKS.items() if value == mid)
         expected = json.loads((ASSETS / folder / name).read_bytes())
         assert json.loads((root / name).read_bytes()) == dict(expected, yaw=-math.pi / 2)
-        assert model['model_id'] == mid and set(model['anims']) == {'attack1_x','idle1','walk','die'}
-        assert f'model={mid}' in (root / 'maps/EntryMap/script/tide.lua').read_text('utf8')
-    print('PASS 4 models, 36 GUIDs, original repository entries and pinned payload')
+        assert model['model_id'] == mid and set(model['anims']) == BOOK[folder][2]
+    print('PASS',len(IDS),'models,',len(IDS)*9,'GUIDs, original entries, clips, yaw and pinned payload')

@@ -9,7 +9,7 @@ vision=root/'work/y3-vision'
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
-src=here/'private'/('AbyssV011_'+tag)
+src=here/'private'/('AbyssV012_'+tag)
 assert proof['scene'] in ('loop_scene.lua','visual.lua','feedback.lua','socket_scene.lua','native_probe.lua','siege_probe.lua')
 assert proof['source']=={p.name:digest(p) for p in (here/'src').glob('*.lua')}
 assert all(not p.is_junction() and not p.is_symlink() for p in [src,*src.rglob('*')])

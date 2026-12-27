@@ -164,3 +164,40 @@ do
     show()
     assert(not visible(title))
 end
+
+-- 完全重合的 24 个投影。量复用节点的真实矩形，不从排版算法反推。
+do
+    local tide=require 'tide'
+    local fake={}
+    local function noop() end
+    local function yes() return true end
+    local function position()
+        local p=makePt(40,52)
+        function p:get_z() return 0 end
+        return p
+    end
+    for i=1,24 do
+        local u={replace_model=noop,set_scale=noop,set_attr=noop,set_blood_bar_type=noop,
+            get_point=position,is_alive=yes,is_exist=yes,get_hp=function()return 45 end,get_attr=function()return 120 end}
+        tide.attach(u,tide.create('fin',i%2==0 and 'F' or ''),0)
+        fake[i]=u
+    end
+    local ww,hh=y3.ui.get_window_width(),y3.ui.get_window_height()
+    for _,p in ipairs({{.5,.5},{.01,.02},{.99,.95}}) do
+        y3.game.world_pos_to_camera_pos=function() return p[1]*ww,p[2]*hh end
+        health.draw(playerObj,{},nil,4,.05,fake)
+        local rects={}
+        for _,n in pairs(uiPool) do
+            if visible(n) and n.v4image and (n.v4image._img==art.hp_track.id or n.v4image._img==art[meme.badges.F].id) then
+                assert(n._x>=0 and n._y>=0 and n._x+n._w<=ww*1080/hh+.001 and n._y+n._h<=1080.001,'clipped plate')
+                for _,v in ipairs(rects) do
+                    assert(n._x+n._w<=v._x or n._x>=v._x+v._w or n._y+n._h<=v._y or n._y>=v._y+v._h,'overlapping bars or badges')
+                end
+                rects[#rects+1]=n
+            end
+        end
+        assert(#rects==36,'lost a bar or badge during packing')
+    end
+    health.hide()
+    tide.reset()
+end

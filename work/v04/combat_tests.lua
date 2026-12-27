@@ -960,3 +960,69 @@ do
     assert(aim(11.31)==1)
     print('PASS 9101 four target preferences, distance hysteresis, recent damage, short lock and contact override')
 end
+
+-- 注册表与首领技能独立算例。第五种怪复用已有资源，主流程不用另写分支。
+do
+    local tide,book,skills=require 'tide',require 'bestiary',require 'boss_skills'
+    local extra={}
+    for key,value in pairs(book.kinds.bell) do extra[key]=value end
+    extra.name,extra.reach,extra.radius,extra.peak='试炼远卫',420,96,12
+    book.kinds.guard=extra
+    local a,b=tide.create('guard','F'),tide.create('guard','F')
+    meme.slots(a)[1].item='E'
+    assert(meme.slots(b)[1].item=='F' and not extra.slots)
+    assert(b.radius==96 and b.reach==420 and b.ranged and b.yaw==-math.pi/2)
+    book.kinds.guard=nil
+    local function area(spec)
+        return skills.area(spec,100,200,100,400)
+    end
+    local ray=area{shape='line',length=200,half=25}
+    local circle=area{shape='circle',radius=50}
+    local fan=area{shape='fan',radius=100,angle=90}
+    assert(tide.inside(ray,125,400) and not tide.inside(ray,126,400) and not tide.inside(ray,100,199))
+    assert(tide.inside(circle,130,440) and not tide.inside(circle,130,441) and not tide.inside(circle,100,200))
+    assert(tide.inside(fan,150,250) and not tide.inside(fan,151,250) and not tide.inside(fan,100,301))
+    for _,shape in ipairs({ray,circle,fan}) do
+        local strokes=0
+        skills.lines(shape,function(x,y,a,b)
+            assert(tide.inside(shape,x,y) and tide.inside(shape,a,b),'telegraph extends beyond damage')
+            strokes=strokes+1
+        end)
+        assert(strokes>=12)
+    end
+    apply('game.defaults');apply('game.pause',true);apply('monster.spawn')
+    local unit=actors(520020)[1]
+    tide.attach(unit,b,nowTime)
+    assert(require('spacing').profile(unit).radius==96 and unit:get_attr('攻击范围')==420)
+    assert(tide.attack(unit,nowTime,2)==.5)
+    tide.hurt(unit,nowTime+.1)
+    tide.motion(unit,nowTime+.2)
+    assert(unit._anim=='attack1_x' and tide.get(unit).hurtUntil>nowTime+.1)
+    tide.motion(unit,nowTime+1)
+    assert(unit._anim=='idle1')
+    for _,v in ipairs({{1,1},{1,3},{3,3},{4,1}}) do
+        local k=tide.pick(v[1],v[2])
+        tide.attach(unit,k,nowTime)
+        for _,delta in ipairs({{250,0},{0,250},{-250,0},{0,-250}}) do
+            local p=unit:get_point()
+            local x,y=p:get_x()+delta[1],p:get_y()+delta[2]
+            tide.face(unit,{x=x,y=y})
+            assert(unit:get_facing()==p:get_angle_with(makePt(x,y)))
+            tide.releaseFacing(unit)
+            assert(not unit._states['禁止移动'] and not unit._states['禁止转向'])
+        end
+    end
+    apply('game.defaults');apply('game.boss')
+    local boss=tide.boss.unit
+    boss:set_point(makePt(50,105))
+    apply('monster.frozen',true)
+    step(4.15)
+    assert(tide.boss.area and tide.status(nowTime):find('阶段 1'))
+    boss:set_hp(546);step(.1)
+    assert(tide.status(nowTime):find('阶段 2') and state().alive==5)
+    boss:set_hp(0)
+    assert(boss._anim=='die' and not tide.charging(boss))
+    apply('game.defaults')
+    assert(not boss:is_exist() and not tide.boss and tide.pendingDeaths()==0)
+    print('PASS 9201 registry extension, isolated affixes, line/circle/fan boundaries, poses, 16 bearings, phase threshold and cleanup')
+end

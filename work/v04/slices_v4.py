@@ -100,7 +100,7 @@ def verify(root, base, before, after):
     assert bundle.load(root / MAP / 'cloudresdependence.json') == deps
     index = bundle.load(root / 'editor_table/resicon.json')
     repo = ET.parse(root / REPO / 'resource.repository').findall('.//Item')
-    assert len(repo) == len(ET.parse(base / REPO / 'resource.repository').findall('.//Item'))+40+36
+    assert len(repo) == len(ET.parse(base / REPO / 'resource.repository').findall('.//Item'))+40+9*len(monsters.IDS)
     for key, i in ids.items():
         blob = paths[key].read_bytes()
         name = 'v4_'+key
@@ -117,7 +117,7 @@ def verify(root, base, before, after):
         assert ref['default_editor_id'] == entry['key'] == i and ref['name'] == entry['name'] == name
         assert entry['path'] == ref['path'] == f'ui/{i}' and entry['md5'] == bundle.md5(blob)
     assert index == bundle.load(base / 'editor_table/resicon.json')
-    print('PASS GMP 116 exact editor_icon +40, editor_model +4, original tails and all other dependencies unchanged')
+    print(f'PASS GMP 116 exact editor_icon +40, editor_model +{len(monsters.IDS)}, original tails and all other dependencies unchanged')
 
 
 if __name__ == '__main__':

@@ -170,6 +170,7 @@ function S.new(nav)
         local function gap(k) return distance(a,edge(current(k),a)) end
         local meme=require 'meme'
         local choices={}
+        local weights=kind and kind.threat or {}
         local function consider(k)
             local w=current(k)
             local r=gap(k)
@@ -181,24 +182,22 @@ function S.new(nav)
             local hot=firing or carrier.harvesting or t-(carrier.workAt or -10)<.5
             -- 普通空载墙只在近处参与竞争，远处由前进路径的首个阻挡拦截。
             if w.id and not last and not source and not hot and r>math.max(400,body.reach)
-                and meme.count(w)==0 and not (kind and (kind.ram or kind.boss or kind.reach)) then return end
+                and meme.count(w)==0 and not weights.seekEmpty then return end
             local score=1200/(1+r/430)
             if source then score=score+(450+math.min(650,source.actual*14))*(1-(t-source.time)/4) end
             if hot then score=score+350 end
             if (carrier.healAt or 0)>t and meme.has(carrier,'E') then score=score+200 end
-            if kind then
-                if kind.fin and hot then score=score+600 end
-                if w.id then
-                    if meme.has(kind,'G') and meme.active(w,'G') then score=score+850 end
-                    if kind.ram then score=score+250+math.min(900,(w.maxHp or 0)*3) end
-                    if kind.reach or kind.boss then
-                        for _,v in ipairs(layout.parts) do
-                            if v~=w and (v.x-w.x)^2+(v.y-w.y)^2<=420^2 then score=score+190 end
-                        end
-                        if kind.reach and firing then score=score+680 end
-                        if kind.boss then score=score+230*meme.count(w) end
+            if hot then score=score+(weights.active or 0) end
+            if w.id then
+                if kind and meme.has(kind,'G') and meme.active(w,'G') then score=score+850 end
+                score=score+(weights.structure or 0)+math.min(weights.durabilityCap or 0,(w.maxHp or 0)*(weights.durability or 0))
+                if weights.nearby then
+                    for _,v in ipairs(layout.parts) do
+                        if v~=w and (v.x-w.x)^2+(v.y-w.y)^2<=420^2 then score=score+weights.nearby end
                     end
                 end
+                if firing then score=score+(weights.fire or 0) end
+                if weights.socket then score=score+weights.socket*meme.count(w) end
             end
             local contact=w.id and r<=(body.ranged and 110 or body.reach) and canHit(layout,a,w,body)
             -- 候补圈未接敌，允许沿相邻空位补防，避免队尾一直挤同一墙角。
@@ -389,6 +388,7 @@ function S.new(nav)
                 local s=state(u)
                 w=w or HERO
                 if not s.sources[w] then s.review=nil end
+                tide.hurt(u,t)
                 s.sources[w]={time=t,actual=actual,epoch=w.disarm}
                 nav.trace('SOURCE t=%.3f actor=%d source=%d actual=%g',t,u:get_id(),w.id or 0,actual)
             end

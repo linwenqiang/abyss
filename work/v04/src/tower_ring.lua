@@ -55,9 +55,8 @@ function M.bolt(p,w,t)
 end
 local blue,red,dark,gold={92,238,231},{255,97,89},{3,14,22},{255,214,106}
 function M.draw(player,t,w,r,reason,preview)
-    local boss=require('tide').boss
-    local area=boss and boss.area
-    if #fields==0 and not area and not w and #arrows==0 and (used or 0)==0 then return end
+    local bosses=require('tide').bosses
+    if #fields==0 and #bosses==0 and not w and #arrows==0 and (used or 0)==0 then return end
     if not canvas(player) then fields={};return end
     local previous=used or 0
     used=0
@@ -75,19 +74,13 @@ function M.draw(player,t,w,r,reason,preview)
         end
     end
     fields={}
-    if area then
-        local function corner(d,s)
-            return project(area.x+d*area.fx-s*area.fy,area.y+d*area.fy+s*area.fx)
-        end
-        for i=0,20 do
-            local x,y=corner(area.length*i/20,-area.half)
-            local a,b=corner(area.length*i/20,area.half)
-            line(x,y,a,b,4,red,(i==0 or i==20) and 255 or 115,13)
-        end
-        for _,s in ipairs({-area.half,area.half}) do
-            local x,y=corner(0,s)
-            local a,b=corner(area.length,s)
-            line(x,y,a,b,4,red,255,13)
+    for _,boss in ipairs(bosses) do
+        if boss.area then
+            require('boss_skills').lines(boss.area,function(x,y,a,b,outline)
+                local u,v=project(x,y)
+                local p,q=project(a,b)
+                line(u,v,p,q,outline and 4 or 3,red,outline and 255 or 115,13)
+            end)
         end
     end
     if w then
