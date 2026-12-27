@@ -8,7 +8,7 @@ $root=(Resolve-Path -LiteralPath $Outputs).Path
 $dir=Join-Path $root "V0.6/Y3-Abyss-V06/Native-$Build"
 $target=Join-Path $dir 'Play.cmd'
 $engine='E:\y3\games\2.0\game\Engine\Binaries\Win64\Game_x64h.exe'
-$path=Join-Path $root "开始试玩-V0.6基础UI与碰撞$Build.lnk"
+$path=Join-Path $root "开始试玩-V0.6真实UI与碰撞$Build.lnk"
 $entry=$path
 if(Test-Path -LiteralPath $entry){
     if(!$PreviousBuild -or $PreviousBuild -eq $Build){throw 'Existing shortcut'}
@@ -47,7 +47,7 @@ $link=$shell.CreateShortcut($path)
 $link.TargetPath=$target
 $link.WorkingDirectory=$dir
 $link.IconLocation="$engine,0"
-$link.Description="V0.6 基础UI与碰撞 · $Build"
+$link.Description="V0.6 真实UI与碰撞 · $Build"
 $link.WindowStyle=7
 $link.Save()
 $read=$shell.CreateShortcut($path)

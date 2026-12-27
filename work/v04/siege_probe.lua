@@ -81,10 +81,7 @@ do
                         if waiting and d and d.slot and d.target==w.id and d.slot:get_x()>420
                             and math.abs(d.slot:get_y()-125)<10 and dist(d.slot,u:get_point())<11 then
                             trace('VACATE %.7f %d',t,u:get_id())
-                            table.remove(enemies,i)
-                            wall.stop(u)
-                            wall.depart(u)
-                            u:remove()
+                            u:set_hp(0)
                             break
                         end
                     end
@@ -93,7 +90,7 @@ do
                     shot=shot+1
                     capture(shot)
                 end
-                if t>=(case==3 and 27 or 19) then
+                if t>=(case==3 and 27 or 21) then
                     timer:remove()
                     if case==1 then at(.4,function() run(2) end)
                     else at(.6,function() trace('ISOLATED_COMPLETE F8') end) end

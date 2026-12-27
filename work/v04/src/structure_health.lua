@@ -14,7 +14,7 @@ function M.hide(used,count)
     if not used then history=setmetatable({},{__mode='k'}) end
 end
 
-function M.draw(player,parts,hero,time,step)
+function M.draw(player,parts,hero,time,step,enemies)
     if not player then M.hide();return end
     local width,h=y3.ui.get_window_width(),y3.ui.get_window_height()
     if width<=0 or h<=0 then M.hide();return end
@@ -62,9 +62,26 @@ function M.draw(player,parts,hero,time,step)
         label:set_pos(x*scale,y*scale)
         label:set_text(value)
     end
+    -- 后侧近战单位的原生红条占用墙顶区域，按投影让出一行。
+    local bodies={}
+    for _,u in ipairs(enemies or {}) do
+        if u:is_exist() and u:is_alive() then
+            local x,y=y3.game.world_pos_to_camera_pos(u:get_point())
+            if x and y then bodies[#bodies+1]={x=x,y=y} end
+        end
+    end
     local function draw(w,p,offset,hp,maxHp,show)
         local x,y=y3.game.world_pos_to_camera_pos(p)
         if not x or not y or x<0 or x>width or y<=0 or y>=h then return end
+        if w~=meme.hero then
+            local normal=offset
+            for _,body in ipairs(bodies) do
+                local dy=(body.y-y)*1080/h
+                if math.abs(body.x-x)*1080/h<100 and dy>0 and dy<normal+45 then
+                    offset=math.max(offset,math.min(dy+85,(h-y)*1080/h-35))
+                end
+            end
+        end
         x,y=x*1080/h/scale-43,(y*1080/h+offset)/scale
         local j=1
         while j<=#placed do

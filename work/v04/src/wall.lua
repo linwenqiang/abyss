@@ -714,7 +714,8 @@ local function draw(d,w,reason)
             mark(3,center,reason and '×' or '＋',27,r,g,b)
         end
     end
-    if d.ticks and not d.action then
+    if d.action and d.ticks then return end
+    if d.ticks then
         local n=math.min(10,math.floor(10*d.ticks/d.duration))
         mark(13,center,string.rep('■',n)..string.rep('□',10-n),14,255,218,151,34)
     end
@@ -1272,7 +1273,7 @@ function M.defend(t,fight,attacks)
             if a.hit.actual>0 then M.interrupt(a.target) end
         end
     end
-    health.draw(owner,wall.parts,live(builder) and builder or nil,t,STEP)
+    health.draw(owner,wall.parts,live(builder) and builder or nil,t,STEP,enemies)
     drawSockets(t)
 end
 

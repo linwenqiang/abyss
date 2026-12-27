@@ -18,6 +18,51 @@ do
     end
     local function apply(id,v) assert(r.apply(id,v)) end
 
+    local function gallery()
+        local root=y3.ui.get_ui(player,'CommandHUD')
+        local count=0
+        for _,a in pairs(require('ui_v4').atlas) do
+            local i=a.id-134291000
+            local n=root:create_child('图片')
+            local scale=math.min(216/a.w,156/a.h,3)
+            local x,y=120+i%8*240,945-math.floor(i/8)*198
+            n:set_anchor(.5,.5)
+            n:set_ui_size(a.w*scale,a.h*scale)
+            n:set_pos(x,y)
+            n:set_z_order(99)
+            n:set_intercepts_operations(false)
+            n:set_ui_9_enable(false)
+            n:set_image(a.id)
+            n:set_visible(true)
+            count=count+1
+        end
+        assert(count==40)
+        capture(10)
+        at(2,function() trace('ISOLATED_COMPLETE F8') end)
+    end
+    local function equip()
+        local data=require 'ui_v4'
+        local raw=hudBlocked
+        local width=2560*941/1440
+        for _,r in ipairs({data.actions,data.inventory}) do
+            for _,b in ipairs(r) do
+                assert(raw(.5+(b[1]+b[3]/2-835.5)/width,1-(b[2]+b[4]/2)/941))
+            end
+        end
+        assert(not raw(.5,.5))
+        for _,s in ipairs(data.sockets) do
+            local x,y=1+(s.center[1]-1671)/width,1-s.center[2]/941
+            local block,slot=raw(x,y)
+            assert(block and slot==s.v4_index)
+            if slot==1 then
+                hudBlocked=function() return raw(x,y) end
+                queue('LEFT',{player=player},false)
+                pending.LEFT=nil
+                hudBlocked=raw
+            end
+        end
+        trace('HOTZONES actions=4 inventory=6 petals=6 world=pass')
+    end
     local function run(count)
         apply('game.restart')
         apply('game.pause',true)
@@ -37,7 +82,7 @@ do
                 command('PICK_Z')
                 if count==1 then capture(2) end
                 at(1,function()
-                    click('LEFT',{player=player,pointing_world_pos=site})
+                    equip()
                     assert(w.socket=='Z')
                     local function launchScene()
                     apply('game.now')
@@ -66,7 +111,7 @@ do
                             nextFrame=now()+1.13
                         end
                         if count==1 and shot==5 then at(1.6,function() run(5) end)
-                        elseif shot==9 and now()-start>11 then at(1.4,function() trace('ISOLATED_COMPLETE F8') end)
+                        elseif shot==9 and now()-start>11 then at(1.4,gallery)
                         else at(.1,observe) end
                     end
                     observe()

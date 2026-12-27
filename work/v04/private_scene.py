@@ -24,6 +24,10 @@ def instrument(files, scene, manifest, queue=False):
     replace('wall.lua','local ok,p=pcall(d.player.get_mouse_pos,d.player)','local ok,p=true,at(325,125)')
     if scene.name in ('socket_scene.lua','native_probe.lua','siege_probe.lua'):
         replace('camera02.lua','if t>=20 and t<20.5','if t>=0 then return .5,.5 end\n    if t>=20 and t<20.5')
+    if scene.name=='socket_scene.lua':
+        # Inject normalized coordinates locally, never use system input.
+        replace('field_hud.lua','local function blocked()', 'local function blocked(px,py)')
+        replace('field_hud.lua','x, y = x * width, y * height','x, y = (px or x) * width, (py or y) * height')
     if scene.name=='visual.lua':
         # Drive the same local button handler, with a disposable signal in this copy only.
         replace('camera_panel.lua','return M', '''function M.privateQuit()

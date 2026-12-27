@@ -30,11 +30,25 @@ assert 'ISOLATED_COMPLETE F8' in log and 'FRAME_ERROR' not in log
 if proof['scene']=='native_probe.lua':
     assert 'NATIVE_DONE' in log
     sys.exit(0)
+if proof.get('queue'):
+    # A complete capture alone cannot prove that a front seat was vacated and reclaimed.
+    death, = [line.split()[-1] for line in log.splitlines() if 'VACATE ' in line]
+    def snapshot(line):
+        return {row[0]:row[5:8] for row in
+                (actor.split(',') for actor in line.split('TRACK 3 ')[1].split()[3:])}
+    frames=[snapshot(line) for line in log.splitlines() if 'TRACK 3 ' in line]
+    before,after=frames[599],frames[-1]
+    assert len(before)==9 and len(after)==8 and death not in after and before[death][0]=='F'
+    reserve, = [uid for uid in after if before[uid][0]=='W' and after[uid]==before[death]]
+    assert any(line.split()[-2]==reserve and float(line.split()[-3])>20
+               for line in log.splitlines() if 'CONTACT 3 ' in line)
 if proof['scene']=='visual.lua':
     token='a'*32
     assert (mp/'script'/f'abyss_quit_{token}.txt').read_text()==token
 screens=Path('E:/y3/games/2.0/game/LocalData/mcp_screenshots')
-for i in range(1,10):
+if proof['scene']=='socket_scene.lua':
+    assert 'HOTZONES actions=4 inventory=6 petals=6 world=pass' in log
+for i in range(1,11 if proof['scene']=='socket_scene.lua' else 10):
     assert f'P0SIZE {i} 2560 1440' in log
     shutil.copyfile(screens/f"{proof['prefix']}{i:04d}.png",folder/f'e{i}.png')
     sample=next(x.split(',')[0] for x in (folder/'window.csv').read_text().splitlines() if x.split(',')[1]==str(i))

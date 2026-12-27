@@ -12,7 +12,7 @@ local arming
 local meme=require 'meme'
 local round, stage, order, selected = 0, 'boot', 'idle', 'hero'
 local hunting, hits, counters, dest, allow_auto, aim, started
-local scale = .80 -- 巨蝎轮廓与拾取投影使用同一比例。
+local scale = .52 -- 巨蝎轮廓与拾取投影使用同一比例。
 local camera = require 'camera02'
 local wall = require 'wall'
 local grove = require 'grove'
