@@ -25,7 +25,18 @@ local function seats(c,others,waiting)
         local p=at(o:get_x()+x,o:get_y()+y)
         local d=dist(c.a,p)
         if cost and d>=cost then return end
+        -- 不能隔着已占据的前排预订背侧位置，否则会永久卡在两圈之间。
         local free=vacant(c,p,others)
+        if free and not waiting and w.id and d>dist(c.a,o) then
+            for _,v in ipairs(others) do
+                if v~=c and v.seat and not v.wait and v.target==w then
+                    local dx,dy=p:get_x()-c.a:get_x(),p:get_y()-c.a:get_y()
+                    local x,y=v.seat:get_x()-c.a:get_x(),v.seat:get_y()-c.a:get_y()
+                    local t=math.max(0,math.min(1,(x*dx+y*dy)/(d*d)))
+                    if (x-t*dx)^2+(y-t*dy)^2<(c.r+v.r+margin)^2 then free=false;break end
+                end
+            end
+        end
         if (free or not waiting and not c.visible) and c.clear(c.a,p) and (waiting or c.hit(p)) then
             if not waiting then c.visible=true end
             if free then best,cost=p,d end

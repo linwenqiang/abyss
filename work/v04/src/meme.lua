@@ -8,6 +8,11 @@ function M.slots(w)
     end
     return w.slots
 end
+M.price={[3]=6,[4]=12,[5]=20,[6]=30}
+function M.capacityOf(w)
+    for i,s in ipairs(M.slots(w)) do if not s.open then return i-1 end end
+    return M.capacity
+end
 function M.has(w,key)
     for _,slot in ipairs(M.slots(w)) do
         if slot.item==key then return true end
@@ -29,7 +34,7 @@ M.badges={E='icon_wrench_green',F='icon_element_cyan',Z='meme_thorn_amber',X='me
 local names={E='生机',F='链弧',Z='棘甲',X='疾锋',C='感能',G='采集'}
 function M.reset()
     M.reward=nil
-    M.bag,M.hero={Z=1,X=1,C=1,G=1,E=1,F=1},{}
+    M.bag,M.hero={Z=0,X=1,C=0,G=1,E=0,F=0},{}
 end
 M.reset()
 function M.name(k) return names[k] or '空' end
@@ -91,13 +96,18 @@ function M.swap(w,k,hero,index)
     if not slot or not slot.open then return '尚未开放' end
     local old=slot.item
     if k=='V' then k=nil end
-    if k and (not names[k] or M.has(w,k)) then return '不可重复装入' end
+    if k and (not names[k] or old==k) then return '不可重复装入' end
     if not old and not k then return '空槽' end
     if k and M.bag[k]<=0 then return names[k]..'不足' end
+    local already=k and M.has(w,k)
+    local inserted,removed=k,old
     if old then M.grant(old) end
     if k then M.bag[k]=M.bag[k]-1 end
     slot.item=k
     w.socket,w.flash=w.slots[1].item,nil
+    -- 物品按枚记账，属性只在首枚装入或末枚移除时变更。
+    if already then k=nil end
+    if old and M.has(w,old) then old=nil end
     if old=='G' or k=='G' then w.harvestAt,w.harvesting=nil,nil end
     -- 攻击冷却属于载体。卸下后停止执行，快速重装也不能提前攻击。
     if w==M.hero then
@@ -118,7 +128,7 @@ function M.swap(w,k,hero,index)
         end
         if w.lastShot then w.ready=w.lastShot+M.interval(w,w.spec.interval) end
     end
-    return k and '已装入 '..names[k] or names[old]..'已回包'
+    return inserted and '已装入 '..names[inserted]..(already and '（同类不叠加）' or '') or names[removed]..'已回包'
 end
 function M.flash(w,msg)
     w.flash,w.expires=msg,y3.game.current_game_run_time()+.48

@@ -154,6 +154,14 @@ function C.init(ctx)
         if wall.wood()>=woodLimit then return false,'已达调试上限' end
         wall.addWood(math.min(10,woodLimit-wall.wood()),'调试')
     end)
+    action('expand','测试扩一槽',function()
+        local w=ctx.carrier()
+        if not w then return false,'请选己方单位' end
+        local i=meme.capacityOf(w)+1
+        if not meme.price[i] then return false,'已满槽' end
+        if not wall.unlimited() then wall.addWood(meme.price[i],'调试扩槽') end
+        wall.unlock(w,i)
+    end,ctx.active)
     action('minus','减少 10 木',function() wall.setWood(wall.wood()-10) end)
     scope='重开保留'
     toggle('unlimited','无限资源',wall.unlimited,wall.setUnlimited,'免费支付，已有订单按实付结算，重开保留')
@@ -163,6 +171,7 @@ function C.init(ctx)
         ctx.restart()
     end,nil,'清除玩法覆盖，保留操作偏好')
     group='模因背包'
+    action('all','六种各发一枚',function() for _,k in ipairs(meme.keys) do meme.grant(k) end end,ctx.active)
     action('thorn','发放棘甲(+1)',function() meme.grant('Z') end,ctx.active)
     action('swift','发放疾锋(+1)',function() meme.grant('X') end,ctx.active)
     action('pulse','发放感能脉囊(+1)',function() meme.grant('C') end,ctx.active)

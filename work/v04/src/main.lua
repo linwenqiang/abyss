@@ -10,7 +10,7 @@ y3.config.sync.mouse = true
 local hero, beast, player, enemy, hud
 local tide=require 'tide'
 local spacing=require 'spacing'
-local arming,activeSlot=nil,1
+local arming
 local meme=require 'meme'
 local round, stage, order, selected = 0, 'boot', 'idle', 'hero'
 local hunting, hits, counters, dest, allow_auto, aim, started
@@ -42,7 +42,7 @@ local spawnPaused = false
 local manual, cleared = {}, false
 
 local function trace(fmt, ...)
-    log.info('[AbyssV010] ' .. string.format(fmt, ...))
+    log.info('[AbyssV011] ' .. string.format(fmt, ...))
 end
 local function now() return y3.game.current_game_run_time() end
 
@@ -158,7 +158,7 @@ local function paint()
     if not buildingSelected(selected) then wall.select(nil) end
     info.asset=wall.selection()
     local slot=info.asset or selected=='hero' and meme.hero
-    info.slot=slot and meme.name(meme.slots(slot)[activeSlot].item) or '不可装入'
+    info.slot=slot and meme.name(meme.slots(slot)[slot.activeSlot or 1].item) or '不可装入'
     info.boss,info.fraction=tide.status(now())
     info.arming=arming and meme.name(arming)
     info.inventory=meme.status()
@@ -262,7 +262,7 @@ local function reset()
     builderVisual.reset()
     wall.reset()
     arming=nil
-    tide.boss,activeSlot=nil,1
+    tide.boss=nil
     meme.reset()
     pointer.clear()
     if hero and hero:is_exist() then hero:remove() end
@@ -540,7 +540,8 @@ local function command(k,index)
     end
     if camera.typing() and not k:match('^INTERNAL_') then return end
     if k=='EARLY' or k=='SPACE' and selecting() then launch();return end
-    if selected=='enemy' and (k:match('^PICK_') or k=='KEY_5' or k=='KEY_6' or k=='V' or meme.badges[k]) then
+    local number=({KEY_5=1,KEY_6=2,KEY_7=3,KEY_8=4,KEY_9=5,KEY_0=6})[k]
+    if selected=='enemy' and (k:match('^PICK_') or number or k=='V' or meme.badges[k]) then
         say('敌方模因只读 · 击杀掠夺');paint();return
     end
     if k=='Q' and not building and not wall.quote() then selected,focus='hero',nil;wall.select(nil) end
@@ -555,7 +556,15 @@ local function command(k,index)
         end
     end
     arming=nil
-    if k=='KEY_5' or k=='KEY_6' then activeSlot=k=='KEY_5' and 1 or 2;say('当前槽位 '..activeSlot);refresh();return end
+    if number then
+        local w=selected=='hero' and meme.hero or buildingSelected(selected) and wall.selection()
+        if w and meme.slots(w)[number].open then
+            w.activeSlot=number
+            say('当前槽位 '..number)
+        else say('请先点轮盘解锁该槽') end
+        refresh()
+        return
+    end
     if k:match('^PICK_.$') and meme.badges[k:sub(-1)] then
         if not (selecting() or stage=='fight') or not live(hero) then return end
         if building or wall.quote() or aim then say('请先结束当前操作');paint();return end
@@ -568,7 +577,7 @@ local function command(k,index)
     if meme.badges[k] or k=='V' then
         if not (selecting() or stage=='fight') or not live(hero) then return end
         local slot=selected=='hero' and meme.hero or buildingSelected(selected) and wall.selection()
-        say(slot and meme.swap(slot,k,hero,index or activeSlot) or '请选建筑者或基础构筑')
+        say(slot and meme.swap(slot,k,hero,index or slot.activeSlot or 1) or '请选建筑者或基础构筑')
         refresh()
         return
     end
@@ -852,10 +861,20 @@ local function queue(button, d, is_unit)
     end
     if button=='LEFT' and not item.blocked and not d.is_click_swallowed_by_ui and not camera.blocked() and hudBlocked then
         local _,socket=hudBlocked()
-        if socket and socket<=meme.open then
+        if socket and (selecting() or stage=='fight') and live(hero) then
             local target=selected=='hero' and meme.hero or buildingSelected(selected) and wall.selection()
-            if target and (arming or meme.slots(target)[socket].item) then
-                command(arming or 'V',socket)
+            if target then
+                if not meme.slots(target)[socket].open then
+                    local result=wall.unlock(target,socket)
+                    say(result)
+                    if info.boss then meme.flash(target,result) end
+                    if target.slots[socket].open then target.activeSlot=socket end
+                    refresh()
+                else
+                    target.activeSlot=socket
+                    if arming or target.slots[socket].item then command(arming or 'V',socket)
+                    else say('当前槽位 '..socket);refresh() end
+                end
                 pending.LEFT={blocked=true}
                 return
             end
@@ -917,6 +936,7 @@ local function on_hit(_, d)
     if not u then return end
     meme.splash(u,enemies,hero,now())
     if ours then
+        meme.hero.lastShot=now()
         wall.recordDamage(nil,u,now(),d.damage)
         trace('HERO_ATTACK attr=%s actual=%.1f',tostring(hero:get_attr('物理攻击')),d.damage)
         local kind=tide.get(u)
@@ -998,6 +1018,7 @@ local function start()
             waveIndex=4
             release(now())
         end,
+        carrier=function() return selected=='hero' and meme.hero or buildingSelected(selected) and wall.selection() end,
         jump=function() waveIndex=combat.index;release(now()) end,
         paused=function() return spawnPaused end,
         pause=function(v)
@@ -1105,7 +1126,7 @@ local function start()
             end
         end)
     end
-    local keys={ 'SPACE', 'Z', 'X', 'C', 'G', 'V', 'KEY_6', 'M', 'S', 'B', 'E', 'F', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
+    local keys={ 'SPACE', 'Z', 'X', 'C', 'G', 'V', 'KEY_6', 'KEY_7', 'KEY_8', 'KEY_9', 'KEY_0', 'M', 'S', 'B', 'E', 'F', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
         'NUM_1', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5' }
     for _,a in ipairs(catalog.actions) do keys[#keys+1]=a.key end
     for _,k in ipairs(keys) do

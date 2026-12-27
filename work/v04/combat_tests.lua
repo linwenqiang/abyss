@@ -17,6 +17,10 @@ for i=1,4 do
     step(i==1 and 23.9 or 10.2)
     assert(state().wave==i and state().alive==({3,4,6,1})[i])
     kill()
+    local bag=require('meme').bag
+    assert(bag.G==2 and bag.X==2)
+    assert(bag.Z==({0,1,1,2})[i] and bag.E==(i>=2 and 1 or 0))
+    assert(bag.C==({0,0,1,2})[i] and bag.F==(i>=3 and 1 or 0))
 end
 step(.2)
 assert(state().stage=='win')
@@ -287,8 +291,28 @@ assert(state().stage=='rest' and timing('rest'):find('即时'))
 print('PASS phase timing')
 apply('game.defaults')
 local meme=require 'meme'
+do
+    assert(meme.bag.G==1 and meme.bag.X==1 and meme.bag.Z+meme.bag.C+meme.bag.F+meme.bag.E==0)
+    local carrier=meme.hero
+    assert(wall.wood()==8 and meme.capacityOf(carrier)==2)
+    wall.unlock(carrier,4)
+    wall.unlock(require('tide').pick(1,1),3)
+    assert(wall.wood()==8)
+    wall.setWood(68)
+    for i,left in ipairs({62,50,30,0}) do
+        wall.unlock(carrier,i+2)
+        assert(wall.wood()==left and meme.capacityOf(carrier)==i+2)
+    end
+    apply('game.restart')
+    assert(meme.capacityOf(meme.hero)==2)
+    apply('game.thorn');apply('game.pulse');apply('game.life');apply('game.arc')
+end
 local cmd=AbyssV01Debug.command
 local h=actors(520010)[1]
+-- 历史组合用例显式配齐六类，开局与自然掉落另验。
+local function supplies()
+    for _,id in ipairs({'thorn','pulse','life','arc'}) do apply('game.'..id) end
+end
 local function stock(z,x)
     assert(meme.bag.Z==z and meme.bag.X==x,meme.status())
 end
@@ -299,11 +323,11 @@ cmd('X');stock(1,0);assert(h:get_attr('移动速度')==630 and meme.rate()==2)
 cmd('V');cmd('V');stock(1,1);assert(h:get_attr('移动速度')==450 and meme.rate()==1)
 apply('game.thorn');apply('game.swift');stock(2,2)
 apply('game.empty');stock(0,0)
-apply('game.restart');stock(1,1)
+apply('game.restart');supplies();stock(1,1)
 apply('monster.spawn');kill();stock(1,1)
 cmd('SPACE');assert(state().stage=='fight');kill();stock(1,2);assert(meme.bag.G==2)
 cmd('EARLY');assert(state().stage=='fight');kill();stock(2,2);assert(meme.bag.C==1)
-apply('game.restart');stock(1,1)
+apply('game.restart');supplies();stock(1,1)
 print('PASS meme inventory, hero, F8 and wave drops')
 
 apply('game.pause',true)
@@ -328,7 +352,7 @@ assert(meme.hero.socket=='Z','missing replacement must leave armor installed')
 cmd('V')
 stock(1,0)
 print('PASS hero counter, speed stacking, armor and failed swap')
-apply('game.defaults')
+apply('game.defaults');supplies()
 apply('game.pause',true)
 apply('build.remote',true)
 apply('build.instant',true)
@@ -460,7 +484,7 @@ print('PASS touching head-on, low-speed detour, mixed radius/reach and stable ID
 -- V07 使用正式出怪表。只替换测量点，不改变部署和伤害决策。
 do
     local tide=require 'tide'
-    apply('game.defaults')
+    apply('game.defaults');supplies()
     apply('game.pause',true)
     apply('build.instant',true)
     apply('build.free',true)
@@ -508,19 +532,19 @@ do
     boss:set_hp(0)
     step(.25)
     assert(state().stage=='win' and state().authority and state().alive==0)
-    apply('game.defaults')
+    apply('game.defaults');supplies()
     assert(not tide.boss and not state().authority and meme.bag.C==1 and meme.count(meme.hero)==0)
     apply('game.boss')
     apply('game.total',5)
     tide.boss.unit:set_hp(0)
     step(.25)
     assert(state().stage=='rest' and state().wave==5,'debug game ended before requested wave')
-    apply('game.defaults')
+    apply('game.defaults');supplies()
     print('PASS V07 mixed pack, ranged band, slow, rapid splash, charge, single rally, authority and reset')
 end
 
 do
-    apply('game.defaults')
+    apply('game.defaults');supplies()
     apply('game.pause',true)
     apply('build.instant',true)
     apply('build.free',true)
@@ -536,7 +560,7 @@ do
     cmd('V')
     step(1.6)
     assert(foe:get_attr('移动速度')==210 and foe:get_attr('攻击速度')==65)
-    apply('game.restart')
+    apply('game.restart');supplies()
     assert(place('base',925,125))
     assert(place('base',3025,2425))
     assert(wall.begin(playerObj,actors(520010)[1],'base'))
@@ -549,7 +573,7 @@ end
 
 do
     local grove,B=require 'grove',require 'buildings'
-    apply('game.defaults')
+    apply('game.defaults');supplies()
     apply('game.pause',true)
     apply('build.instant',true)
     local hero=actors(520010)[1]
@@ -635,14 +659,14 @@ do
     apply('game.empty')
     for _,key in ipairs({'G','X','Z','C'}) do assert(meme.bag[key]==0) end
     apply('game.gather');assert(meme.bag.G==1)
-    apply('game.defaults')
+    apply('game.defaults');supplies()
     assert(grove.stock()==252 and wall.wood()==8 and wall.count()==0)
     print('PASS 8801 sole Q, 14 nodes, hand, G+X, auto, G+C, pulse, detach, idle, regen, repair, retire, F8 and reset')
 end
 
 do
     local tide=require 'tide'
-    apply('game.defaults')
+    apply('game.defaults');supplies()
     button('提前开波 空格')
     assert(state().stage=='fight' and state().alive==3)
     for _,u in ipairs(actors(520020)) do
@@ -653,7 +677,7 @@ do
     assert(state().stage=='rest')
     button('提前开波 空格')
     assert(state().wave==2 and state().stage=='fight')
-    apply('game.defaults')
+    apply('game.defaults');supplies()
     apply('game.pause',true)
     local hero=actors(520010)[1]
     local function elite(k)
@@ -729,7 +753,7 @@ do
     boss:set_hp(0)
     step(.25)
     assert(state().authority and state().stage=='win' and meme.bag.Z==2 and meme.bag.C==3)
-    apply('game.defaults')
+    apply('game.defaults');supplies()
     assert(not meme.reward and state().wood==8 and state().eta==24)
     cmd('SPACE');apply('monster.clear')
     elite('X'):set_hp(0)
@@ -738,7 +762,7 @@ do
 end
 
 do
-    apply('game.defaults')
+    apply('game.defaults');supplies()
     apply('game.pause',true)
     apply('build.instant',true)
     local hero=actors(520010)[1]
@@ -795,7 +819,7 @@ do
     assert(not wall.valid(w) and neighbor.hp==hp-6)
     assert(arc.target==neighbor.id and arc.seq==primary.seq and arc.round==primary.round and arc.time==primary.time)
     apply('monster.clear')
-    apply('game.defaults')
+    apply('game.defaults');supplies()
     apply('game.pause',true)
     apply('build.instant',true)
     hero=actors(520010)[1]
@@ -816,7 +840,7 @@ do
     units[2]:set_point(makePt(-150,280))
     local before=units[2]:get_hp()
     assert(hit(hero,units[1])>0 and units[2]:get_hp()==before-10)
-    apply('game.defaults')
+    apply('game.defaults');supplies()
     apply('game.pause',true)
     apply('build.instant',true)
     hero=actors(520010)[1]
@@ -855,4 +879,84 @@ do
     assert(tide.manual().model==134255819 and tide.elite('C').reach==500)
     print('PASS 9001 four mappings, fast boss windup, 500 cm bell, F8 default')
     print('PASS 8901 aura radius, regen, repair rate, arc, splash, dual harvest, affixes, loot and F8')
+end
+
+do
+    apply('game.defaults');apply('game.pause',true);apply('build.instant',true)
+    apply('game.empty');apply('game.all')
+    local hero=actors(520010)[1]
+    for _,remove in ipairs({'salvage','destroy'}) do
+        wall.setWood(69)
+        local w=place('base',-575,375)
+        press(makePt(-575,375))
+        assert(wall.selection()==w and wall.wood()==68)
+        wall.setWood(5)
+        assert(wall.unlock(w,3)=='还差 1 建材' and wall.wood()==5 and not w.slots[3].open)
+        wall.setWood(68)
+        for i=3,6 do wall.unlock(w,i) end
+        assert(wall.wood()==0 and meme.capacityOf(meme.hero)==2)
+        for i,key in ipairs({'G','F','C','X','E','Z'}) do
+            cmd('KEY_'..((i+4)%10));cmd(key)
+            assert(w.slots[i].item==key and meme.bag[key]==0)
+            if i==3 then
+                local before=wall.wood()
+                step(1.85)
+                assert(meme.autoRadius(w)==680 and wall.wood()==before+2,wall.wood()-before)
+            end
+        end
+        assert(meme.count(w)==6 and w.maxHp==288 and meme.healRadius(w)==620)
+        assert(meme.interval(w,1)==.5 and meme.radius(w,600)==840)
+        if remove=='salvage' then cmd('D');cmd('CONFIRM');step(5)
+        else w.hp=0;step(.15) end
+        assert(not wall.valid(w) and meme.count(w)==0)
+        for _,key in ipairs(meme.keys) do assert(meme.bag[key]==1) end
+    end
+    cmd('F1');apply('game.expand');apply('game.swift')
+    cmd('KEY_5');cmd('X');cmd('KEY_7');cmd('X')
+    assert(meme.count(meme.hero)==2 and hero:get_attr('移动速度')==630)
+    cmd('V');assert(hero:get_attr('移动速度')==630)
+    cmd('KEY_5');cmd('V');assert(hero:get_attr('移动速度')==450 and meme.bag.X==2)
+    print('PASS 9101 natural wave loot, unlock guards, per-carrier six slots, dual harvest, duplicate lifecycle and all returns')
+end
+
+do
+    apply('game.defaults');apply('game.pause',true);apply('monster.spawn')
+    local u,h=actors(520020)[1],actors(520010)[1]
+    local tide=require 'tide'
+    local function yes() return true end
+    local nav={clear=yes,stand=yes,valid=yes,terrain=yes,turn=10,trace=function() end,
+        distance=function(a,b) return ((a:get_x()-b:get_x())^2+(a:get_y()-b:get_y())^2)^.5 end}
+    local brain=require('scorpion').new(nav)
+    local function target(id,y)
+        return {id=id,hp=144,maxHp=144,x=200,y=y,hx=75,hy=75,unit=h}
+    end
+    local armor,hot,tower,rich=target(1,125),target(2,125),target(3,125),target(4,125)
+    armor.maxHp=288;armor.socket='Z'
+    hot.harvesting=true
+    tower.socket='X';tower.lastShot=10
+    for i,k in ipairs({'F','E','C','G'}) do meme.slots(rich)[i]={open=true,item=k} end
+    local map={parts={armor,hot,tower,rich}}
+    u:set_point(makePt(750,125))
+    h:set_point(makePt(-750,125))
+    local function aim(t)
+        brain.hunt(u,h,map,t)
+        return brain.decision(u).target
+    end
+    for _,spec in ipairs({{1,2,2},{1,3,1},{2,3,3},{4,1,4}}) do
+        brain.reset()
+        tide.attach(u,tide.pick(spec[1],spec[2]),10)
+        local got=aim(10);assert(got==spec[3],tide.get(u).name..' selected '..got)
+    end
+    brain.reset();tide.attach(u,tide.manual(),10)
+    map.parts={armor,rich}
+    assert(aim(10)==1)
+    rich.x=230
+    assert(aim(10.6)==1)
+    brain.record(rich,u,10.61,40)
+    assert(aim(10.62)==4)
+    brain.record(armor,u,10.65,45)
+    assert(aim(10.66)==4 and aim(11.3)==4)
+    armor.x=550
+    assert(aim(11.31)==1)
+    print('PASS 9101 four target preferences, distance hysteresis, recent damage, short lock and contact override')
 end

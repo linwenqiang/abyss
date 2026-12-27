@@ -1,7 +1,7 @@
 local R=require 'debug_registry'
 local meme=require 'meme'
 for _,key in ipairs{'plain','Z','X'} do
-    assert(R.apply('game.defaults'))
+    assert(R.apply('game.defaults'));meme.grant('Z')
     assert(R.apply('game.pause',true))
     local hero
     for _,u in pairs(units) do if u._key==520010 and u:is_alive() then hero=u end end
@@ -37,7 +37,7 @@ for _,key in ipairs{'plain','Z','X'} do
 end
 
 -- 同一只巨蝎先接敌，建筑者随后靠近，单纯贴脸不能抢走锁定。
-assert(R.apply('game.defaults'))
+assert(R.apply('game.defaults'));meme.grant('Z')
 assert(R.apply('game.pause',true))
 local hero,enemy
 for _,u in pairs(units) do if u._key==520010 and u:is_alive() then hero=u end end
@@ -57,12 +57,12 @@ assert(wall.decision(enemy).target==w.id)
 meme.swap(meme.hero,'X',hero)
 step(.2)
 local d=wall.decision(enemy)
-assert(d.target==0 and d.source==0 and d.damage==12)
-print('PASS closer hero counter takes focus only after damage')
+assert(d.target==w.id and d.reason=='贴身破障')
+print('PASS contact takes priority even after hero counter')
 
 -- 五只从同一波入口出发，观察整个接敌过程，不直接写怪物坐标。
 for _,kind in ipairs({'base','hero'}) do
-    assert(R.apply('game.defaults'))
+    assert(R.apply('game.defaults'));meme.grant('Z')
     assert(R.apply('game.pause',true))
     assert(R.apply('game.first',5))
     local h
@@ -116,7 +116,7 @@ end
 local record=os.getenv('ABYSS_SIEGE_TRACE')
 for _,case in ipairs({'single','corner','queue'}) do
     local n=case=='queue' and 9 or 5
-    assert(R.apply('game.defaults'))
+    assert(R.apply('game.defaults'));meme.grant('Z')
     assert(R.apply('game.pause',true))
     assert(R.apply('game.first',n))
     assert(R.apply('build.baseHp',3000))
@@ -167,9 +167,10 @@ for _,case in ipairs({'single','corner','queue'}) do
                 end
                 last[u]={a=a,t=movedAt}
                 if frame==300 then
-                    assert(d.slot and separation(a,d.slot)<11,case..u:get_id())
+                    assert(d.slot and separation(a,d.slot)<11,case..u:get_id()..':'..tostring(d.slot and d.slot:get_x())..','..tostring(d.slot and d.slot:get_y()))
                     stationary[u]={a=a,slot=d.slot,wait=d.waiting,seq=blows(u)}
-                    if d.waiting and d.target==wall.at(site).id then reserve=u end
+                    if d.waiting and d.target==wall.at(site).id and (not reserve or
+                        separation(a,makePt(438,125))<separation(reserve:get_point(),makePt(438,125))) then reserve=u end
                     if d.slot and separation(d.slot,makePt(438,125))<1 then front=u end
                 elseif frame>300 and (frame<=600 or u~=reserve) then
                     local fixed=stationary[u]

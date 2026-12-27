@@ -207,7 +207,7 @@ local meme=require 'meme'
 do
     local kind='base'
     setup()
-    meme.reset()
+    meme.reset();meme.grant('Z');meme.grant('C')
     local target=add(kind,p)
     enemy:set_hp(200)
     enemy:set_point(makePt(415,125),false)
@@ -253,7 +253,7 @@ end
 print('PASS armor, retaliation, blades, rapid fire, destruction and salvage')
 
 setup()
-meme.reset()
+meme.reset();meme.grant('Z');meme.grant('C')
 set('remote',true)
 meme.swap(meme.hero,'X',hero)
 assert(wall.begin(playerObj,hero,'base') and wall.place(p))

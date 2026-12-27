@@ -54,6 +54,7 @@ with tempfile.TemporaryDirectory(dir=here) as tmp:
     timed = adapt(timed, "api_get_unit_attack_interval=function() return 1 end",
                   "api_get_unit_attack_interval=function() return key==520010 and 1.0625 or 2.0769 end")
     timed = adapt(timed, "        self._moving = true", "        self._target=nil\n        self._moving = true")
+    timed = adapt(timed, "    function u:get_attr(k)", "    function u:remove_state(k) self._states[k]=nil end; function u:get_attr(k)")
     run("natural.lua",timed + (here/"natural_test.lua").read_text(encoding="utf8"))
 
 # 旧墙塔价目、快捷键与退费断言仅对其发布版本有效。单独报告，避免把旧版通过数算到新版。

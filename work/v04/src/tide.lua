@@ -10,7 +10,7 @@ local kinds={
 local waves={{'fin','fin','ram'},{'ram','fin','bell','fin'},{'ram','fin','bell','fin','ram','bell'}, {'boss'}}
 local affixes={{'G','X'},{'Z','E'},{'F',[3]='C'},{'ZC'}}
 local function variant(base,keys)
-    local k={enemy=true,boss=base==kinds.boss}
+    local k={enemy=true,boss=base==kinds.boss,fin=base==kinds.fin,ram=base==kinds.ram}
     for key,value in pairs(base) do k[key]=value end
     for i=1,#keys do meme.slots(k)[i].item=keys:sub(i,i) end
     if meme.has(k,'Z') then k.hp=math.floor(k.hp*14/10) end
@@ -44,6 +44,23 @@ function T.attach(u,k,t)
     if k.armor then u:set_attr('物理防御',k.armor) end
     if k.reach then u:set_attr('攻击范围',k.reach) end
     if k.boss then T.boss={unit=u,next=t+4} end
+end
+-- 原生避让会在两次 Lua 更新之间重新转向。只在固定攻击位持有状态，移交移动和蓄力前释放。
+function T.releaseFacing(u)
+    local k=types[u]
+    if k and k.fixedYaw then
+        if u:is_exist() then u:remove_state('禁止转向');u:remove_state('禁止移动') end
+        k.fixedYaw=nil
+    end
+end
+function T.face(u,w)
+    local k=types[u]
+    local yaw=u:get_point():get_angle_with(y3.point.create(w.x,w.y))
+    if k and k.fixedYaw and math.abs((u:get_facing()-yaw+180)%360-180)<.1 then return end
+    T.releaseFacing(u)
+    if k then u:add_state('禁止移动');u:stop() end
+    u:set_facing(yaw,0)
+    if k then u:add_state('禁止转向');k.fixedYaw=yaw end
 end
 function T.motion(u,t)
     local k=types[u]
@@ -88,6 +105,7 @@ function T.tick(t,target,summon,smash)
             T.attack(u,t,2)
         end
         if t>=b.due then
+            u:remove_state('禁止转向')
             u:remove_state('禁止移动')
             smash(u,b.area)
             b.area,b.next=nil,t+5
@@ -96,6 +114,7 @@ function T.tick(t,target,summon,smash)
         local p=u:get_point()
         local x,y=p:get_x(),p:get_y()
         local a=math.atan(target.y-y,target.x-x)
+        T.releaseFacing(u)
         b.area={length=520,half=205,x=x,y=y,fx=math.cos(a),fy=math.sin(a)}
         b.due,b.winding=t+2,false
         -- Y3 状态按次数叠加，与 F8 冻结各自成对释放。
@@ -103,6 +122,7 @@ function T.tick(t,target,summon,smash)
         u:stop()
         b.yaw=p:get_angle_with(y3.point.create(target.x,target.y))
         u:set_facing(b.yaw,0)
+        u:add_state('禁止转向')
     end
 end
 function T.charging(u) return T.boss and T.boss.unit==u and T.boss.area end

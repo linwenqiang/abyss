@@ -116,6 +116,15 @@ function M.structures()
     return built.base or {}
 end
 function M.wood() return account.balance end
+function M.unlock(w,i)
+    if not w or w.enemy or w~=meme.hero and not M.valid(w) then return '不可扩槽' end
+    if not meme.price[i] or i~=meme.capacityOf(w)+1 then return '请按顺序扩槽' end
+    local cost=rules.unlimited and 0 or meme.price[i]
+    if account.balance<cost then return ('还差 %d 建材'):format(cost-account.balance) end
+    account.credit(-cost,'扩槽 '..i)
+    w.slots[i].open=true
+    return ('解锁第 %d 槽 (-%d 建材)'):format(i,cost)
+end
 function M.ledger() return account.entries end
 function M.addWood(n,reason)
     local delta=math.floor(tonumber(n) or 0)
@@ -1110,7 +1119,7 @@ local function measure(u,w)
     if not hit or not hit.windup then
         hit=swing(u)
         if not hit then return nil,'未就绪' end
-        u:set_facing(u:get_point():get_angle_with(at(w.x,w.y)),0)
+        tide.face(u,w)
         hit.windup,hit.due=w,now()+tide.attack(u,now(),hit.interval)
     end
     if now()+.00001<hit.due then return nil,'起手' end
@@ -1119,7 +1128,7 @@ local function measure(u,w)
     if intended~=w or now()>hit.ready+.05 or tide.charging(u) then return nil,'打断' end
     -- 建筑脚本伤害不触发施法，按出手时钟播放一次原生普攻。
     local p=u:get_point()
-    u:set_facing(p:get_angle_with(at(w.x,w.y)),0)
+    tide.face(u,w)
     hit.time=now()
     if tide.get(u) and tide.get(u).reach then
         effects.bolt(p,w,now())
@@ -1195,13 +1204,18 @@ local function drawSockets(t)
     end
     if live(builder) then tag(meme.hero,builder:get_point(),134) end
     for _,w in ipairs(wall.parts) do
-        if meme.count(w)>0 then tag(w,at(w.x,w.y),130) end
+        tag(w,at(w.x,w.y),130)
     end
     for n=i+1,#tags do tags[n]:set_visible(false);shadows[n]:set_visible(false) end
 end
 function M.front(u)
     if not live(u) or not live(builder) then return end
     local p,h=u:get_point(),builder:get_point()
+    local d=brain.decision(u)
+    if d and d.target~=0 then
+        local target=instances[d.target]
+        if M.valid(target) and gap(target,p)<=425 then return target end
+    end
     local nearest,r={x=h:get_x(),y=h:get_y()},distance(p,h)
     for _,w in ipairs(wall.parts) do
         if M.valid(w) and gap(w,p)<r then nearest,r=w,gap(w,p) end

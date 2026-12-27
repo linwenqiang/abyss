@@ -16,10 +16,15 @@ do
                 if live(actor) then
                     local k=tide.get(actor)
                     local origin=actor:get_point()
-                    local target=y3.point.create(225,125)
+                    local target=y3.point.create(i>=29 and 425 or 225,125)
                     trace('OBSERVE actor=%d x=%.1f y=%.1f angleToBase=%.1f',actor:get_id(),origin:get_x(),origin:get_y(),origin:get_angle_with(target))
                     trace('MODEL id=%d model=%s yaw=%.1f size=%.3f',actor:get_id(),tostring(actor:get_model()),actor:get_facing(),actor:get_scale())
                     assert(tonumber(actor:get_model())==k.model)
+                    if i>=29 and i<=36 then
+                        local diff=math.abs((actor:get_facing()-origin:get_angle_with(target)+180)%360-180)
+                        assert(diff<.5 and k.fixedYaw and wall.decision(actor).target==1)
+                        trace('FACING frame=%d model=%d difference=%.3f',i,k.model,diff)
+                    end
                     if tide.charging(actor) then
                         local area=tide.boss.area
                         trace('CHARGE_ANGLE expected=%.2f actual=%.2f drift=%.2f',tide.boss.yaw,actor:get_facing(),
@@ -72,7 +77,7 @@ do
         assert(wall.selection().harvesting)
         capture(3)
     end)
-    at(10.2,function() build(225,125,'Z') end)
+    at(10.2,function() apply('game.thorn');apply('game.pulse');build(225,125,'Z') end)
     at(11.1,function() build(-75,325,'X','C') end)
     at(12,function()
         apply('monster.god',true)
@@ -151,6 +156,7 @@ do
         apply('game.rest',1)
         apply('build.instant',true)
         apply('build.damage',140)
+        apply('game.pulse')
         build(225,125,'X','C')
     end)
     at(37,function()
@@ -171,6 +177,7 @@ do
         capture(14)
         at(1,function()
             hover(300,300)
+            apply('game.arc');apply('game.life')
             build(-575,375,'G','F')
         end)
         at(1.8,function() hover(1561,743);capture(15) end)
@@ -228,7 +235,77 @@ do
         at(13.2,function() hover(1561,743);capture(22) end)
         at(15,function() hover(1495,709);capture(23) end)
         at(16.8,function() hover(645,846);capture(24) end)
-        at(18.6,function() trace('ISOLATED_COMPLETE F8') end)
+        local function petal(i,press)
+            for _,slot in ipairs(require('ui_v4').sockets) do
+                if slot.v4_index==i then hover(table.unpack(slot.center)) end
+            end
+            if press then
+                queue('LEFT',{player=player},false)
+                pending.LEFT=nil
+                hover(300,300)
+            end
+        end
+        at(18.5,function()
+            hover(300,300)
+            apply('game.defaults');apply('game.pause',true);apply('build.instant',true)
+            apply('game.arc');apply('game.pulse')
+            build(-575,375,'G','F')
+        end)
+        at(19.3,function() petal(3);capture(25) end)
+        at(20.6,function()
+            local before=wall.wood()
+            petal(3,true)
+            assert(wall.wood()==before-6 and meme.capacityOf(wall.selection())==3)
+            trace('UNLOCK 3 %d -> %d',before,wall.wood())
+            capture(26)
+        end)
+        at(21.8,function()
+            command('KEY_7');command('C')
+            local w=wall.selection()
+            assert(meme.count(w)==3 and meme.autoRadius(w)==680 and w.harvesting)
+            trace('STATION %s radius=%d',meme.role(w),meme.autoRadius(w))
+            capture(27)
+        end)
+        at(23.1,function()
+            apply('game.plus');apply('game.plus')
+            local before=wall.wood()
+            petal(4,true)
+            assert(wall.wood()==before-12 and meme.capacityOf(wall.selection())==4)
+            trace('UNLOCK 4 %d -> %d',before,wall.wood())
+            capture(28)
+        end)
+        at(24.5,function()
+            apply('game.defaults');apply('game.pause',true);apply('build.instant',true)
+            apply('build.invincible',true)
+            apply('monster.god',true)
+            apply('build.remote',true)
+            build(425,125,'X')
+        end)
+        for turn=0,3 do
+            local start=25.3+turn*4
+            at(start,function()
+                if turn>0 then apply('monster.clear') end
+                arrival=now()
+                apply('monster.position','指定坐标')
+                local directions={{1,0},{-1,0},{0,1},{0,-1}}
+                for i,v in ipairs({{200,1,1},{200,1,3},{550,2,3},{275,4,1}}) do
+                    local dir=directions[(i+turn-1)%4+1]
+                    apply('monster.x',425+dir[1]*v[1]);apply('monster.y',125+dir[2]*v[1])
+                    spawnGroup(1,true,tide.pick(v[2],v[3]))
+                end
+            end)
+            at(start+1.5,function() capture(29+turn*2) end)
+            at(start+3,function() capture(30+turn*2) end)
+        end
+        at(42,function()
+            apply('monster.clear');apply('game.all')
+            assert(wall.selection())
+            for i=3,6 do apply('game.expand') end
+            for i,k in ipairs({'C','F','E','Z','G'}) do command(k,i+1) end
+            assert(meme.count(wall.selection())==6)
+            capture(37)
+        end)
+        at(44,function() trace('ISOLATED_COMPLETE F8') end)
     end
     local function complete()
         if stage~='win' then

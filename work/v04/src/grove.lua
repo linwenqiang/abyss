@@ -304,6 +304,7 @@ gather = function(n, t)
         return
     end
     local seconds = woodCfg.seconds
+    meme.hero.workAt=t
     local enhanced=meme.has(meme.hero,'G')
     n.work=n.work+(t-n.lastWork)*meme.rate()*(enhanced and 2 or 1)
     n.lastWork=t

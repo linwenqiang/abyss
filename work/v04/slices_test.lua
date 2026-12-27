@@ -78,6 +78,23 @@ health.draw(playerObj,{w},nil,1.1,.05)
 assert(find('progress_dismantle_stripe') and find('icon_hammer_red'))
 health.hide()
 assert(not visible(fill))
+local badges={}
+for i,k in ipairs(meme.keys) do
+    meme.slots(w)[i]={open=true,item=k}
+    badges[art[meme.badges[k]].id]=true
+end
+w.job=nil
+health.draw(playerObj,{w},nil,1.2,.05)
+local positions={}
+for _,n in pairs(uiPool) do
+    if visible(n) and n.v4image and badges[n.v4image._img] then
+        for _,v in ipairs(positions) do
+            assert(math.abs(n._x-v._x)>=n._w or math.abs(n._y-v._y)>=n._h)
+        end
+        positions[#positions+1]=n
+    end
+end
+assert(#positions==6)
 
 -- 推镜和移动实体重叠时，相对于世界锚点的位置保持不变。
 w.job=nil
@@ -118,7 +135,11 @@ do
             w.enemy=true
             assert(tips.read(1033,30,width,w)[6]:find('只读'))
             assert(read(w)[6]:find('精准掠夺'))
-        else assert(read(w)[1]=='未解锁槽位') end
+        else
+            assert(read(w)[2]:find('消耗 '..meme.price[s.v4_index]..' 建材'))
+            w.enemy=true
+            assert(read(w)[2]=='敌方只读')
+        end
     end
     for _,i in ipairs({1,3,4}) do
         local r=data.actions[i]

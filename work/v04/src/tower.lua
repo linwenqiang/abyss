@@ -97,9 +97,9 @@ function T.tick(parts,units,time,fight,record,owner,selected)
     end
     local radius
     if selected and B.rules.showRange then
-        if meme.active(selected,'E') then radius=meme.healRadius(selected)
-        elseif meme.active(selected,'X') or meme.active(selected,'F') then radius=meme.radius(selected,selected.spec.radius)
-        elseif meme.active(selected,'G') then radius=meme.autoRadius(selected) end
+        if meme.active(selected,'G') then radius=meme.autoRadius(selected)
+        elseif meme.active(selected,'E') then radius=meme.healRadius(selected)
+        elseif meme.active(selected,'X') or meme.active(selected,'F') then radius=meme.radius(selected,selected.spec.radius) end
     end
     ring.draw(owner,time,radius and selected,radius)
 end

@@ -290,18 +290,19 @@ return function(player, command)
         local petal=sprite(('wheel_petal_%02d'):format(s.index),55)
         local x,y=table.unpack(s.center)
         local lock=sprite('wheel_lock_icon',58,x-8,y-9)
-        if s.v4_index<=meme.open then
+        do
             local glow=sprite('wheel_petal_glow_cyan',56,x-32,y-25)
             local badge=sprite(badges.Z,57,x-12,y-19,24,24,true)
             local title=caption(petal,0,4,64,18,11,10)
             updatePetal[s.v4_index]=function(target,arming)
+                if target and not meme.slots(target)[s.v4_index].open then target=nil end
                 local k=target and meme.slots(target)[s.v4_index].item
                 lock:set_visible(not target)
                 glow:set_visible(not not target)
                 glow:set_image(k=='Z' and not arming and art.wheel_petal_glow_amber.id or art.wheel_petal_glow_cyan.id)
                 badge:set_visible(k~=nil and k~=false)
                 if k then badge:set_image(art[badges[k]].id) end
-                title(target and (arming and '装入' or k and meme.name(k) or target.enemy and '空' or '+') or '')
+                title(target and (arming and '装入' or k and meme.name(k) or target.enemy and '空' or ('+ '..((s.v4_index+4)%10))) or '')
             end
         end
     end
@@ -423,6 +424,8 @@ return function(player, command)
         local tip=x and stage~='win' and stage~='lose' and tips.read(x*width,y*height,width,carrier,q,action,hoverArming)
         card:set_visible(not not tip)
         if tip then
+            if tip.affordable then lines[1]:set_text_color(113,240,219,255)
+            else lines[1]:set_text_color(255,213,130,255) end
             local h=#tip*31+20
             local left,bottom=tips.anchor(x*width,width,height,h)
             card:set_pos(left*scale,bottom*scale)
@@ -523,7 +526,7 @@ return function(player, command)
         for _,update in ipairs(updatePetal) do update(carrier,stats.arming) end
         hoverCarrier,hoverQuote,hoverAction,hoverArming=carrier,q,action,stats.arming
         updateTooltip()
-        setSlots(showingEnemy and '只读' or carrier and (meme.count(carrier)..' / '..meme.open..' 槽') or '不可装入')
+        setSlots(showingEnemy and '只读' or carrier and (meme.count(carrier)..' / '..meme.capacityOf(carrier)..' 槽') or '不可装入')
         bossPanel:set_visible(stats.boss~=nil and stage=='fight')
         if stats.boss then
             setBoss(stats.boss)
@@ -545,7 +548,7 @@ return function(player, command)
             or building == 'preview' and '左键落位预扣 · T 旋转 90° · Esc 取消'
             or building == 'work' and '施工中 · 右键撤单退还实付'
             or asset and meme.has(asset,'E') and ('生机 · 每秒修复 8 · 半径 %d cm'):format(meme.healRadius(asset))
-            or asset and meme.has(asset,'F') and meme.has(asset,'G') and '链弧双采 · 每 1.5 秒最多 +2'
+            or asset and meme.has(asset,'F') and meme.has(asset,'G') and ('链弧双采 · %d cm · 每 1.5 秒最多 +2'):format(meme.autoRadius(asset))
             or asset and meme.has(asset,'F') and '链弧 · 最多命中 3 个目标'
             or asset and meme.has(asset,'X') and ('自动射击 · 射程 %d · %g 秒/击'):format(meme.radius(asset,asset.spec.radius),meme.interval(asset,asset.spec.interval))
             or asset and meme.has(asset,'G') and ('%s · 半径 %d cm'):format(asset.harvesting and '自动采集 · 每 1.5 秒 +1' or '采集待机',meme.autoRadius(asset))
@@ -557,7 +560,7 @@ return function(player, command)
         if stats.boss then instruction='' end
         setOrder(stats.arming and ('装'..stats.arming..' · 左键点构筑或建筑者 · 右键 / Esc 取消') or instruction)
         local who=asset and asset.spec.name or showingEnemy and (stats.targetName or '深渊怪') or '建筑者'
-        setWheelTitle(showingEnemy and '敌方模因 · 击杀掠夺' or who..' · '..(asset and meme.role(asset) or '模因槽'))
+        setWheelTitle(showingEnemy and '敌方模因 · 击杀掠夺' or who..' · '..(asset and meme.count(asset)<=2 and meme.role(asset) or '模因槽'))
         if q then
             setOrder(('%s%s · %g 秒 · %s · 点击确认，右键取消'):format(q.action,q.target.spec.name,q.seconds/(q.action=='维修' and meme.rate(true) or 1),
                 q.action=='维修' and ('%d 木 · 补 %g 生命'):format(q.cost,q.amount) or ('预计返 %d 木'):format(q.amount)))

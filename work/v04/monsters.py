@@ -1,5 +1,6 @@
 ﻿"""Pinned stage-one Y3 payload. Only the repository index is merged."""
 import hashlib
+import math
 import json
 import shutil
 import xml.etree.ElementTree as ET
@@ -42,7 +43,8 @@ def register(root):
             if name == Path(f'editor_table/editormodel/{mid}.json'):
                 table = json.loads(target.read_bytes())
                 assert table['yaw'] == 0
-                table['yaw'] = -90
+                # editormodel uses radians. Unit:set_facing uses Y3 degrees.
+                table['yaw'] = -math.pi / 2
                 target.write_text(json.dumps(table, indent=4), 'utf8')
                 sha = digest(target)
             result[name.as_posix()] = sha
@@ -76,7 +78,7 @@ def verify(root, base, assets):
         name = f'editor_table/editormodel/{mid}.json'
         folder = next(key for key, value in PACKS.items() if value == mid)
         expected = json.loads((ASSETS / folder / name).read_bytes())
-        assert json.loads((root / name).read_bytes()) == dict(expected, yaw=-90)
+        assert json.loads((root / name).read_bytes()) == dict(expected, yaw=-math.pi / 2)
         assert model['model_id'] == mid and set(model['anims']) == {'attack1_x','idle1','walk','die'}
         assert f'model={mid}' in (root / 'maps/EntryMap/script/tide.lua').read_text('utf8')
     print('PASS 4 models, 36 GUIDs, original repository entries and pinned payload')

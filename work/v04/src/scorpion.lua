@@ -12,9 +12,10 @@ local function along(a,b,t)
     return at(a:get_x()+(b:get_x()-a:get_x())*t,a:get_y()+(b:get_y()-a:get_y())*t)
 end
 local function live(u) return u and u:is_exist() and u:is_alive() end
+local tide=require 'tide'
 local spacing=require 'spacing'
 local S={}
-local ALERT,LEASH,MEMORY=300,360,3
+local ALERT,LEASH,MEMORY=1100,1300,3
 local HERO={} -- 持久键，建筑者的坐标每次决策取新值。
 local function key(w) return w.id and w or HERO end
 function S.hero(h,u)
@@ -141,10 +142,9 @@ function S.new(nav)
                      baseLength=base and base.cost or math.huge,time=t}
             d.extra=base and (d.actualLength-d.baseLength)/math.max(speed,.001) or 0
             local block=base and first(layout,base,w,clearance(body))
-            local locked=s.d and s.d.primary==d.primary and s.block==block
             d.reason=w.id and '反击' or block and '绕行' or '追人'
             local target=w
-            if block and (locked or d.extra>=1 or stalls>=2 or not real) then
+            if block then
                 local approach=route(layout,a,block,body)
                 if approach then
                     d.reason=stalls>=2 and '脱困破障' or '破障'
@@ -168,72 +168,61 @@ function S.new(nav)
         end
         local function current(k) return k==HERO and h or k end
         local function gap(k) return distance(a,edge(current(k),a)) end
-        local function nearer(x,y)
-            local dx,dy=gap(x),gap(y)
-            return dx<dy or dx==dy and (x.id or 0)<(y.id or 0)
-        end
-        if kind and require('meme').has(kind,'G') then
-            local farms={}
-            for _,w in ipairs(layout.parts) do
-                if nav.valid(w) and require('meme').active(w,'G') and gap(w)<=1100 then farms[#farms+1]=w end
+        local meme=require 'meme'
+        local choices={}
+        local function consider(k)
+            local w=current(k)
+            local r=gap(k)
+            local last=s.d and s.d.primary==(w.id or 0)
+            if w.id and r>(last and LEASH or ALERT) then return end
+            local source=s.sources[k]
+            local carrier=w.id and w or meme.hero
+            local firing=t-(carrier.lastShot or -10)<1.6 and (not w.id or meme.has(w,'X') or meme.has(w,'F'))
+            local hot=firing or carrier.harvesting or t-(carrier.workAt or -10)<.5
+            -- 普通空载墙只在近处参与竞争，远处由前进路径的首个阻挡拦截。
+            if w.id and not last and not source and not hot and r>math.max(400,body.reach)
+                and meme.count(w)==0 and not (kind and (kind.ram or kind.boss or kind.reach)) then return end
+            local score=1200/(1+r/430)
+            if source then score=score+(450+math.min(650,source.actual*14))*(1-(t-source.time)/4) end
+            if hot then score=score+350 end
+            if (carrier.healAt or 0)>t and meme.has(carrier,'E') then score=score+200 end
+            if kind then
+                if kind.fin and hot then score=score+600 end
+                if w.id then
+                    if meme.has(kind,'G') and meme.active(w,'G') then score=score+850 end
+                    if kind.ram then score=score+250+math.min(900,(w.maxHp or 0)*3) end
+                    if kind.reach or kind.boss then
+                        for _,v in ipairs(layout.parts) do
+                            if v~=w and (v.x-w.x)^2+(v.y-w.y)^2<=420^2 then score=score+190 end
+                        end
+                        if kind.reach and firing then score=score+680 end
+                        if kind.boss then score=score+230*meme.count(w) end
+                    end
+                end
             end
-            table.sort(farms,nearer)
-            for _,w in ipairs(farms) do
-                local d,target,path=plan(w)
-                if d then d.reason='噬源';return d,target,path end
-            end
+            local contact=w.id and r<=(body.ranged and 110 or body.reach) and canHit(layout,a,w,body)
+            -- 候补圈未接敌，允许沿相邻空位补防，避免队尾一直挤同一墙角。
+            if last and r<=LEASH and not (s.d.waiting and w.id and #layout.parts>1) then score=score*(t-s.d.changed<.45 and 10 or 1.25) end
+            choices[#choices+1]={w=w,score=score,contact=not not contact}
         end
-        local lock=s.engaged
-        local lease=s.lease
-        if not lock and lease and lease.layout==layout and not next(s.sources)
-            and lease.key~=HERO and nav.valid(lease.key)
-            and gap(lease.key)<=LEASH then
-            lock=lease.key
-        end
-        local attackers={}
-        for k in pairs(s.sources) do
-            if not lock or k~=lock and (not s.sources[lock] or
-                gap(k)<gap(lock) and canHit(layout,a,current(k),body)) then
-                attackers[#attackers+1]=k
-            end
-        end
-        table.sort(attackers,function(x,y)
-            if not lock and s.d and gap(x)>ALERT and gap(y)>ALERT then
-                if x==y then return false end
-                if s.d.primary==(x.id or 0) then return true end
-                if s.d.primary==(y.id or 0) then return false end
-            end
-            return nearer(x,y)
+        consider(HERO)
+        for _,w in ipairs(layout.parts) do if nav.valid(w) then consider(w) end end
+        table.sort(choices,function(x,y)
+            if x.contact~=y.contact then return x.contact end
+            if x.score~=y.score then return x.score>y.score end
+            return (x.w.id or 0)<(y.w.id or 0)
         end)
-        for _,k in ipairs(attackers) do
-            local d,target,path=plan(current(k))
+        for _,choice in ipairs(choices) do
+            local d,target,path=plan(choice.w)
             if d then
-                if target==current(k) then d.reason='反击' end
+                d.score=choice.score
+                if target==choice.w then
+                    local farm=kind and target.id and meme.has(kind,'G') and meme.active(target,'G')
+                    d.reason=farm and '噬源' or choice.contact and '贴身破障' or d.source and '反击' or target.id and '威胁' or '追人'
+                end
                 return d,target,path
             end
         end
-        if lock then
-            local d,target,path=plan(current(lock))
-            if d then
-                if target==current(lock) then d.reason=s.sources[lock] and '反击' or '接敌' end
-                return d,target,path
-            end
-            s.engaged=nil
-        end
-        local nearby={}
-        if gap(HERO)<=ALERT then nearby[1]=HERO end
-        for _,w in ipairs(layout.parts) do
-            if gap(w)<=math.max(ALERT,body.reach) and nav.valid(w) then nearby[#nearby+1]=w end
-        end
-        table.sort(nearby,nearer)
-        for _,k in ipairs(nearby) do
-            local d,target,path=plan(current(k))
-            if d then
-                if target==current(k) then d.reason=k==HERO and '近战' or '警戒' end
-                return d,target,path
-            end
-        end
-        return plan(h)
     end
     local function hunt(u,hero,layout,t,c)
         local s,body=state(u),spacing.profile(u)
@@ -252,18 +241,11 @@ function S.new(nav)
             distance(a,edge(lock==HERO and h or lock,a))>math.max(LEASH,body.reach+40)) then
             s.engaged,s.review,s.lease=nil,nil,nil
         end
-        if not s.engaged then
-            local nearest,range=nil,math.max(ALERT,body.reach)
-            local function consider(w)
-                local r=distance(a,edge(w,a))
-                if r<range or r==range and (not nearest or (w.id or 0)<(nearest.id or 0)) then
-                    nearest,range=key(w),r
-                end
-            end
-            consider(h)
-            for _,w in ipairs(layout.parts) do consider(w) end
-            if nearest~=s.near then s.near,s.review=nearest,nil end
+        local contact
+        for _,w in ipairs(layout.parts) do
+            if distance(a,edge(w,a))<=(body.ranged and 110 or body.reach) then contact=w;break end
         end
+        if contact~=s.contact then s.contact,s.review=contact,nil end
         for w,r in pairs(s.sources) do
             if t-r.time>MEMORY or w~=HERO and (not nav.valid(w) or r.epoch~=w.disarm or not u:is_enemy(w.unit)) then
                 s.sources[w]=nil
@@ -294,8 +276,9 @@ function S.new(nav)
         end
         if not s.review or t>=s.review then
             local d,target,path=choose(layout,a,h,s,t,speed,s.stuck,body,require('tide').get(u))
-            s.review=t+1
+            s.review=t+.2
             if not d then
+                tide.releaseFacing(u)
                 nav.trace('NO_ROUTE t=%.3f actor=%d reason=%s',t,u:get_id(),s.failed and '连续卡住' or '无路')
                 u:stop()
                 s.d,s.sent,s.leg,s.sample,s.target,s.stuck,s.lease=nil,nil,nil,nil,nil,0,nil
@@ -306,12 +289,11 @@ function S.new(nav)
             d.changed=swap and t or s.d.changed
             d.distance=distance(a,edge(target,a))
             s.d,s.target,s.endpoint=d,target,path.point
-            s.block=target.id~=nil and target.id~=d.primary and target or nil
             if swap then s.sample,s.stuck=nil,0 end
             if s.engaged~=key(target) then s.engaged=nil end
             s.leg=path.line[2]
-            nav.trace('CHOICE t=%.3f actor=%d primary=%d target=%d reason=%s changed=%.3f distance=%.2f real=%.3f base=%.3f speed=%.3f extra=%.4f source=%s at=%s damage=%s',
-                t,u:get_id(),d.primary,d.target,d.reason,d.changed,d.distance,d.actualLength,d.baseLength,speed,d.extra,
+            nav.trace('CHOICE t=%.3f actor=%d primary=%d target=%d reason=%s changed=%.3f distance=%.2f real=%.3f base=%.3f speed=%.3f extra=%.4f score=%.2f source=%s at=%s damage=%s',
+                t,u:get_id(),d.primary,d.target,d.reason,d.changed,d.distance,d.actualLength,d.baseLength,speed,d.extra,d.score,
                 tostring(d.source),tostring(d.sourceTime),tostring(d.damage))
         end
         local target=s.target
@@ -319,7 +301,9 @@ function S.new(nav)
         if not target.id then target=h end
         s.d.distance=distance(a,edge(target,a))
         local function finish(order)
-            if (not order or order.hold and not order.wait or speed<=0) and canHit(layout,a,target,body) then
+            local ready=(not order or order.hold and not order.wait or speed<=0) and canHit(layout,a,target,body)
+            if not ready or not target.id then tide.releaseFacing(u) end
+            if ready then
                 s.engaged=key(target)
                 s.leg,s.sample,s.stuck=nil,nil,0
                 if not combat.canAttack() then
@@ -328,6 +312,7 @@ function S.new(nav)
                 end
                 if target.id then
                     if s.sent~='hold' then u:stop();s.sent='hold' end
+                    tide.face(u,target)
                     return target
                 end
                 if s.sent~='hero' then u:attack_target(hero,0);s.sent='hero' end
@@ -409,8 +394,8 @@ function S.new(nav)
             end
         end,
         decision=function(u) return agents[u] and agents[u].d end,
-        forget=function(u) agents[u]=nil end,
-        reset=function() agents={} end,
+        forget=function(u) tide.releaseFacing(u);agents[u]=nil end,
+        reset=function() for u in pairs(agents) do tide.releaseFacing(u) end;agents={} end,
     }
 end
 return S

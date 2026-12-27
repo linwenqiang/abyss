@@ -9,7 +9,7 @@ vision=root/'work/y3-vision'
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
-src=here/'private'/('AbyssV010_'+tag)
+src=here/'private'/('AbyssV011_'+tag)
 assert proof['scene'] in ('loop_scene.lua','visual.lua','feedback.lua','socket_scene.lua','native_probe.lua','siege_probe.lua')
 assert proof['source']=={p.name:digest(p) for p in (here/'src').glob('*.lua')}
 assert all(not p.is_junction() and not p.is_symlink() for p in [src,*src.rglob('*')])
@@ -28,8 +28,10 @@ assert 'workWindows=0 empty=True closed=True' in s and 'input=internal-scene-onl
 log=(mp/'script/.log/lua_player01_test_account1.log').read_text(encoding='utf8')
 assert 'ISOLATED_COMPLETE F8' in log and 'FRAME_ERROR' not in log
 if proof['scene']=='loop_scene.lua':
+    assert '[error]' not in log and log.count('FACING frame=')==32
+    assert 'UNLOCK 3' in log and 'UNLOCK 4' in log and 'STATION 采集+链弧+感能 radius=680' in log
     assert '[Loot] 掠夺 · 疾锋 +1' in log and '[Loot] 掠夺 · 棘甲 +1 · 感能 +1' in log
-    assert log.count('WATCH_POINT actor=')==33 and 'FORCED_POINT' not in log and 'SMASH targets=1' in log
+    assert log.count('WATCH_POINT actor=')==49 and 'FORCED_POINT' not in log and 'SMASH targets=1' in log
     assert log.count('RALLY count=4')==2 and 'FOUR_WAVES_COMPLETE' in log and 'result=win wave=4' in log
     assert 'RANGED source=' in log and '[Meme] 反伤' in log
     for marker in ('[Grove] DOUBLE +2','HEAL id=','ARC hop=2','[Loot] 掠夺 · 生机 +1','[Loot] 掠夺 · 链弧 +1'):
@@ -57,7 +59,7 @@ if proof['scene']=='visual.lua':
 screens=Path('E:/y3/games/2.0/game/LocalData/mcp_screenshots')
 if proof['scene']=='socket_scene.lua':
     assert 'HOTZONES actions=4 inventory=6 petals=6 world=pass' in log
-for i in range(1,25 if proof['scene']=='loop_scene.lua' else 11 if proof['scene']=='socket_scene.lua' else 10):
+for i in range(1,38 if proof['scene']=='loop_scene.lua' else 11 if proof['scene']=='socket_scene.lua' else 10):
     assert f'P0SIZE {i} 2560 1440' in log
     shutil.copyfile(screens/f"{proof['prefix']}{i:04d}.png",folder/f'e{i}.png')
     sample=next(x.split(',')[0] for x in (folder/'window.csv').read_text().splitlines() if x.split(',')[1]==str(i))

@@ -86,7 +86,10 @@ function M.draw(player,parts,hero,time,step,enemies)
             if f<.3 then sprite('hp_danger_corner',x+90,y-1,14,14,21) end
         end
         for i,slot in ipairs(meme.slots(w)) do
-            if slot.item then sprite(meme.badges[slot.item],i==1 and x-23 or x+104,y-5,22,22,21) end
+            if slot.item then
+                local row=(i-1)//2
+                sprite(meme.badges[slot.item],i%2==1 and x-23 or x+104,y-5+row*23,22,22,21)
+            end
         end
         local job=w.job
         if job and job.action and job.ticks and job.duration>0 then

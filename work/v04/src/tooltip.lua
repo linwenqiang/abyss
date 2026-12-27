@@ -19,18 +19,28 @@ function T.read(x,y,width,carrier,quote,busy,arming)
     local _,slot,group,i=geometry.hit(x,y,width)
     local k,status
     if slot then
-        if slot>meme.open then return {'未解锁槽位','当前版本开放 2 槽'} end
         if not carrier then return {'模因槽','请先选中人物、基础构筑或敌人'} end
+        if not meme.slots(carrier)[slot].open then
+            if carrier.enemy then return {'未解锁槽位','敌方只读'} end
+            local wall=require 'wall'
+            local price,wood=wall.unlimited() and 0 or meme.price[slot],wall.wood()
+            local nextSlot=meme.capacityOf(carrier)+1
+            local ready=nextSlot==slot
+            return {ready and ('点击解锁第 %d 槽'):format(slot) or ('第 %d 槽 · 请先解锁第 %d 槽'):format(slot,nextSlot),
+                ('消耗 %d 建材（当前建材 %d）'):format(price,wood),
+                wood<price and ('还差 %d 建材'):format(price-wood) or '5、6、7、8、9、0 选槽 · 同类效果不叠加',
+                affordable=ready and wood>=price}
+        end
         k=meme.slots(carrier)[slot].item
         if not k then
-            return {'空模因槽',carrier.enemy and '敌方只读 · 此槽未携带模因' or '可从底栏背包或快捷键装入任意模因'}
+            return {'空模因槽',carrier.enemy and '敌方只读 · 此槽未携带模因' or '5、6、7、8、9、0 选槽 · 点背包再点槽装入'}
         end
         status=carrier.enemy and '敌方生效中 · 只读 · 击杀该敌人精准掠夺'
             or arming and ('当前生效 · 点击尝试换入'..arming..' · Esc 取消选择')
             or (carrier==meme.hero and '人物' or '构筑')..'第 '..slot..' 槽生效中 · 点击拔出或选槽按 V'
     elseif group==2 then
         k=meme.keys[i]
-        status=carrier and carrier.enemy and '敌方只读 · 选回人物或构筑后可装入' or '5 / 6 选槽后按 '..k..' 装入，也可点击背包再点目标'
+        status=carrier and carrier.enemy and '敌方只读 · 选回人物或构筑后可装入' or '5～0 选槽后按 '..k..' 装入，也可点击背包再点目标'
     elseif group==1 then
         if i==4 and (busy or quote) then return {'取消操作','点击或按右键取消当前操作'} end
         if i==3 and quote then return {'确认操作','点击确认本次维修或拆除'} end
