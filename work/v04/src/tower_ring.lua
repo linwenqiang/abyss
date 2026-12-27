@@ -1,7 +1,9 @@
 -- Project world geometry each frame. Reuse non-interactive HUD elements.
 local M={}
 local white=require 'ui_images'.white
+local sprite=require 'projected_sprite'
 local pool,arrows={},{}
+local projected,view,projectionIndex={},{},0
 local used,unit,height,width,root,scale
 local function canvas(player)
     local h=y3.ui.get_window_height()
@@ -11,8 +13,30 @@ local function canvas(player)
     root=root or y3.ui.get_ui(player,'CommandHUD')
     return true
 end
-local function project(x,y,z)
+local function sample(x,y,z)
     return y3.game.world_pos_to_camera_pos(y3.point.create(x,y,z))
+end
+-- 同一视角的地面标线复用上次投影。四个不共面的参照点任一变化则当帧全部重算。
+local function prepareProjection()
+    projectionIndex=0
+    local a,b=sample(0,0,0)
+    local c,d=sample(400,0,0)
+    local e,f=sample(0,400,0)
+    local g,h=sample(0,0,250)
+    if not (a and c and e and g) or a~=view[1] or b~=view[2] or c~=view[3] or d~=view[4]
+        or e~=view[5] or f~=view[6] or g~=view[7] or h~=view[8] or width~=view[9] or height~=view[10] then
+        projected,view={},{a,b,c,d,e,f,g,h,width,height}
+    end
+end
+local function project(x,y,z)
+    projectionIndex=projectionIndex+1
+    local v=projected[projectionIndex]
+    if not v then v={};projected[projectionIndex]=v end
+    if v.x~=x or v.y~=y or v.z~=z then
+        v.x,v.y,v.z=x,y,z
+        v.a,v.b=sample(x,y,z)
+    end
+    return v.a,v.b
 end
 local function line(x,y,a,b,thick,c,alpha,z)
     if not x or not a or math.max(x,a)<0 or math.max(y,b)<0 or math.min(x,a)>width or math.min(y,b)>height then return end
@@ -25,17 +49,14 @@ local function line(x,y,a,b,thick,c,alpha,z)
         n:set_intercepts_operations(false)
         pool[used]=n
     end
-    n:set_z_order(z or 4)
-    n:set_pos((x+a)*unit/2,(y+b)*unit/2)
-    n:set_ui_size((math.sqrt((x-a)^2+(y-b)^2)+.75)*unit,math.max(1,thick*scale)*unit)
-    n:set_widget_relative_rotation(-math.deg(math.atan(b-y,a-x)))
-    n:set_image_color(c[1],c[2],c[3],255)
-    if n.set_alpha then n:set_alpha(math.floor(alpha*100/255+.5)) end
-    n:set_visible(true)
+    sprite.draw(n,(x+a)*unit/2,(y+b)*unit/2,
+        (math.sqrt((x-a)^2+(y-b)^2)+.75)*unit,math.max(1,thick*scale)*unit,
+        z or 4,-math.deg(math.atan(b-y,a-x)),c,alpha)
 end
 function M.clear()
-    for _,n in ipairs(pool) do n:set_visible(false) end
+    sprite.hide(pool,1,used or 0)
     used=0
+    projected,view={},{}
 end
 local fields,event,gates,resources={},nil,nil,nil
 function M.reset() M.clear();arrows={};fields={};event,gates,resources=nil,nil,nil end
@@ -67,6 +88,7 @@ function M.draw(player,t,w,r,reason,preview)
     local bosses=require('tide').bosses
     if not gates and not event and #fields==0 and #bosses==0 and not w and #arrows==0 and (used or 0)==0 then return end
     if not canvas(player) then fields={};return end
+    prepareProjection()
     local previous=used or 0
     used=0
     if gates then
@@ -131,16 +153,18 @@ function M.draw(player,t,w,r,reason,preview)
             end
         end
     end
+    local dense=#fields>=5
+    local segments=dense and 24 or 32
     for _,f in ipairs(fields) do
         local function edge(i)
-            local theta=i*math.pi/16+t*.22
+            local theta=i*2*math.pi/segments+(dense and 0 or t*.22)
             return project(f.x+f.r*math.cos(theta),f.y+f.r*math.sin(theta),6)
         end
-        for i=1,32 do
+        for i=1,segments do
             local x,y=edge(i)
             local a,b=edge(i+.78)
             local color=f.hostile=='heal' and {93,255,149} or f.hostile and red or blue
-            line(x,y,a,b,4,color,35,3)
+            if not dense then line(x,y,a,b,4,color,35,3) end
             line(x,y,a,b,1.4,color,165,4)
         end
     end
@@ -217,6 +241,6 @@ function M.draw(player,t,w,r,reason,preview)
             end
         end
     end
-    for i=used+1,previous do pool[i]:set_visible(false) end
+    sprite.hide(pool,used+1,previous)
 end
 return M

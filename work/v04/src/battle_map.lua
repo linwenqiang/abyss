@@ -68,8 +68,9 @@ local styles={
     wood={5,{126,204,118},45},ore={8,gold,45},base={6,cyan},hero={8,{242,253,255},45},
     enemy={5,red},elite={7,red,45},boss={9,{255,46,74},45},gate={4,{249,128,61}},
 }
+local sprite=require 'projected_sprite'
 function M.new(root)
-    local pins={}
+    local pins,previous={},0
     return function(scale,view,width,height)
         local used=0
         local function pin(x,y,w,h,color,angle,alpha,z)
@@ -83,13 +84,7 @@ function M.new(root)
                 n:set_intercepts_operations(false)
                 pins[used]=n
             end
-            n:set_visible(true)
-            n:set_z_order(z or 58)
-            n:set_pos(x*scale,y*scale)
-            n:set_ui_size(w*scale,h*scale)
-            n:set_widget_relative_rotation(angle or 0)
-            n:set_image_color(color[1],color[2],color[3],255)
-            if n.set_alpha then n:set_alpha(math.floor((alpha or 255)*100/255+.5)) end
+            sprite.draw(n,x*scale,y*scale,w*scale,h*scale,z or 58,angle or 0,color,alpha or 255)
         end
         if view and #view.points>0 then
             local grid={77,135,143}
@@ -143,7 +138,8 @@ function M.new(root)
             edgeArrow(view.enemy,red,26)
             edgeArrow(view.event,view.event and view.event.color,54)
         end
-        for i=used+1,#pins do pins[i]:set_visible(false) end
+        sprite.hide(pins,used+1,previous)
+        previous=used
     end
 end
 return M

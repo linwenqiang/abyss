@@ -10,16 +10,16 @@ do
         at(.18,function()
             local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
             local c=y3.point.get_by_handle(GameAPI.get_local_player_camera_focus())
-            local u=hero:get_point()
+            local u=explorer.hero:get_point()
             trace('P0SIZE %d %d %d',i,w,h)
-            trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',i,now(),hero:get_id(),u:get_x(),u:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
+            trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',i,now(),explorer.hero:get_id(),u:get_x(),u:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
             GameAPI.screenshot_func_for_lua('mcp_screenshots',string.format('PREFIX%04d',i),w,h)
         end)
     end
     local function apply(id,v) assert(r.apply(id,v)) end
 
     local function gallery()
-        local root=y3.ui.get_ui(player,'CommandHUD')
+        local root=y3.ui.get_ui(explorer.player,'CommandHUD')
         local count=0
         for _,a in pairs(require('ui_v4').atlas) do
             local i=a.id-134291000
@@ -56,8 +56,8 @@ do
             assert(block and slot==s.v4_index)
             if slot==1 then
                 hudBlocked=function() return raw(x,y) end
-                queue('LEFT',{player=player},false)
-                pending.LEFT=nil
+                queue('LEFT',{player=explorer.player},false)
+                input.pending.LEFT=nil
                 hudBlocked=raw
             end
         end
@@ -74,10 +74,10 @@ do
         if count==1 then capture(1) end
         at(1,function()
             local site=y3.point.create(225,125)
-            assert(wall.begin(player,hero,'wall') and wall.place(site))
+            assert(wall.begin(explorer.player,explorer.hero,'wall') and wall.place(site))
             at(.6,function()
                 local w=assert(wall.at(site))
-                click('LEFT',{player=player,pointing_world_pos=site})
+                click('LEFT',{player=explorer.player,pointing_world_pos=site})
                 assert(wall.selection()==w)
                 command('PICK_Z')
                 if count==1 then capture(2) end

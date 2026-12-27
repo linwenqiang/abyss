@@ -1,6 +1,7 @@
-"""Run a single fresh V0.4 private scene through the existing dual-source guard."""
+"""Run a single fresh V0.12 private scene through the existing dual-source guard."""
 from pathlib import Path
 import sys, json, hashlib, subprocess, shutil, uuid, re
+from evidence import SCENES
 here=Path(__file__).resolve().parent
 tag=sys.argv[1]
 assert __debug__ and tag.isascii() and tag.isdigit()
@@ -10,7 +11,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
 src=here/'private'/('AbyssV012_'+tag)
-assert proof['scene'] in ('loop_scene.lua','world_scene.lua','interaction_scene.lua','natural_scene.lua','contact_scene.lua','visual.lua','feedback.lua','socket_scene.lua','native_probe.lua','siege_probe.lua')
+assert proof['scene'] in ('loop_scene.lua','stress_scene.lua','world_scene.lua','interaction_scene.lua','natural_scene.lua','contact_scene.lua','visual.lua','feedback.lua','socket_scene.lua','native_probe.lua','siege_probe.lua')
 assert proof['scene_sha256']==digest(here/proof['scene'])
 assert proof['source']=={p.name:digest(p) for p in (here/'src').glob('*.lua')}
 assert all(not p.is_junction() and not p.is_symlink() for p in [src,*src.rglob('*')])
@@ -23,7 +24,7 @@ assert proof['scripts']=={p.name:digest(p) for p in (mp/'script').glob('*.lua')}
 assert digest(next(mp.glob('*.gmp')))==proof['gmp']
 (folder/'proof.json').write_text(json.dumps(proof,indent=2))
 print(folder,flush=True)
-mode=['--endurance'] if proof['scene']=='natural_scene.lua' else []
+mode={'natural_scene.lua':['--endurance'],'stress_scene.lua':['--stress']}.get(proof['scene'],[])
 subprocess.run(['dotnet',vision/'bin/app/Probe.dll',folder,proof['gmp'].upper(),*mode],check=True)
 s=(folder/'90.session').read_text()
 assert 'workWindows=0 empty=True closed=True' in s and 'input=internal-scene-only' in s
@@ -44,6 +45,13 @@ if proof['scene']=='natural_scene.lua':
     ore,auto,hand,cost,slots,left=map(int,re.search(
         r'NATURAL_LEDGER opening=8 ore=(\d+) auto=(\d+) hand=(\d+) construction=(\d+) expansion=(\d+) balance=(\d+)',log).groups())
     assert ore>0 and ore%2==0 and auto>0 and slots==68 and 8+ore+auto+hand-cost-slots==left
+elif proof['scene']=='stress_scene.lua':
+    assert 'ISOLATED_COMPLETE STRESS 9' in log and '[error]' not in log
+    assert log.count('STRESS_TIMING cycle=')==log.count('STRESS_CLEAN cycle=')==9
+    assert log.count('STRESS_VIEW cycle=')==18 and 'FORCED_POINT' not in log
+    assert log.count('WATCH_POINT actor=')==20+25+30*7
+    for marker in ('[Construct] ARC hop=2','[Construct] PULSE','HEAL id=','surge active'):
+        assert marker in log,marker
 else:
     assert 'ISOLATED_COMPLETE F8' in log
 if proof['scene']=='contact_scene.lua':
@@ -64,7 +72,11 @@ if proof['scene']=='loop_scene.lua':
     assert '[error]' not in log and log.count('FACING frame=')==32
     assert 'UNLOCK 3' in log and 'UNLOCK 4' in log and 'STATION 采集+链弧+感能 radius=680' in log
     assert '[Loot] 掠夺 · 疾锋 +1' in log and '[Loot] 掠夺 · 棘甲 +1 · 感能 +1' in log
-    assert log.count('WATCH_POINT actor=')==49 and 'FORCED_POINT' not in log and 'SMASH targets=1' in log
+    # 原 49 名角色与额外的一名游荡精英都要逐一受位置写入监视。
+    watched=re.findall(r'WATCH_POINT actor=(\d+)',log)
+    assert len(watched)==len(set(watched))==50 and log.count('[WorldEvent] raid active')==1
+    assert 'FORCED_POINT' not in log and 'SMASH targets=1' in log
+    assert log.count('difference=0.000')==32
     assert log.count('RALLY count=4')==2 and 'FOUR_WAVES_COMPLETE' in log and 'result=win wave=4' in log
     assert 'RANGED source=' in log and '[Meme] 反伤' in log
     for marker in ('[Grove] DOUBLE +2','HEAL id=','ARC hop=2','[Loot] 掠夺 · 生机 +1','[Loot] 掠夺 · 链弧 +1'):
@@ -94,9 +106,13 @@ if proof['scene']=='socket_scene.lua':
     assert 'HOTZONES actions=4 inventory=6 petals=6 world=pass' in log
 # The private guard stores the ordinal of the last screenshot request, not its filename.
 shots=[int(line.split('P0SHOT ')[1].split()[0]) for line in log.splitlines() if 'P0SHOT ' in line]
-assert len(shots)==len(set(shots))
+scene=proof['scene'].removesuffix('_scene.lua')
+count=SCENES.get(scene,10 if scene=='socket' else 9)
+if count is None:
+    count=int(re.search(r'ISOLATED_COMPLETE NATURAL win (\d+)',log)[1])
+assert sorted(shots)==list(range(1,count+1))
 samples=(folder/'window.csv').read_text().splitlines()
-for i in range(1,len(shots)+1 if proof['scene']=='natural_scene.lua' else 5 if proof['scene']=='contact_scene.lua' else 38 if proof['scene']=='loop_scene.lua' else 17 if proof['scene']=='world_scene.lua' else 13 if proof['scene']=='interaction_scene.lua' else 11 if proof['scene']=='socket_scene.lua' else 10):
+for i in range(1,count+1):
     assert f'P0SIZE {i} 2560 1440' in log
     shutil.copyfile(screens/f"{proof['prefix']}{i:04d}.png",folder/f'e{i}.png')
     sample=next(x.split(',')[0] for x in samples if x.split(',')[1]==str(shots.index(i)+1))

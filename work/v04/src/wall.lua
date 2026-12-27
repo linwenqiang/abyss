@@ -7,7 +7,10 @@ local effects=require 'tower_ring'
 local tower=require 'tower'
 local health=require 'structure_health'
 local LIMIT, STEP = B.limit,.05
-local draft, routeTimer
+local players=require 'players'
+local explorer=players.primary
+local input=explorer.input
+local routeTimer
 local receipts={}
 local wall={parts={}}
 local spill, unsupported = {}, {}
@@ -15,12 +18,9 @@ local rules=B.rules
 local enemies,entries={},{}
 local shownEntries=0
 local paths, labels, built = {}, {}, {}
-local materials=require 'materials'
-local account=materials(B.initialWood)
-local quote
 local sourcePoints={}
 local nextOrderId=0
-local round,instances,byPart,selected=0,{},{}
+local round,instances,byPart=0,{},{}
 local birth,owner,builder
 local prune
 local function trace(msg,...)
@@ -47,20 +47,26 @@ function M.resolve(unit)
     local w=byPart[unit]
     if M.valid(w) then return w end
 end
-function M.select(w)
-    if w and not M.valid(w) then w=nil end
-    if quote and quote.target~=w then quote=nil end
-    if selected and live(selected.unit) then selected.unit:set_outline_visible(false) end
-    selected=w
+local function slot(player_id)
+    return player_id and players.get(player_id) or explorer
+end
+function M.select(w,player_id)
+    local who=slot(player_id)
+    local state=who.input
+    if w and (w.player_id~=who.player_id or not M.valid(w)) then w=nil end
+    if state.quote and state.quote.target~=w then state.quote=nil end
+    if state.structure and live(state.structure.unit) then state.structure.unit:set_outline_visible(false) end
+    state.structure=w
     if w and w.unit then
         w.unit:set_outlined_color(92,238,231)
         w.unit:set_outline_visible(true)
     end
     return w
 end
-function M.selection()
-    if selected and not M.valid(selected) then M.select(nil) end
-    return selected
+function M.selection(player_id)
+    local state=slot(player_id).input
+    if state.structure and not M.valid(state.structure) then M.select(nil,player_id) end
+    return state.structure
 end
 function M.at(p)
     prune()
@@ -116,23 +122,27 @@ function M.structures()
     prune()
     return built.base or {}
 end
-function M.wood() return account.balance end
-function M.unlock(w,i)
-    if not w or w.enemy or w~=meme.hero and not M.valid(w) then return '不可扩槽' end
+function M.wood(player_id) return slot(player_id).account.balance end
+function M.unlock(w,i,player_id)
+    local who=slot(player_id)
+    if not w or w.enemy or w.player_id~=who.player_id then return '不可扩槽' end
+    if w~=meme.forPlayer(who.player_id).hero and (w.account~=who.account or not M.valid(w)) then return '不可扩槽' end
     if not meme.price[i] or i~=meme.capacityOf(w)+1 then return '请按顺序扩槽' end
     local cost=rules.unlimited and 0 or meme.price[i]
-    if account.balance<cost then return ('还差 %d 建材'):format(cost-account.balance) end
-    account.credit(-cost,'扩槽 '..i)
+    if who.account.balance<cost then return ('还差 %d 建材'):format(cost-who.account.balance) end
+    who.account.credit(-cost,'扩槽 '..i)
     w.slots[i].open=true
     return ('解锁第 %d 槽 (-%d 建材)'):format(i,cost)
 end
-function M.ledger() return account.entries end
-function M.addWood(n,reason)
+function M.ledger(player_id) return slot(player_id).account.entries end
+function M.addWood(n,reason,player_id)
+    local account=slot(player_id).account
     local delta=math.floor(tonumber(n) or 0)
     if delta>0 then account.credit(delta,reason) end
     return account.balance
 end
-function M.setWood(n)
+function M.setWood(n,player_id)
+    local account=slot(player_id).account
     local value=math.max(0,math.floor(tonumber(n) or 0))
     account.credit(value-account.balance,'调试')
     return account.balance
@@ -144,10 +154,10 @@ function M.sources(points)
     end
 end
 function M.isWorking()
-    return draft~=nil and draft.site~=nil and draft.ticks~=nil
+    return input.draft~=nil and input.draft.site~=nil and input.draft.ticks~=nil
 end
 function M.previewing()
-    return draft~=nil and draft.site==nil
+    return input.draft~=nil and input.draft.site==nil
 end
 function M.unlimited() return rules.unlimited or false end
 function M.setUnlimited(value) rules.unlimited=value end
@@ -173,14 +183,14 @@ function M.setInterval(value)
         if w.lastShot then w.ready=w.lastShot+meme.interval(w,value) end
     end
 end
-function M.yaw() return draft and draft.yaw end
-function M.kind() return draft and draft.kind or nil end
-function M.status() return draft and draft.status or nil end
+function M.yaw() return input.draft and input.draft.yaw end
+function M.kind() return input.draft and input.draft.kind or nil end
+function M.status() return input.draft and input.draft.status or nil end
 function M.canBuild(kind)
     local spec=B.runtime[kind or 'base']
     if (kind and kind~='base') or type(spec)~='table' or spec.enabled==false then return false,'暂未开放' end
     if spec.max and M.count(kind)>=spec.max then return false,'已建满' end
-    if account.balance<B.cost(kind or 'base') then return false,'建材不足' end
+    if explorer.account.balance<B.cost(kind or 'base') then return false,'建材不足' end
     return true
 end
 function M.spawnOffset(hero)
@@ -347,7 +357,7 @@ local function standPoint(w,hero,layout,spawn,locked)
 end
 
 local function candidate(point)
-    local d=draft
+    local d=input.draft
     if not point or not d or not live(d.hero) then return nil,'请指向地面' end
     prune()
     if d.round~=round or d.player~=owner or d.hero~=builder or not d.spec.enabled then return nil,'无建造权限' end
@@ -529,7 +539,7 @@ function M.resourceSpace(p)
     local function overlaps(w)
         return math.abs(w.x-x)<w.hx+B.sourceHalf and math.abs(w.y-y)<w.hy+B.sourceHalf
     end
-    if draft and draft.site and overlaps(draft.site) then return false end
+    if input.draft and input.draft.site and overlaps(input.draft.site) then return false end
     for _,w in ipairs(wall.parts) do if overlaps(w) then return false end end
     for _,q in ipairs(sourcePoints) do
         if math.abs(q:get_x()-x)<B.sourceHalf*2 and math.abs(q:get_y()-y)<B.sourceHalf*2 then return false end
@@ -654,9 +664,9 @@ end
 local probes={}
 function M.diagnostics(player,p,grid,bounds,target,scale)
     if next(probes) then hide(probes) end
-    if rules.footprint and selected and player then
+    if rules.footprint and input.structure and player then
         local mark=projector(probes,player,4)
-        for i,cell in ipairs(selected.cells) do mark(100+i,cell,'□',20,90,228,218) end
+        for i,cell in ipairs(input.structure.cells) do mark(100+i,cell,'□',20,90,228,218) end
     end
     if not p then return end
     local mark=projector(probes,player,4)
@@ -768,7 +778,7 @@ local function refreshLayout(changed)
         for _,w in pairs(instances) do
             if w.blocks then wall.parts[#wall.parts+1]=w end
         end
-        if draft then draft.test=nil end
+        if input.draft then input.draft.test=nil end
         for u,path in pairs(paths) do
             path.via,path.stalled=nil,nil
             advance(u,path)
@@ -795,7 +805,7 @@ prune=function()
                 meme.retire(w)
                 instances[w.id]=nil
                 for _,u in ipairs(w.parts) do byPart[u]=nil end
-                if selected==w then M.select(nil) end
+                if input.structure==w then M.select(nil) end
                 table.remove(list,i)
                 dismantle(w)
                 changed=changed or w.blocks
@@ -803,12 +813,12 @@ prune=function()
         end
     end
     if changed then refreshLayout(true) end
-    if draft and draft.action and not draft.committing and not M.valid(draft.site) then
-        M.interrupt(draft.site,'目标已失效')
+    if input.draft and input.draft.action and not input.draft.committing and not M.valid(input.draft.site) then
+        M.interrupt(input.draft.site,'目标已失效')
     end
 end
 local function commit(d)
-    if draft~=d or d.round~=round or d.paid==nil then return false,'订单失效' end
+    if input.draft~=d or d.round~=round or d.paid==nil then return false,'订单失效' end
     local part,reason=candidate(at(d.site.x,d.site.y))
     if reason then return false,reason end
     if part.x~=d.site.x or part.y~=d.site.y or part.yaw~=d.site.yaw then return false,'工地已变化' end
@@ -820,8 +830,8 @@ local function commit(d)
         return false,'建造失败'
     end
     local w=d.site
-    assert(account.finish(d.orderId,true))
-    w.account=account
+    assert(explorer.account.finish(d.orderId,true))
+    w.account,w.player_id=explorer.account,explorer.player_id
     w.round,w.id,w.paid=round,d.orderId,d.paid
     w.owner,w.payer,w.issuer,w.builder=d.player,d.player,d.player,d.hero
     w.hp,w.maxHp,w.blocks=d.spec.maxHp,d.spec.maxHp,d.spec.blocks
@@ -838,16 +848,16 @@ local function commit(d)
 end
 
 function M.cancel()
-    quote=nil
-    local d=draft
+    input.quote=nil
+    local d=input.draft
     if not d then return end
-    draft=nil
+    input.draft=nil
     if d.action and d.site.job==d then
         d.site.job=nil
         if M.valid(d.site) then d.site.state='完工' end
     end
-    if d.paid and account.finish(d.orderId,false) then
-        trace('REFUND order=%d kind=%s amount=%d wood=%d',d.orderId,d.kind,d.paid,account.balance)
+    if d.paid and explorer.account.finish(d.orderId,false) then
+        trace('REFUND order=%d kind=%s amount=%d wood=%d',d.orderId,d.kind,d.paid,explorer.account.balance)
         d.paid=nil
     end
     if d.timer then d.timer:remove() end
@@ -860,15 +870,15 @@ function M.cancel()
 end
 local function finish(d,ok,reason)
     M.cancel()
-    trace('FINISH kind=%s ok=%s wood=%d reason=%s',d.kind,tostring(ok),account.balance,reason)
+    trace('FINISH kind=%s ok=%s wood=%d reason=%s',d.kind,tostring(ok),explorer.account.balance,reason)
     if d.done then d.done(ok,reason) end
 end
 
-function M.quote() return quote end
-function M.action() return draft and draft.action end
+function M.quote() return input.quote end
+function M.action() return input.draft and input.draft.action end
 function M.interrupt(w,reason)
-    if draft and draft.action and not draft.committing and (draft.site==w or draft.hero==w) then
-        finish(draft,false,reason or '受伤中断')
+    if input.draft and input.draft.action and not input.draft.committing and (input.draft.site==w or input.draft.hero==w) then
+        finish(input.draft,false,reason or '受伤中断')
     end
 end
 local function refund(w)
@@ -876,10 +886,10 @@ local function refund(w)
 end
 local function check(w,player,hero)
     if not M.valid(w) then return '目标已失效' end
-    if player~=owner or hero~=builder or not live(hero) or w.owner~=player or w.account~=account then
+    if player~=owner or hero~=builder or not live(hero) or w.owner~=player or w.account~=explorer.account then
         return '无操作权限'
     end
-    if draft or w.job then return '正在'..(M.action() or '建造') end
+    if input.draft or w.job then return '正在'..(M.action() or '建造') end
 end
 local function price(w,action)
     local spec=w.spec
@@ -898,7 +908,7 @@ function M.request(action,player,hero)
     if not amount then return false,'该操作未开放' end
     if cost and amount<=0 then return false,'已满血' end
     nextOrderId=nextOrderId+1
-    quote={target=w,player=player,hero=hero,action=action,orderId=nextOrderId,
+    input.quote={target=w,player=player,hero=hero,action=action,orderId=nextOrderId,
         amount=amount,seconds=seconds,cost=cost,hp=w.hp}
     return true
 end
@@ -910,23 +920,23 @@ local function completeAction(d)
     if d.action=='维修' then
         local gain=math.min(d.amount,w.maxHp-w.hp)
         if gain<=0 then return false,'已满耐久，取消维修' end
-        if not account.finish(d.orderId,true) then return false,'订单失效' end
+        if not explorer.account.finish(d.orderId,true) then return false,'订单失效' end
         d.paid=nil
         w.hp=w.hp+gain
         receipt(w,'维修  +'..gain..' 耐久',true)
         return true,w.spec.name..'维修完成 · 恢复 '..gain..' 生命'
     end
     local amount=refund(w)
-    if not account.recover(w,amount) then return false,'订单失效' end
+    if not explorer.account.recover(w,amount) then return false,'订单失效' end
     d.committing=true
     receipt(w,('拆除  +%d 木 · %d 枚回包'):format(amount,meme.count(w)))
     instances[w.id]=nil
     prune()
-    trace('RECOVER order=%d asset=%d amount=%d wood=%d',d.orderId,w.id,amount,account.balance)
+    trace('RECOVER order=%d asset=%d amount=%d wood=%d',d.orderId,w.id,amount,explorer.account.balance)
     return true,w.spec.name..'已拆除 · 返 '..amount..' 木'
 end
 local function tick(d,submit)
-    if draft~=d or d.round~=round then return end
+    if input.draft~=d or d.round~=round then return end
     if not live(d.hero) then finish(d,false,'角色无法施工');return end
     if d.action then
         if not M.valid(d.site) or d.site.job~=d then finish(d,false,'目标已失效');return end
@@ -936,7 +946,7 @@ local function tick(d,submit)
     if not d.site then
         local ok,p=pcall(d.player.get_mouse_pos,d.player)
         local w,reason=candidate(ok and p or nil)
-        if account.balance<B.cost(d.kind) then reason='余木 '..account.balance..'，需 '..B.cost(d.kind) end
+        if explorer.account.balance<B.cost(d.kind) then reason='余木 '..explorer.account.balance..'，需 '..B.cost(d.kind) end
         showModel(d,w)
         local hint
         if reason then hint='× '..reason
@@ -1001,8 +1011,8 @@ local function tick(d,submit)
 end
 
 function M.confirm(q,done)
-    if not q or quote~=q then return false,'订单失效' end
-    quote=nil
+    if not q or input.quote~=q then return false,'订单失效' end
+    input.quote=nil
     local w,hero=q.target,q.hero
     local why=check(w,q.player,hero)
     if why then return false,why end
@@ -1015,15 +1025,15 @@ function M.confirm(q,done)
     local stand=standPoint(w,hero:get_point(),wall,birth)
     if not stand then return false,'无施工点' end
     if cost then
-        if account.balance<cost then return false,'缺 '..(cost-account.balance)..' 木' end
-        if not account.reserve(q.orderId,cost) then return false,'订单失效' end
+        if explorer.account.balance<cost then return false,'缺 '..(cost-explorer.account.balance)..' 木' end
+        if not explorer.account.reserve(q.orderId,cost) then return false,'订单失效' end
     end
     local d={round=round,orderId=q.orderId,amount=amount,paid=cost,player=q.player,hero=hero,heroHp=hero:get_hp(),
         site=w,kind=w.kind,spec=w.spec,action=q.action,hp=w.hp,spawn=primaryEntry(),
         duration=math.floor(q.seconds/STEP+.5),stand=stand,nearest=math.huge,stall=0,age=0,
         status='走近'..w.spec.name,done=done}
     if q.action=='拆除' then w.disarm=q.orderId end
-    draft,w.job,w.state=d,d,q.action..'中'
+    input.draft,w.job,w.state=d,d,q.action..'中'
     M.stop(hero)
     hero:stop()
     if not M.move(hero,stand) then hero:move_to_pos(stand,0) end
@@ -1033,7 +1043,7 @@ end
 
 function M.begin(player,hero,kind,yaw)
     if not live(hero) then return false,'角色无法施工' end
-    if draft then return false,'正在建造' end
+    if input.draft then return false,'正在建造' end
     kind=kind or 'base'
     local ok,why=M.canBuild(kind)
     if not ok and why~='建材不足' then return false,why end
@@ -1046,20 +1056,20 @@ function M.begin(player,hero,kind,yaw)
     local d={round=round,player=player,hero=hero,spawn=spawn,middle=at((spawn:get_x()-260)/2,(spawn:get_y()+105)/2),
         kind=kind,spec=spec,yaw=spec.rotate and (yaw~=nil and yaw or spec.yaw) or spec.yaw,
         duration=math.floor(spec.seconds/STEP+.5)}
-    draft,quote=d,nil
-    trace('PREVIEW kind=%s wood=%d',kind,account.balance)
+    input.draft,input.quote=d,nil
+    trace('PREVIEW kind=%s wood=%d',kind,explorer.account.balance)
     tick(d)
     d.timer=y3.timer.loop(STEP,function() tick(d) end,'Abyss wall site')
     return true
 end
 function M.rotate()
-    if not draft or draft.site or not draft.spec.rotate then return false,'仅构筑预览可旋转' end
-    draft.yaw=draft.yaw==90 and 0 or 90
-    tick(draft)
+    if not input.draft or input.draft.site or not input.draft.spec.rotate then return false,'仅构筑预览可旋转' end
+    input.draft.yaw=input.draft.yaw==90 and 0 or 90
+    tick(input.draft)
     return true
 end
 function M.place(point,onDone)
-    local d=draft
+    local d=input.draft
     if not d then return false,'请先选择建筑' end
     if d.site then return false,'正在施工' end
     local w,reason=candidate(point)
@@ -1075,11 +1085,11 @@ function M.place(point,onDone)
     nextOrderId=nextOrderId+1
     d.orderId=nextOrderId
     d.paid=B.cost(d.kind)
-    assert(account.reserve(d.orderId,d.paid))
+    assert(explorer.account.reserve(d.orderId,d.paid))
     d.site,d.done,d.stand=w,onDone,w.stand
     d.nearest,d.stall,d.age=math.huge,0,0
     d.status=rules.remote and '远程建造' or '走近工地'
-    trace('PLACE order=%d kind=%s x=%d y=%d yaw=%d model=%s paid=%d wood=%d',d.orderId,d.kind,w.x,w.y,w.yaw,tostring(d.model~=nil),d.paid,account.balance)
+    trace('PLACE order=%d kind=%s x=%d y=%d yaw=%d model=%s paid=%d wood=%d',d.orderId,d.kind,w.x,w.y,w.yaw,tostring(d.model~=nil),d.paid,explorer.account.balance)
     draw(d,w)
     d.remote=rules.remote
     if not rules.remote and not M.move(d.hero,w.stand) then d.hero:move_to_pos(w.stand,0) end
@@ -1421,8 +1431,8 @@ function M.defend(t,fight,attacks,ended)
             if hit then pending[#pending+1]={target=a.target,hit=hit,source=a.source} end
         end
     end
-    local preview=M.previewing() and draft.preview
-    tower.tick(built.base or {},enemies,t,fight,brain.record,owner,selected,preview,preview and draft.reason)
+    local preview=M.previewing() and input.draft.preview
+    tower.tick(built.base or {},enemies,t,fight,brain.record,owner,input.structure,preview,preview and input.draft.reason)
     for _,a in ipairs(pending) do
         local w=a.target
         apply(w,a.hit)
@@ -1451,8 +1461,8 @@ end
 function M.transients()
     local activeSlows=0
     for _ in pairs(slows) do activeSlows=activeSlows+1 end
-    return {timers=(draft and draft.timer and 1 or 0)+(routeTimer and 1 or 0),popup=#receipts,
-        slows=activeSlows,paths=next(paths)~=nil,quote=quote~=nil,draft=draft~=nil}
+    return {timers=(input.draft and input.draft.timer and 1 or 0)+(routeTimer and 1 or 0),popup=#receipts,
+        slows=activeSlows,paths=next(paths)~=nil,quote=input.quote~=nil,draft=input.draft~=nil}
 end
 function M.reset()
     receipts={}
@@ -1469,7 +1479,8 @@ function M.reset()
     if routeTimer then routeTimer:remove(); routeTimer=nil end
     paths={}
     for _,parts in pairs(built) do for _,part in ipairs(parts) do dismantle(part) end end
-    wall,built,account,spill={parts={}},{},materials(B.initialWood),{}
+    wall,built,spill={parts={}},{},{}
+    players.resetAccounts()
     enemies,entries,sourcePoints={},{},{}
     nextOrderId=0
     round,instances,byPart=round+1,{},{}

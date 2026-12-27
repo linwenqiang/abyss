@@ -152,8 +152,10 @@ local function paint()
     end
 end
 local panelDrag,cancelDrag,panelInput
+-- 初始坐标可能长期停在屏幕角。开局和主动回中后必须先回到视口内再推边。
+local edgeArmed=false
 local function edges()
-    y3.camera.set_moving_with_mouse(player,not panelInput and not panelDrag and not anchor and not preview and settings.edge==1 and settings.speed==0)
+    y3.camera.set_moving_with_mouse(player,edgeArmed and not panelInput and not panelDrag and not anchor and not preview and settings.edge==1 and settings.speed==0)
 end
 local function interrupt()
     centerEnd=nil
@@ -214,6 +216,8 @@ local function heroPoint()
 end
 function M.panTo(p)
     if not player or not p then return end
+    edgeArmed=false
+    edges()
     stopEdge()
     interrupt()
     stopDrag()
@@ -222,6 +226,8 @@ function M.panTo(p)
 end
 function M.center()
     if not player then return end
+    edgeArmed=false
+    edges()
     stopEdge()
     stopDrag()
     local p=heroPoint()
@@ -259,6 +265,7 @@ local function cancelPanelDrag()
 end
 function M.reset()
     if not player then return end
+    edgeArmed=false
     cancelPanelDrag()
     if panelBuilt then panel.cancel() end
     M.up()
@@ -547,6 +554,8 @@ local function edgeStep(dx,dy,t,dt,mx,my)
     look(x+100*(sx*w*by-sy*h*bx)/det,y+100*(sy*h*ax-sx*w*ay)/det)
 end
 local function stopInput()
+    edgeArmed=false
+    edges()
     cancelPanelDrag()
     M.up()
     stopDrag()
@@ -592,6 +601,7 @@ local function tick()
     if input or centerEnd then stopEdge();return end
     local function edge(v) return v<=.015 and -1 or v>=.985 and 1 or 0 end
     local dx,dy=edge(x),edge(y)
+    if not edgeArmed and dx==0 and dy==0 then edgeArmed=true;edges() end
     if x<0 or y<0 or x>1 or y>1 then
         -- 仅短暂容忍刚冲过窗口边缘的采样，越出过远即停。
         outAt=outAt or frameTime
@@ -604,7 +614,7 @@ local function tick()
     else
         outAt=nil
     end
-    local pushing=not anchor and settings.edge==1 and (dx~=0 or dy~=0)
+    local pushing=edgeArmed and not anchor and settings.edge==1 and (dx~=0 or dy~=0)
     if not pushing then mapHint() end
     if player.is_key_pressed and (held or anchor or pushing or vx~=0 or vy~=0) then
         if player:is_key_pressed('LALT') or player:is_key_pressed('R_ALT')

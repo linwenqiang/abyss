@@ -8,6 +8,17 @@ local function edge(w,p)
     if not w.id then return w.point end
     return at(clamp(p:get_x(),w.x,w.hx),clamp(p:get_y(),w.y,w.hy))
 end
+-- 距离判定只需投影到脚印边界的标量，实际寻路和净空检查才创建引擎点。
+local function edgeDistance(p,w)
+    local x,y=p:get_x(),p:get_y()
+    local dx,dy
+    if w.id then
+        dx,dy=x-clamp(x,w.x,w.hx),y-clamp(y,w.y,w.hy)
+    else
+        dx,dy=x-w.point:get_x(),y-w.point:get_y()
+    end
+    return math.sqrt(dx*dx+dy*dy)
+end
 local function along(a,b,t)
     return at(a:get_x()+(b:get_x()-a:get_x())*t,a:get_y()+(b:get_y()-a:get_y())*t)
 end
@@ -60,7 +71,7 @@ function S.new(nav)
             local d=distance(node.p,q)
             local p=along(node.p,q,math.max(0,1-range/math.max(.001,d)))
             -- 原生点坐标可能向外舍入；仅在采样越界时内收，不放宽命中判定。
-            if range>0 and distance(p,edge(w,p))>range+.00001 then p=along(p,q,.05/range) end
+            if range>0 and edgeDistance(p,w)>range+.00001 then p=along(p,q,.05/range) end
             finish(node,p)
         end
         local root={cost=0,p=a}
@@ -167,7 +178,7 @@ function S.new(nav)
             return d,target,real
         end
         local function current(k) return k==HERO and h or k end
-        local function gap(k) return distance(a,edge(current(k),a)) end
+        local function gap(k) return edgeDistance(a,current(k)) end
         local meme=require 'meme'
         local huntFarm=kind and meme.effects(kind).farmThreat
         local function farm(w)
@@ -231,7 +242,7 @@ function S.new(nav)
     local function hunt(u,hero,layout,t,c)
         local s,body=state(u),spacing.profile(u)
         local pad=clearance(body)
-        local a,h,speed=u:get_point(),S.hero(hero,u),u:get_attr('移动速度')
+        local a,h,speed=c and c.a or u:get_point(),S.hero(hero,u),u:get_attr('移动速度')
         if combat.monster.frozen then speed=0 end
         if s.frozen~=combat.monster.frozen or s.disarmed~=combat.monster.disarmed then
             s.frozen,s.disarmed=combat.monster.frozen,combat.monster.disarmed
@@ -242,12 +253,12 @@ function S.new(nav)
         local direct=canHit(layout,a,h,body)
         local lock=s.engaged
         if lock and (lock~=HERO and not nav.valid(lock) or
-            distance(a,edge(lock==HERO and h or lock,a))>math.max(LEASH,body.reach+40)) then
+            edgeDistance(a,lock==HERO and h or lock)>math.max(LEASH,body.reach+40)) then
             s.engaged,s.review,s.lease=nil,nil,nil
         end
         local contact
         for _,w in ipairs(layout.parts) do
-            if distance(a,edge(w,a))<=(body.ranged and 110 or body.reach) then contact=w;break end
+            if edgeDistance(a,w)<=(body.ranged and 110 or body.reach) then contact=w;break end
         end
         if contact~=s.contact then s.contact,s.review=contact,nil end
         for w,r in pairs(s.sources) do
@@ -291,7 +302,7 @@ function S.new(nav)
             end
             local swap=not s.d or s.d.primary~=d.primary or s.d.target~=d.target
             d.changed=swap and t or s.d.changed
-            d.distance=distance(a,edge(target,a))
+            d.distance=edgeDistance(a,target)
             s.d,s.target,s.endpoint=d,target,path.point
             if swap then s.sample,s.stuck=nil,0 end
             if s.engaged~=key(target) then s.engaged=nil end
@@ -303,7 +314,7 @@ function S.new(nav)
         local target=s.target
         if not target then return end
         if not target.id then target=h end
-        s.d.distance=distance(a,edge(target,a))
+        s.d.distance=edgeDistance(a,target)
         local function finish(order)
             local ready=(not order or order.hold and not order.wait or speed<=0) and canHit(layout,a,target,body)
             if not ready or not target.id then tide.releaseFacing(u) end

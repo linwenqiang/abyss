@@ -37,7 +37,7 @@ end)
     if t>=22 and t<22.5 then return .994,.994 end
     if t>=23 and t<26 then return .994,.5 end
     return .5,.5"""+code[end:]
-    code,n=re.subn(r'y3.camera.set_moving_with_mouse\(player,not [^\n]+','y3.camera.set_moving_with_mouse(player,false)',code)
+    code,n=re.subn(r'y3.camera.set_moving_with_mouse\(player,(?:edgeArmed and )?not [^\n]+','y3.camera.set_moving_with_mouse(player,false)',code)
     assert n==1
     assert code.count('settings=solo and store.load() or store.default()')==1
     cam.write_text(code.replace('settings=solo and store.load() or store.default()','settings=store.default();settings.speed=3;settings.distance=4200'),encoding='utf8')

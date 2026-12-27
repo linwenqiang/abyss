@@ -21,16 +21,19 @@ internal static class Window {
     }
 
     static int Main(string[] args) {
+        if(args.Length<2)return 2;
         folder=Path.GetFullPath(args[0]);
-        var dir=Path.Combine(folder,"AbyssV02_90");
-        if(!Path.GetFileName(folder).StartsWith("p0_")||File.Exists(folder+"/90.session")||
+        var launch=args.Length==5 && (args[2]=="--launch-9201" || args[2]=="--check-9201")?new[]{args[3],args[4],args[2]}:null;
+        var dir=Path.Combine(folder,launch==null?"AbyssV02_90":"AbyssV012_9201");
+        if(!Path.GetFileName(folder).StartsWith("p0_")||File.Exists(folder+"/90.session")||File.Exists(folder+"/9201.session")||
             Directory.GetFileSystemEntries(dir+"/maps/EntryMap/script/.log").Length!=0)return 2;
         var map=Directory.GetFiles(dir+"/maps/EntryMap","*.gmp");
         if(map.Length!=1||Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(map[0])))!=args[1])return 3;
         Environment.SetEnvironmentVariable("__COMPAT_LAYER","RunAsInvoker");
         try{var level=Path.GetFileNameWithoutExtension(map[0]);
             if(!System.Text.RegularExpressions.Regex.IsMatch(level,@"^[0-9]+$"))return 4;
-            Private30.Run(dir,level,args.Length==3 && args[2]=="--endurance");return 0;}
+            if((args.Length>3 && launch==null) || (args.Length==3 && args[2]!="--endurance" && args[2]!="--stress"))return 5;
+            Private30.Run(dir,level,args.Length==3 && args[2]=="--endurance",args.Length==3 && args[2]=="--stress",launch);return 0;}
         catch(Exception e){Console.Error.WriteLine(e);return 1;}
 
     }

@@ -1179,6 +1179,19 @@ do
     local oldZoom,oldCenter=y3.camera.set_distance,y3.camera.linear_move_by_time
     y3.camera.set_distance=function(_,d) zoomed=d end
     y3.camera.linear_move_by_time=function(_,p) centered=p end
+    -- 没有进入视口前，原生客户端可能持续上报左上角 (0,1)。
+    local projection=y3.game.world_pos_to_camera_pos
+    y3.game.world_pos_to_camera_pos=function(p) return 836+p:get_x()*.4,470-p:get_y()*.4 end
+    mouseUi.x,mouseUi.y=0,1
+    cam.reset();step(.7)
+    assert(centered:get_x()==-260 and centered:get_y()==105,'startup corner pushed camera')
+    mouseUi.x,mouseUi.y=.5,.5;step(.1)
+    mouseUi.x,mouseUi.y=.994,.5;step(.2)
+    assert(centered:get_x()~=-260,'edge should arm after entering viewport')
+    cam.center();step(.3)
+    assert(centered:get_x()==-260 and centered:get_y()==105,'F1 should hold until edge re-entry')
+    y3.game.world_pos_to_camera_pos=projection
+    print('PASS 9201 idle startup corner, intentional edge and F1 edge release')
     local function wheel(up) fireEvent('鼠标-滚轮:'..(up and 0xF3 or 0xF4)) end
     mouseUi.x,mouseUi.y=.5,.5
     wheel(true);step(.06)
@@ -1335,4 +1348,77 @@ do
     assert(wall.wood()==amount+31,'no burst after a suspended tick')
     apply('game.defaults')
     print('PASS 9201 45s uninterrupted gathering, 30 payouts and no catch-up burst')
+end
+
+do
+    local players=require 'players'
+    local primary,second=players.get(1),players.get(2)
+    local other=meme.forPlayer(2)
+    assert(primary==players.primary and primary.player==playerObj and primary.hero==actors(520010)[1])
+    assert(primary~=second and primary.input~=second.input and primary.input.pending~=second.input.pending)
+    assert(primary.inventory==meme and other==second.inventory and other~=meme and other.hero~=meme.hero)
+    assert(primary.account~=second.account and wall.wood(1)==8 and wall.wood(2)==8)
+    local p2={get_id=function() return 2 end}
+    assert(players.bind(p2)==second and second.player==p2)
+    assert(not pcall(players.get,0) and not pcall(players.get,31) and not pcall(players.get,1.5))
+    wall.addWood(20,'自动采集',2)
+    assert(wall.wood(2)==28 and wall.wood()==8 and #wall.ledger(2)==1 and #wall.ledger()==0)
+    assert(wall.unlock(other.hero,3)=='不可扩槽' and wall.wood(1)==8)
+    wall.unlock(other.hero,3,2)
+    assert(meme.capacityOf(other.hero)==3 and wall.wood(2)==22 and meme.capacityOf(meme.hero)==2)
+    other.swap(other.hero,'G')
+    assert(other.bag.G==0 and meme.bag.G==1 and meme.count(meme.hero)==0)
+    assert(meme.swap(other.hero,'V')=='无操作权限' and other.hero.slots[1].item=='G')
+    second.input.selected,second.input.arming,second.input.order='enemy','G','attack'
+    second.input.pending.LEFT={round=2}
+    fireEvent('键盘-按下:Q',{player=p2})
+    fireEvent('鼠标-按下:RIGHT',{player=p2,pointing_world_pos=makePt(20,105)})
+    assert(not wall.previewing() and not primary.input.pending.RIGHT and primary.input.selected=='hero')
+    apply('game.pause',true);apply('build.instant',true)
+    local w=place('base',225,125)
+    press(makePt(225,125))
+    assert(w.player_id==1 and w.account==primary.account and primary.input.structure==w)
+    assert(other.swap(w,'X')=='无操作权限' and not meme.has(w,'X'))
+    assert(not wall.select(w,2) and wall.selection(1)==w and not wall.selection(2))
+    assert(wall.unlock(w,3,2)=='不可扩槽' and wall.wood(2)==22)
+    assert(wall.wood(1)==7 and second.input.pending.LEFT.round==2 and second.input.selected=='enemy')
+    cmd('Q')
+    assert(primary.input.draft and not second.input.draft)
+    apply('game.defaults')
+    for _,s in ipairs({primary,second}) do
+        assert(s.account.balance==8 and #s.account.entries==0 and s.inventory.bag.G==1 and s.inventory.bag.X==1)
+        assert(s.input.selected=='hero' and not s.input.structure and not s.input.arming and not s.input.draft)
+        assert(s.input.order=='idle' and next(s.input.pending)==nil and meme.capacityOf(s.inventory.hero)==2)
+    end
+    assert(second.player==p2 and not second.hero and state().player_id==1)
+    print('PASS 9201 player IDs 1/2, independent inventory, ledger, selection, input queue, foreign actions and restart')
+end
+
+do
+    -- 视图未动时只采四个相机参照点，移镜、半径与位置变化必须在下一次绘制生效。
+    local ring=require 'tower_ring'
+    local original=y3.game.world_pos_to_camera_pos
+    local count,dx=0,0
+    y3.game.world_pos_to_camera_pos=function(point)
+        count=count+1
+        return 840+point:get_x()*.4+dx,465+point:get_y()*.4
+    end
+    local w={x=100,y=75}
+    ring.reset()
+    ring.draw(playerObj,nowTime,w,520)
+    local first=count
+    local fx=ring.transients()
+    assert(first>100 and fx.visible>100)
+    count=0;ring.draw(playerObj,nowTime+.05,w,520)
+    assert(count==4 and ring.transients().visible==fx.visible)
+    dx=20;count=0;ring.draw(playerObj,nowTime+.1,w,520)
+    assert(count==first)
+    count=0;ring.draw(playerObj,nowTime+.15,w,680)
+    assert(count>100)
+    w.x=w.x+50;count=0;ring.draw(playerObj,nowTime+.2,w,680)
+    assert(count==first)
+    ring.reset()
+    assert(ring.transients().visible==0)
+    y3.game.world_pos_to_camera_pos=original
+    print('PASS 9201 projection cache invalidation on pan, range, position and restart')
 end

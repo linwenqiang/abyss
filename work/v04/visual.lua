@@ -11,9 +11,9 @@ do
         at(3.7+i*1.4,function()
             local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
             local c=y3.point.get_by_handle(GameAPI.get_local_player_camera_focus())
-            local u=hero:get_point()
+            local u=explorer.hero:get_point()
             trace('P0SIZE %d %d %d',i,w,h)
-            trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',i,now(),hero:get_id(),u:get_x(),u:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
+            trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',i,now(),explorer.hero:get_id(),u:get_x(),u:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
             GameAPI.screenshot_func_for_lua('mcp_screenshots',string.format('PREFIX%04d',i),w,h)
         end)
     end
@@ -22,8 +22,8 @@ do
         apply('game.first',5)
         apply('game.restart')
         apply('game.now')
-        enemies[1]:kill_by(hero)
-        enemies[2]:kill_by(hero)
+        enemies[1]:kill_by(explorer.hero)
+        enemies[2]:kill_by(explorer.hero)
     end
     capture(1,function()
         apply('game.pause',true)
@@ -137,7 +137,7 @@ do
             end)
             return
         end
-        assert(wall.begin(player,hero,i%3==0 and 'tower' or 'wall'))
+        assert(wall.begin(explorer.player,explorer.hero,i%3==0 and 'tower' or 'wall'))
         assert(wall.place(y3.point.create(-1225+(i-1)*200,725),function(ok,why)
             at(.15,function()
                 assert(ok,why)

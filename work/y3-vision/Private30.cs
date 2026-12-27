@@ -78,10 +78,105 @@ public static class Private30 {
         Need(SetInformationJobObject(job,cls,buf,(uint)size),"cannot restrict job: "+cls);
     }finally{Marshal.FreeHGlobal(buf);}
  }
- public static void Run(string dir,string Level,bool endurance=false){
+ // A multi-minute stress run can write several MB. Do not re-decode the entire trace at every desktop scan.
+ sealed class StressTrace{
+    long position;
+    string pending="";
+    readonly StringBuilder events=new StringBuilder();
+    public string Read(string path){
+        using var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);
+        Need(file.Length>=position,"stress log was truncated");
+        file.Position=position;
+        using var reader=new StreamReader(file);
+        var content=pending+reader.ReadToEnd();
+        position=file.Position;
+        var lines=content.Split('\n');
+        pending=lines[lines.Length-1];
+        for(int i=0;i<lines.Length-1;i++){
+            var line=lines[i];
+            Need(!line.Contains("FRAME_ERROR") && !line.Contains("HUD_ERROR") &&
+                !line.Contains("PANEL_ERROR") && !line.Contains("[error]"),"stress scene failed");
+            if(line.Contains("READY round=") || line.Contains("STRESS_LOAD ") || line.Contains("STRESS_CLEAN ") ||
+                line.Contains("P0SHOT ") || line.Contains("ISOLATED_COMPLETE"))events.AppendLine(line);
+        }
+        return events.ToString();
+    }
+ }
+ // Verify the actual .cmd and obtain its arguments from a disposable copy of the launcher.
+ // Only the Start-Process call is redirected. Y3 itself always starts through the suspended, job-bound path below.
+ [DllImport("kernel32.dll")] static extern bool GetExitCodeProcess(IntPtr process,out uint code);
+ static string ReadLaunchRequest(string dir,string level,string[] digests,IntPtr job,IntPtr previous,string active,ref SI si){
+    var root=Path.GetDirectoryName(dir);
+    var entry=Path.Combine(root,"Play.cmd");
+    var relay=Path.Combine(root,"QuitSession.ps1");
+    var request=Path.Combine(root,"launch.txt");
+    Need(Path.GetFileName(dir)=="AbyssV012_9201" && !File.Exists(request),"invalid launch copy");
+    Need(dir.IndexOfAny(new[]{'\"','%','!','&','|','<','>','^','@',','})<0,"unsafe path");
+    Need(Hash(entry)==digests[0] && Hash(relay)==digests[1],"launcher changed");
+    Need(Name(previous)==active && InputName()==active && Members(job).Count==0,"invalid launch isolation");
+    var shell=Path.Combine(Environment.SystemDirectory,"cmd.exe");
+    var command=new StringBuilder("\""+shell+"\" /d /s /c \"\""+entry+"\"\"");
+    PI probe=new PI();
+    bool assigned=false;
+    try{
+        if(!CreateProcessW(shell,command,IntPtr.Zero,IntPtr.Zero,false,0x08000204,IntPtr.Zero,root,ref si,out probe))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        assigned=AssignProcessToJobObject(job,probe.h);
+        Need(assigned && Members(job).Contains(probe.pid) && InputName()==active,"launcher job");
+        Need(ResumeThread(probe.t)!=0xffffffff,"launcher resume");
+        var clock=Stopwatch.StartNew();
+        int scans=0;
+        bool finished=false;
+        while(true){
+            if(finished)Thread.Sleep(30);
+            uint state=finished?0:WaitForSingleObject(probe.h,30);
+            var members=Members(job);
+            int work=0;
+            Need(InputName()==active && EnumDesktopWindows(previous,delegate(IntPtr window,IntPtr context){
+                int pid;GetWindowThreadProcessId(window,out pid);
+                if(members.Contains(pid))work++;
+                return true;
+            },IntPtr.Zero) && work==0,"launcher desktop leak or inspection failed");
+            scans++;
+            Need(clock.ElapsedMilliseconds<30000 && (state==0 || state==258),"launcher wait");
+            if(!finished && (state==0 || !members.Contains(probe.pid))){
+                Need(WaitForSingleObject(probe.h,0)==0,"live launcher lost job");
+                Need(GetExitCodeProcess(probe.h,out var exitCode),"launcher exit status");
+                Log("PLAY processExit="+exitCode+" activeAtExit="+members.Count+" scans="+scans+" workWindows="+work);
+                Need(exitCode==0,"command file failed");
+                // The shell may have just exited while a console helper is still leaving the job.
+                CloseHandle(probe.t);CloseHandle(probe.h);
+                probe.t=IntPtr.Zero;probe.h=IntPtr.Zero;
+                finished=true;
+            }
+            if(finished && members.Count==0)break;
+        }
+        Log("PLAY cmdPid="+probe.pid+" workWindows=0 scans="+scans+" entry=Play.cmd");
+    }finally{
+        if(probe.h!=IntPtr.Zero){
+            if(!assigned)TerminateProcess(probe.h,1);
+            CloseHandle(probe.h);CloseHandle(probe.t);
+        }
+    }
+    var values=File.ReadAllLines(request);
+    Need(values.Length==5 && values[0]==Game && values[1]==Path.GetDirectoryName(Game)
+         && values[3]=="RunAsInvoker" && values[4]==root,"unexpected deployment parameters");
+    var prefix="--dx11 --start=Python --python-args=\"type@editor_game,subtype@editor_game,editor_map_path@"+dir+
+        ",level_id@"+level+",release@true,lua_abyss_quit@";
+    var suffix=",lua_dummy@sp ce\" --plugin-config=Plugins-PyQt";
+    var args=values[2];
+    Need(args.Length==prefix.Length+32+suffix.Length && args.StartsWith(prefix,StringComparison.Ordinal)
+        && args.EndsWith(suffix,StringComparison.Ordinal)
+        && Guid.TryParseExact(args.Substring(prefix.Length,32),"N",out _),"unexpected Y3 launch request");
+    Need(Members(job).Count==0 && InputName()==active && Process.GetProcessesByName("Game_x64h").Length==0,
+        "client or desktop changed");
+    Log("PLAY Native-9201 map="+Path.GetFileName(dir)+" level="+level+" RunAsInvoker=true relay=Start-Process");
+    return args;
+ }
+ public static void Run(string dir,string Level,bool endurance=false,bool stress=false,string[] launch=null){
     Need(!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator),"ordinary user only");
     Need(Name(GetProcessWindowStation())=="WinSta0","non-interactive station");
-    session=Path.Combine(Path.GetDirectoryName(dir),Path.GetFileName(dir).Substring("AbyssV02_".Length)+".session");
+    session=Path.Combine(Path.GetDirectoryName(dir),launch==null?Path.GetFileName(dir).Substring("AbyssV02_".Length)+".session":"9201.session");
     var previous=GetThreadDesktop(GetCurrentThreadId());
     var active=InputName();
     Need(active==Name(previous),"unexpected input desktop");
@@ -107,6 +202,13 @@ public static class Private30 {
         var si=new SI();
         si.cb=Marshal.SizeOf(si);si.desktop="WinSta0\\"+desk;
         var cmd=new StringBuilder("\""+Game+"\" -nosound --dx11 --start=Python --python-args=\"type@editor_game,subtype@editor_game,editor_map_path@"+dir+",level_id@"+Level+",release@true,lua_dummy@sp ce\" --plugin-config=Plugins-PyQt");
+        if(launch!=null){
+            var request=ReadLaunchRequest(dir,Level,launch,job,previous,active,ref si);
+            Need(Name(d)==desk && InputName()==active && Members(job).Count==0,"private launch check");
+            if(launch[2]=="--check-9201")return;
+            si.desktop="WinSta0\\"+desk;
+            cmd=new StringBuilder("\""+Game+"\" -nosound "+request);
+        }
         if(!CreateProcessW(Game,cmd,IntPtr.Zero,IntPtr.Zero,false,0x08000204,IntPtr.Zero,Path.GetDirectoryName(Game),ref si,out pi))
             throw new Win32Exception(Marshal.GetLastWin32Error());
         bound=AssignProcessToJobObject(job,pi.h);
@@ -116,8 +218,13 @@ public static class Private30 {
         var log=Path.Combine(dir,@"maps\EntryMap\script\.log\lua_player01_test_account1.log");
         var clock=Stopwatch.StartNew();
         bool done=false;
+        int observedShot=0;
+        long memoryAt=0,readyMs=-1;
+        var stressTrace=stress?new StressTrace():null;
+        var memoryPath=Path.Combine(Path.GetDirectoryName(dir),"memory.csv");
+        if(stress)File.WriteAllText(memoryPath,"elapsedMs,loads,cleans,privateBytes,workingSetBytes,handles\n");
         // A normal four-wave run includes the full preparation and rest clocks.
-        while(clock.Elapsed.TotalSeconds<(endurance?300:130)){
+        while(clock.Elapsed.TotalSeconds<(endurance||stress?300:130)){
             Need(WaitForSingleObject(pi.h,0)==258,"Y3 exited before capture");
             var pids=Members(job);
             Need(pids.Contains(pi.pid) && InputName()==active,"lost isolation");
@@ -138,7 +245,8 @@ public static class Private30 {
             max=Math.Max(max,count);scans++;
             if(client!=IntPtr.Zero && File.Exists(log)){
                 string text;
-                using(var f=new FileStream(log,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
+                if(stress)text=stressTrace.Read(log);
+                else using(var f=new FileStream(log,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete))
                 using(var reader=new StreamReader(f))text=reader.ReadToEnd();
                 Need(!text.Contains("FRAME_ERROR") && !text.Contains("HUD_ERROR") && !text.Contains("PANEL_ERROR"),"scene failed");
                 if(text.Contains("READY round=")){
@@ -161,16 +269,34 @@ public static class Private30 {
                        (GetWindowLongW(client,-16)&0xcf0000)==0)
                     {
                         bool battle=text.Contains("P1ARM");
-                        if(!battle || (text.Contains("P1BEGIN") && !text.Contains("P1END")))
-                            Window.Poll(client,text.Split(battle?"P1REQ ":"P0SHOT ").Length-1,c.right,c.bottom);
+                        int shots=text.Split(battle?"P1REQ ":"P0SHOT ").Length-1;
+                        // 性能局只在收到新截图请求时编码双源 PNG，帧间隔统计区间不采图。
+                        if((!stress || shots>observedShot) && (!battle || (text.Contains("P1BEGIN") && !text.Contains("P1END"))))
+                            Window.Poll(client,shots,c.right,c.bottom);
+                        observedShot=shots;
+                        if(stress && clock.ElapsedMilliseconds>=memoryAt){
+                            using var process=Process.GetProcessById(pi.pid);
+                            long ms=clock.ElapsedMilliseconds;
+                            int loads=text.Split("STRESS_LOAD ").Length-1,cleans=text.Split("STRESS_CLEAN ").Length-1;
+                            File.AppendAllText(memoryPath,$"{ms},{loads},{cleans},{process.PrivateMemorySize64},{process.WorkingSet64},{process.HandleCount}\n");
+                            memoryAt=ms+400;
+                        }
                     }
-                    if(text.Contains("ISOLATED_COMPLETE")){done=true;break;}
+                    if(launch!=null){
+                        if(readyMs<0)readyMs=clock.ElapsedMilliseconds;
+                        Need(!text.Contains("[error]"),"release script reported a runtime error");
+                        if(clock.ElapsedMilliseconds-readyMs>=5500 && text.Contains("BOOT V0.12") &&
+                           text.Contains("Native-9201") && text.Contains("READY round=1") && text.Contains("wood=8 wave=1 prep=24")){
+                            Log("PLAY verified=Native-9201 round=1 wood=8 prep=24");
+                            done=true;break;
+                        }
+                    }else if(text.Contains("ISOLATED_COMPLETE")){done=true;break;}
                 }
             }
             Thread.Sleep(60);
         }
         Need(done&&max>0&&scans>0,"no complete scene");
-    }finally{
+    }catch(Exception ex){Log("STOP "+ex.Message);throw;}finally{
         if(bound)TerminateJobObject(job,0);
         else if(pi.h!=IntPtr.Zero)TerminateProcess(pi.h,1);
         if(pi.h!=IntPtr.Zero){WaitForSingleObject(pi.h,6000);CloseHandle(pi.t);CloseHandle(pi.h);}

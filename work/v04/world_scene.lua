@@ -12,7 +12,7 @@ do
         at(.24,function()
             local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
             local c=y3.point.get_by_handle(GameAPI.get_local_player_camera_focus())
-            local u=hero:get_point()
+            local u=explorer.hero:get_point()
             local view=info.map
             local e=events.snapshot(now())
             local counts={}
@@ -32,14 +32,14 @@ do
                     math.abs((b.unit:get_facing()-b.yaw+180)%360-180),p:get_x(),p:get_y())
             end
             trace('P0SIZE %d %d %d',i,w,h)
-            trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',i,now(),hero:get_id(),u:get_x(),u:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
+            trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',i,now(),explorer.hero:get_id(),u:get_x(),u:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
             GameAPI.screenshot_func_for_lua('mcp_screenshots',string.format('PREFIX%04d',i),w,h)
         end)
     end
     local function build(x,y,key)
         local p=y3.point.create(x,y)
         command('Q')
-        click('LEFT',{player=player,pointing_world_pos=p})
+        click('LEFT',{player=explorer.player,pointing_world_pos=p})
         at(.4,function()
             local w=assert(wall.at(p),'no base at '..x..','..y)
             assert(wall.selection()==w)
@@ -74,13 +74,13 @@ do
     at(15.45,function()
         local elite=enemies[#enemies]
         assert(live(elite) and meme.has(tide.get(elite),'F'))
-        click('LEFT',{player=player,unit=elite,pointing_world_pos=elite:get_point()})
+        click('LEFT',{player=explorer.player,unit=elite,pointing_world_pos=elite:get_point()})
         capture(5)
     end)
     at(16.2,function() apply('monster.god',false);apply('build.damage',400) end)
     at(17.4,function() assert(meme.bag.F==1);capture(6) end)
     at(18.7,function()
-        camera.panTo(hero:get_point())
+        camera.panTo(explorer.hero:get_point())
         apply('build.damage',15)
         apply('monster.god',true)
         apply('monster.frozen',true)

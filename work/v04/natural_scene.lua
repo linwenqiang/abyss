@@ -20,7 +20,7 @@ do
         end
         local e=event()
         trace('NATURAL tag=%s t=%.2f stage=%s wave=%d alive=%d hp=%d wood=%d bases=%d farms=%d double=%d cap=%d event=%s:%s G=%d X=%d Z=%d E=%d C=%d F=%d',
-            tag,now()-beginAt,stage,waveIndex,aliveCount(),hp(hero),wall.wood(),wall.count(),farms,duo,slots,
+            tag,now()-beginAt,stage,waveIndex,aliveCount(),hp(explorer.hero),wall.wood(),wall.count(),farms,duo,slots,
             e and e.id or '-',e and e.phase or '-',meme.bag.G,meme.bag.X,meme.bag.Z,meme.bag.E,meme.bag.C,meme.bag.F)
     end
     local function economy()
@@ -48,19 +48,19 @@ do
         index=index+1
         local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
         local c=y3.point.get_by_handle(GameAPI.get_local_player_camera_focus())
-        local u=hero:get_point()
+        local u=explorer.hero:get_point()
         report('shot'..index..'-'..label)
         trace('P0SIZE %d %d %d',index,w,h)
-        trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',index,now(),hero:get_id(),u:get_x(),u:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
+        trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',index,now(),explorer.hero:get_id(),u:get_x(),u:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
         GameAPI.screenshot_func_for_lua('mcp_screenshots',string.format('PREFIX%04d',index),w,h)
         return true
     end
-    local function clickAt(button,p,u) click(button,{player=player,pointing_world_pos=p,unit=u}) end
+    local function clickAt(button,p,u) click(button,{player=explorer.player,pointing_world_pos=p,unit=u}) end
     local function build(id)
-        if building or wall.wood()<1 or site(id) then return false end
+        if input.building or wall.wood()<1 or site(id) then return false end
         command('Q')
         clickAt('LEFT',sites[id])
-        if building~='work' then
+        if input.building~='work' then
             trace('NATURAL rejected=%s reason=%s',id,tostring(wall.status()))
             command('ESCAPE')
             return false
@@ -95,8 +95,8 @@ do
         for _,r in ipairs(ui.sockets) do
             if r.v4_index==i then
                 layout.probe={(r.center[1]+width-ui.canvas[1])/width,1-r.center[2]/ui.canvas[2]}
-                queue('LEFT',{player=player},false)
-                pending.LEFT=nil
+                queue('LEFT',{player=explorer.player},false)
+                input.pending.LEFT=nil
                 layout.probe={.5,.5}
                 assert(meme.capacityOf(w)==i and wall.wood()==before-meme.price[i])
                 stamp=now()-beginAt+1.2
@@ -108,7 +108,7 @@ do
     local function orderAttack(t)
         local boss=tide.boss
         if boss and boss.area then
-            local p=hero:get_point()
+            local p=explorer.hero:get_point()
             if tide.inside(boss.area,p:get_x(),p:get_y()) then
                 clickAt('RIGHT',point(-340,p:get_y()>105 and 590 or -380))
                 stamp=t+1.8
@@ -119,12 +119,12 @@ do
         if active and active.id=='raid' and active.phase=='active' then
             for _,u in ipairs(enemies) do
                 if manual[u] and live(u) then
-                    if u~=beast or order~='attack' then clickAt('RIGHT',u:get_point(),u) end
+                    if u~=input.beast or input.order~='attack' then clickAt('RIGHT',u:get_point(),u) end
                     return
                 end
             end
         end
-        if live(beast) and order=='attack' then return end
+        if live(input.beast) and input.order=='attack' then return end
         local u,r=nearest()
         if u and r<815 then
             clickAt('RIGHT',u:get_point(),u)
@@ -162,7 +162,7 @@ do
         if gun and meme.capacityOf(gun)>=3 then capture('slots'..meme.capacityOf(gun)) end
         local farm=site('farm')
         if farm and meme.has(farm,'F') and farm.harvesting then capture('double') end
-        if t<stamp or building then return end
+        if t<stamp or input.building then return end
         stamp=t+.6
         if stage=='prep' then
             if t<3 then return end

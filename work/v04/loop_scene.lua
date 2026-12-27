@@ -10,7 +10,7 @@ do
         at(.18,function()
             local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
             local c=y3.point.get_by_handle(GameAPI.get_local_player_camera_focus())
-            local u=hero:get_point()
+            local u=explorer.hero:get_point()
             trace('CROWD actors=%d logicFPS=%d',aliveCount(),GameAPI.api_get_logic_fps())
             for _,actor in ipairs(enemies) do
                 if live(actor) then
@@ -33,7 +33,7 @@ do
                 end
             end
             trace('P0SIZE %d %d %d',i,w,h)
-            trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',i,now(),hero:get_id(),u:get_x(),u:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
+            trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',i,now(),explorer.hero:get_id(),u:get_x(),u:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
             GameAPI.screenshot_func_for_lua('mcp_screenshots',string.format('PREFIX%04d',i),w,h)
         end)
     end
@@ -43,7 +43,7 @@ do
         local site=y3.point.create(x,y)
         command('Q')
         assert(wall.kind()=='base')
-        click('LEFT',{player=player,pointing_world_pos=site})
+        click('LEFT',{player=explorer.player,pointing_world_pos=site})
         at(.45,function()
             local w=assert(wall.at(site))
             assert(wall.selection()==w and meme.count(w)==0)
@@ -64,7 +64,7 @@ do
     end)
     at(4,function()
         command('G')
-        click('RIGHT',{player=player,pointing_world_pos=grove.nodes[1].p})
+        click('RIGHT',{player=explorer.player,pointing_world_pos=grove.nodes[1].p})
     end)
     at(6.3,function() capture(2) end)
     at(7.3,function()
@@ -87,8 +87,8 @@ do
         apply('monster.frozen',true)
         apply('monster.eliteX')
         local u=enemies[#enemies]
-        click('LEFT',{player=player,unit=u,pointing_world_pos=u:get_point()})
-        assert(selected=='enemy' and meme.has(info.enemy,'X'))
+        click('LEFT',{player=explorer.player,unit=u,pointing_world_pos=u:get_point()})
+        assert(input.selected=='enemy' and meme.has(info.enemy,'X'))
         command('V')
         assert(meme.has(info.enemy,'X') and meme.bag.X==0)
         capture(4)
@@ -107,8 +107,8 @@ do
     end)
     at(16.6,function()
         local u=enemies[3]
-        click('LEFT',{player=player,unit=u,pointing_world_pos=u:get_point()})
-        assert(selected=='enemy' and meme.has(info.enemy,'C'))
+        click('LEFT',{player=explorer.player,unit=u,pointing_world_pos=u:get_point()})
+        assert(input.selected=='enemy' and meme.has(info.enemy,'C'))
         local layout=require 'battle_layout'
         for _,slot in ipairs(require('ui_v4').sockets) do
             if slot.v4_index==1 then layout.probe={slot.center[1]/(1920/layout.scale(2560,1440)),(941-slot.center[2])/941} end
@@ -118,7 +118,7 @@ do
     end)
     at(17.7,function() require('battle_layout').probe=nil end)
     at(17.9,function()
-        click('LEFT',{player=player,pointing_world_pos=y3.point.create(225,125)})
+        click('LEFT',{player=explorer.player,pointing_world_pos=y3.point.create(225,125)})
         assert(wall.selection() and meme.has(wall.selection(),'Z'))
         capture(7)
     end)
@@ -127,8 +127,8 @@ do
         apply('game.boss')
     end)
     at(21.4,function()
-        click('LEFT',{player=player,unit=tide.boss.unit,pointing_world_pos=tide.boss.unit:get_point()})
-        assert(selected=='enemy' and meme.role(info.enemy)=='棘甲+感能')
+        click('LEFT',{player=explorer.player,unit=tide.boss.unit,pointing_world_pos=tide.boss.unit:get_point()})
+        assert(input.selected=='enemy' and meme.role(info.enemy)=='棘甲+感能')
         capture(8)
     end)
     at(24.6,function() assert(tide.boss.area);capture(9) end)
@@ -201,8 +201,8 @@ do
             apply('monster.y',125)
             apply('monster.eliteF')
             local u=enemies[#enemies]
-            click('LEFT',{player=player,unit=u,pointing_world_pos=u:get_point()})
-            assert(selected=='enemy' and meme.has(info.enemy,'F'))
+            click('LEFT',{player=explorer.player,unit=u,pointing_world_pos=u:get_point()})
+            assert(input.selected=='enemy' and meme.has(info.enemy,'F'))
             hover(1426,743)
             capture(18)
             apply('monster.x',775)
@@ -240,8 +240,8 @@ do
                 if slot.v4_index==i then hover(table.unpack(slot.center)) end
             end
             if press then
-                queue('LEFT',{player=player},false)
-                pending.LEFT=nil
+                queue('LEFT',{player=explorer.player},false)
+                input.pending.LEFT=nil
                 hover(300,300)
             end
         end

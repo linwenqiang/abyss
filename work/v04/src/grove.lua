@@ -248,7 +248,7 @@ local function collect(n, t, amount, w)
     if n.left == 0 then n.empty = t end
     count=count*(n.rich and 2 or 1)
     n.total=n.total+count
-    wall.addWood(count,n.rich and '原质富矿' or w and '自动采集' or '手采')
+    wall.addWood(count,n.rich and '原质富矿' or w and '自动采集' or '手采',w and w.player_id)
     n.hitAt, n.gain = t, count
     if n.u and n.u:is_exist() then
         n.u:set_scale(n.scale * .9)

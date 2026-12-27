@@ -8,9 +8,9 @@ end
 function M.gap(a,b) return a.radius+b.radius+margin end
 local function at(x,y) return y3.point.create(x,y) end
 local function dist(a,b) return ((a:get_x()-b:get_x())^2+(a:get_y()-b:get_y())^2)^.5 end
-local function vacant(c,p,others)
+local function vacant(c,x,y,others)
     for _,v in ipairs(others) do
-        if v~=c and v.seat and dist(p,v.seat)<c.r+v.r+margin then return false end
+        if v~=c and v.seat and (x-v.seat:get_x())^2+(y-v.seat:get_y())^2<(c.r+v.r+margin)^2 then return false end
     end
     return true
 end
@@ -18,25 +18,30 @@ end
 local function seats(c,others,waiting)
     local w,o=c.target,c.center
     local best,cost
+    local ax,ay,ox,oy=c.a:get_x(),c.a:get_y(),o:get_x(),o:get_y()
+    local center=(ax-ox)^2+(ay-oy)^2
     local function offer(x,y)
-        local p=at(o:get_x()+x,o:get_y()+y)
-        local d=dist(c.a,p)
-        if cost and d>=cost then return end
+        local px,py=ox+x,oy+y
+        local dx,dy=px-ax,py-ay
+        local d2=dx*dx+dy*dy
+        if cost and d2>=cost then return end
         -- 不能隔着已占据的前排预订背侧位置，否则会永久卡在两圈之间。
-        local free=vacant(c,p,others)
-        if free and not waiting and w.id and d>dist(c.a,o) then
+        local free=vacant(c,px,py,others)
+        if free and not waiting and w.id and d2>center then
             for _,v in ipairs(others) do
                 if v~=c and v.seat and not v.wait and v.target==w then
-                    local dx,dy=p:get_x()-c.a:get_x(),p:get_y()-c.a:get_y()
-                    local x,y=v.seat:get_x()-c.a:get_x(),v.seat:get_y()-c.a:get_y()
-                    local t=math.max(0,math.min(1,(x*dx+y*dy)/(d*d)))
+                    local x,y=v.seat:get_x()-ax,v.seat:get_y()-ay
+                    local t=math.max(0,math.min(1,(x*dx+y*dy)/d2))
                     if (x-t*dx)^2+(y-t*dy)^2<(c.r+v.r+margin)^2 then free=false;break end
                 end
             end
         end
-        if (free or not waiting and not c.visible) and c.clear(c.a,p) and (waiting or c.hit(p)) then
+        -- 被占用或更远的候选不创建引擎点，保留首次可达性检查以区分无路和排队。
+        if not free and (waiting or c.visible) then return end
+        local p=at(px,py)
+        if c.clear(c.a,p) and (waiting or c.hit(p)) then
             if not waiting then c.visible=true end
-            if free then best,cost=p,d end
+            if free then best,cost=p,d2 end
         end
     end
     -- 实测原生移动会在终点前约 10 cm 停下。
@@ -66,7 +71,7 @@ local function seats(c,others,waiting)
             offer(range*math.cos(angle),range*math.sin(angle))
         end
     end
-    return best,cost
+    return best,cost and math.sqrt(cost)
 end
 -- 验证到下一路点的整段扫掠。先决者的短段也参与避让，原地等待者不退让。
 local function steer(c,others)
@@ -75,25 +80,27 @@ local function steer(c,others)
     local dx,dy=p:get_x()-a:get_x(),p:get_y()-a:get_y()
     local d=math.max(.001,dist(a,p))
     local step=math.min(d,math.max(12,c.speed*.16))
-    local function safe(q)
-        local x,y=q:get_x()-a:get_x(),q:get_y()-a:get_y()
+    local ax,ay=a:get_x(),a:get_y()
+    local function safe(x,y)
         for _,v in ipairs(others) do
             if v~=c then
-                local vx,vy=v.a:get_x()-a:get_x(),v.a:get_y()-a:get_y()
+                local vx,vy=v.x-ax,v.y-ay
+                local minGap=math.min(vx*vx+vy*vy,(c.r+v.r+margin)^2)-.001
                 local function test(rx,ry)
                     local t=math.min(1,math.max(0,(vx*rx+vy*ry)/math.max(.001,rx*rx+ry*ry)))
-                    return (vx-t*rx)^2+(vy-t*ry)^2>=math.min(vx^2+vy^2,(c.r+v.r+margin)^2)-.001
+                    return (vx-t*rx)^2+(vy-t*ry)^2>=minGap
                 end
-                if not test(x,y) or v.next and not test(x-v.next:get_x()+v.a:get_x(),y-v.next:get_y()+v.a:get_y()) then return false end
+                if not test(x,y) or v.next and not test(x-v.next:get_x()+v.x,y-v.next:get_y()+v.y) then return end
             end
         end
-        return c.clear(a,q)
+        local q=at(ax+x,ay+y)
+        if c.clear(a,q) then return q end
     end
     for _,deg in ipairs({0,30,-30,60,-60,85,-85,90,-90}) do
         local t=math.rad(deg)
         local x,y=math.cos(t)*step/d,math.sin(t)*step/d
-        local q=at(a:get_x()+dx*x-dy*y,a:get_y()+dy*x+dx*y)
-        if safe(q) then c.detour=deg~=0;return q end
+        local q=safe(dx*x-dy*y,dy*x+dx*y)
+        if q then c.detour=deg~=0;return q end
     end
 end
 function M.assign(group)
@@ -102,6 +109,7 @@ function M.assign(group)
         local w,s=c.target,c.s
         local profile=M.profile(c.u)
         c.r=profile.radius
+        c.x,c.y=c.a:get_x(),c.a:get_y()
         if w then
             c.center=w.point or at(w.x,w.y)
             c.reach=w.range or profile.reach

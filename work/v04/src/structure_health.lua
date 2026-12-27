@@ -5,12 +5,14 @@ local layout=require 'battle_layout'
 local rules=require('buildings').rules
 local meme=require 'meme'
 local pool,labels={},{}
+local drawn,shown=0,0
 local history=setmetatable({},{__mode='k'})
 local M={}
 
 function M.hide(used,count)
-    for i=(count or 0)+1,#labels do labels[i]:set_visible(false) end
-    for i=(used or 0)+1,#pool do pool[i]:set_visible(false) end
+    for i=(count or 0)+1,shown do labels[i]:set_visible(false) end
+    for i=(used or 0)+1,drawn do pool[i]:set_visible(false) end
+    drawn,shown=used or 0,count or 0
     if not used then M.layout=nil;history=setmetatable({},{__mode='k'}) end
 end
 
@@ -60,28 +62,42 @@ function M.draw(player,parts,hero,time,step,enemies)
             n:set_visible(true)
             box.v4image=n
         end
-        box:set_visible(true)
-        box:set_z_order(z)
-        box:set_pos(x*scale,y*scale)
-        box:set_ui_size(w*scale*(f or 1),height*scale)
-        local fraction=GameAPI.set_layout_clipping_enable and 1 or f or 1
-        box.v4image:set_ui_size(w*scale*fraction,height*scale)
-        box.v4image:set_image(art[key].id)
+        if used>drawn then box:set_visible(true) end
+        if box.v4z~=z then box:set_z_order(z);box.v4z=z end
+        x,y,w,height=x*scale,y*scale,w*scale,height*scale
+        if box.v4x~=x or box.v4y~=y then box:set_pos(x,y);box.v4x,box.v4y=x,y end
+        local clip=w*(f or 1)
+        if box.v4width~=clip or box.v4height~=height then
+            box:set_ui_size(clip,height)
+            box.v4width=clip
+        end
+        local image=GameAPI.set_layout_clipping_enable and w or clip
+        if box.v4imageWidth~=image or box.v4height~=height then
+            box.v4image:set_ui_size(image,height)
+            box.v4imageWidth,box.v4height=image,height
+        end
+        if box.v4key~=key then box.v4image:set_image(art[key].id);box.v4key=key end
     end
     local function text(x,y,value)
         count=count+1
-        local label=labels[count] or root:create_child('文本')
-        labels[count]=label
-        label:set_visible(true)
-        label:set_intercepts_operations(false)
-        label:set_anchor(.5,0)
-        label:set_z_order(21)
-        label:set_text_alignment('中','中')
-        label:set_text_color(255,240,215,255)
-        label:set_font_size(math.max(9,math.floor(12*scale)))
-        label:set_ui_size(98*scale,16*scale)
+        local label=labels[count]
+        if not label then
+            label=root:create_child('文本')
+            labels[count]=label
+            label:set_intercepts_operations(false)
+            label:set_anchor(.5,0)
+            label:set_z_order(21)
+            label:set_text_alignment('中','中')
+            label:set_text_color(255,240,215,255)
+        end
+        if count>shown then label:set_visible(true) end
+        if label.v4scale~=scale then
+            label:set_font_size(math.max(9,math.floor(12*scale)))
+            label:set_ui_size(98*scale,16*scale)
+            label.v4scale=scale
+        end
         label:set_pos(x*scale,y*scale)
-        label:set_text(value)
+        if label.v4text~=value then label:set_text(value);label.v4text=value end
     end
     local dense=enemies and #enemies>12
     local function draw(w,p,offset,hp,maxHp,show)

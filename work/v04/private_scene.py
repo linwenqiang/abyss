@@ -5,7 +5,7 @@ from pathlib import Path
 
 def instrument(files, scene, manifest, queue=False):
     here=Path(__file__).resolve().parent
-    assert scene.resolve() in (here/'loop_scene.lua',here/'world_scene.lua',here/'interaction_scene.lua',here/'natural_scene.lua',here/'contact_scene.lua',here/'visual.lua',here/'feedback.lua',here/'socket_scene.lua',here/'native_probe.lua',here/'siege_probe.lua')
+    assert scene.resolve() in (here/'loop_scene.lua',here/'stress_scene.lua',here/'world_scene.lua',here/'interaction_scene.lua',here/'natural_scene.lua',here/'contact_scene.lua',here/'visual.lua',here/'feedback.lua',here/'socket_scene.lua',here/'native_probe.lua',here/'siege_probe.lua')
     prefix='ab04_'+uuid.uuid4().hex+'_'
     def replace(name,old,new):
         assert files[name].count(old.encode())==1,old
@@ -20,11 +20,11 @@ def instrument(files, scene, manifest, queue=False):
     if t>=22 and t<22.5 then return .994,.994 end
     if t>=23 and t<26 then return .994,.5 end
     return .5,.5""")
-    replace('camera02.lua','y3.camera.set_moving_with_mouse(player,not panelInput and not panelDrag and not anchor and not preview and settings.edge==1 and settings.speed==0)','y3.camera.set_moving_with_mouse(player,false)')
+    replace('camera02.lua','y3.camera.set_moving_with_mouse(player,edgeArmed and not panelInput and not panelDrag and not anchor and not preview and settings.edge==1 and settings.speed==0)','y3.camera.set_moving_with_mouse(player,false)')
     replace('wall.lua','local ok,p=pcall(d.player.get_mouse_pos,d.player)','local ok,p=true,at(325,125)')
     if scene.name=='interaction_scene.lua':
         replace('wall.lua','local ok,p=true,at(325,125)',"local ok,p=true,require('battle_layout').world")
-        replace('main.lua','local ok, pt = pcall(player.get_mouse_pos, player)',"local ok, pt=true,require('battle_layout').world")
+        replace('main.lua','local ok, pt = pcall(explorer.player.get_mouse_pos, explorer.player)',"local ok, pt=true,require('battle_layout').world")
         replace('field_hud.lua','local function cursor()', '''local function cursor()
         local p=require('battle_layout').world
         if p then
@@ -32,7 +32,7 @@ def instrument(files, scene, manifest, queue=False):
             return x/y3.ui.get_window_width(),y/y3.ui.get_window_height()
         end
         if not p then return .5,.5 end''')
-    if scene.name in ('socket_scene.lua','native_probe.lua','siege_probe.lua','world_scene.lua','interaction_scene.lua','natural_scene.lua','contact_scene.lua'):
+    if scene.name in ('socket_scene.lua','native_probe.lua','siege_probe.lua','world_scene.lua','interaction_scene.lua','natural_scene.lua','contact_scene.lua','stress_scene.lua'):
         replace('camera02.lua','if t>=20 and t<20.5','if t>=0 then return .5,.5 end\n    if t>=20 and t<20.5')
     if scene.name in ('loop_scene.lua','natural_scene.lua'):
         replace('field_hud.lua','local function cursor()', '''local function cursor()
@@ -49,16 +49,16 @@ def instrument(files, scene, manifest, queue=False):
                           'wall.addWood','wall.setWood','wall.unlock','meme.grant','meme.swap','spawnGroup(',
                           'INTERNAL_RESET','game.now','game.first','SPACE','set_game_speed','command(\'V\')'):
             assert forbidden not in route,forbidden
-        replace('main.lua','local ok, pt = pcall(player.get_mouse_pos, player)','local ok, pt=true,nil')
+        replace('main.lua','local ok, pt = pcall(explorer.player.get_mouse_pos, explorer.player)','local ok, pt=true,nil')
     if scene.name=='contact_scene.lua':
         replace('main.lua','    if ours and (not combat.vulnerable()',"""    if ours then
         trace('CONTACT_SWING t=%.2f gap=%.2f range=%g clear=%s order=%s focus=%s raw=%.2f',now(),
-            dist(hero:get_point(),u:get_point()),hero:get_attr('攻击范围'),tostring(wall.lineClear(hero:get_point(),u:get_point())),
-            order,tostring(beast==u),d.damage_instance:get_damage())
-        trace('CONTACT_BODY hero=%g target=%g normal=%s common=%s',hero:get_collision_radius(),u:get_collision_radius(),tostring(d.is_normal_hit),tostring(d.ability==hero:get_common_attack()))
+            dist(explorer.hero:get_point(),u:get_point()),explorer.hero:get_attr('攻击范围'),tostring(wall.lineClear(explorer.hero:get_point(),u:get_point())),
+            input.order,tostring(input.beast==u),d.damage_instance:get_damage())
+        trace('CONTACT_BODY hero=%g target=%g normal=%s common=%s',explorer.hero:get_collision_radius(),u:get_collision_radius(),tostring(d.is_normal_hit),tostring(d.ability==explorer.hero:get_common_attack()))
     end
     if ours and (not combat.vulnerable()""")
-    if scene.name in ('loop_scene.lua','world_scene.lua','natural_scene.lua','contact_scene.lua'):
+    if scene.name in ('loop_scene.lua','world_scene.lua','natural_scene.lua','contact_scene.lua','stress_scene.lua'):
         replace('main.lua','        enemies[#enemies+1]=u', '''        trace('WATCH_POINT actor=%d',u:get_id())
         local turn=u.set_facing
         u.set_facing=function(self,angle,seconds)
