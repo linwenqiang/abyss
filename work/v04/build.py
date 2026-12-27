@@ -94,22 +94,26 @@ def build(outputs, tag, scene=None):
         assert (base / MAP / 'script' / p.name).read_text(encoding='utf8') == p.read_text(encoding='utf8')
         assert p.name in files
     notes = files['release_notes.lua'].decode('utf8')
-    assert 'V0.5 · Native-' + tag + "'" in notes, 'Update release notes for this build'
+    assert 'V0.6 · Native-' + tag + "'" in notes, 'Update release notes for this build'
     for name, data in files.items():
         check.no_qa(name, data)
-    root = W / ('private' if scene else 'stage') / ('AbyssV05_' + tag)
+    root = W / ('private' if scene else 'stage') / ('AbyssV06_' + tag)
     assert not root.exists() and not any(p.is_symlink() or p.is_junction()
                                         for p in base.rglob('*'))
     shutil.copytree(base, root, ignore=shutil.ignore_patterns('.log', '*.log', 'abyss_*.*'))
+    sys.path.insert(0,str(V02))
+    from bundle import texture
+    from hud_art import install
+    textures=install(root,texture)
     header = root / 'header.project'
     meta = json.loads(header.read_bytes())
-    meta.update(project_name='AbyssV05', project_id=211563490203674704987853668231905189132)
+    meta.update(project_name='AbyssV06', project_id=211563490203674704987853668231905189133)
     header.write_text(json.dumps(meta, ensure_ascii=False, indent=4), encoding='utf8')
     sc = root / MAP / 'script'
     (sc / '.log').mkdir()
     assert not list(sc.glob('*.lua')) or {p.name for p in sc.glob('*.lua')} <= files.keys()
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=W, text=True).strip()
-    manifest = dict(commit=commit, source={k: check.sha(v) for k, v in files.items()}, baseline=BASE_GMP)
+    manifest = dict(commit=commit, textures=textures, source={k: check.sha(v) for k, v in files.items()}, baseline=BASE_GMP)
     if scene:
         from private_scene import instrument
         instrument(files, scene, manifest)

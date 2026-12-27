@@ -1,5 +1,13 @@
--- 单槽依附于建筑实例，建筑者用独立槽，重开不继承。
+-- 每个载体六槽，第一槽沿用原有战斗属性 socket，重开不继承。
 local M={}
+function M.slots(w)
+    if not w.slots then
+        w.slots={}
+        for i=1,6 do w.slots[i]={open=i==1} end
+    end
+    w.slots[1].item=w.socket
+    return w.slots
+end
 local names={Z='棘甲',X='疾锋'}
 function M.reset()
     M.reward=nil
@@ -23,7 +31,7 @@ function M.rate() return M.hero.socket=='X' and 2 or 1 end
 function M.reduce(damage) return M.hero.socket=='Z' and damage*.5 or damage end
 function M.interval(w,base) return w.socket=='X' and base*.5 or base end
 function M.retire(w)
-    if w.socket then M.grant(w.socket);w.socket=nil end
+    if w.socket then M.grant(w.socket);w.socket=nil;M.slots(w) end
 end
 function M.swap(w,k,hero)
     local old=w.socket
@@ -33,6 +41,7 @@ function M.swap(w,k,hero)
     M.retire(w)
     if k then M.bag[k]=M.bag[k]-1 end
     w.socket,w.flash=k,nil
+    M.slots(w)
     if w==M.hero then
         if old=='X' or k=='X' then
             hero:set_attr('移动速度',hero:get_attr('移动速度','基础')+(k=='X' and 180 or -180))

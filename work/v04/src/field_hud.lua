@@ -1,13 +1,6 @@
 -- V0.1 融合版 A 战斗界面：沿用 sboxC3 实机验证稳态的 place/widget/layout 坐标引擎
 -- （图稿 1672×941，Y3 坐标原点左下，纵向固定 1080，宽屏将两翼推向边缘）。
--- 精确对齐 7 处定版分区：
--- 1. 左上主角竖卡（112×168，F1 角标 + 肖像 + 绿血条 + 空队友扩展位）
--- 2. 顶中极简生态潮汐条（520×44，单时钟 + 波次 + 东侧来敌方向，无多余头像）
--- 3. 左下方案四轻框方形小地图（196×196，距左/底 14，无 map_side）
--- 4. 中下原汁原味 Dota 2 底栏 03（800×142，点选敌人原位切换零叠罗汉，空技能/物品格弱化）
--- 5. 右下方案二直建栏（392×232：双轨资源条 + 4 分类页签 + 4×2 格，仅点亮 1 工事→藤木墙 [Q]）
--- 6. 右上正式设置 ⚙ + 折叠细条（F8 调试 + 物理拉开间距的 立即来敌 / 重开本局，无 F7/R 提示）
--- 7. 居中三波胜负结算条（520×168，防线守住/失守 + 波次用时 + 引导调试台重开）
+-- V4 动作、背包与对象槽盘共用此缩放和点击保护。
 local meme=require 'meme'
 local catalog = require 'buildings'
 local images = require 'ui_images'
@@ -39,7 +32,7 @@ return function(player, command)
     local nodes, regions = {}, {}
     local width, height, scale, windowW, windowH
     local hpFraction, heroCardHpFraction = 1, 1
-    local mode, currentStage, activeCat = nil, nil, 'defense'
+    local currentStage
     local untilTime = -1
 
     local function consume()
@@ -126,6 +119,7 @@ return function(player, command)
         local pictures, setters = {}, {}
         for i, part in ipairs(ui.pages[id].layers) do
             local y, z = r.h - part.y - part.h, i*2
+            if not top and part.text=="建筑者" then y=y-17;z=48 end
             if part.key == '动态' then
                 local c = part.color
                 local function make(dy,dx)
@@ -150,6 +144,10 @@ return function(player, command)
             else
                 local b=image(wrap,assert(images[part.key],part.key),part.x,y,part.w,part.h,z)
                 pictures[part.key]=b
+                if not top and (part.key=='inventory' or part.key=='skill' or part.key=='passive'
+                    or part.key=='pouch' or part.key=='side0' or part.key=='side1') then
+                    b.node:set_visible(false)
+                end
                 if part.key=='card' or part.key=='deck' then
                     -- Register in root space, leaving the F1 party reserve transparent.
                     local hot={}
@@ -198,79 +196,89 @@ return function(player, command)
 
     -- 中部轻量操作提示（仅文字，无多余面板）
     local prompts = widget(root, '空节点', -300, 56, 600, 56, 55, 'center', true).node
-    local strip=image(root,images.header,-315,113,630,34,55,'center',true).node
-    local inventory,bagLabel=shadow(strip,0,0,630,34,17)
-    bagLabel:set_text_color(255,223,155,255)
-    local function socketButton(x,width,key,text,r,g,b)
-        local btn=panel(image(root,images.button,x,149,width,40,56,'center',true))
-        bind(btn,key)
-        local title=label(btn,text,0,0,width,40,16,5)
-        title:set_text_color(r,g,b,255)
-    end
-    socketButton(-280,96,'Z','装棘甲 Z',255,190,80)
-    socketButton(-180,96,'X','装疾锋 X',98,239,255)
-    socketButton(-80,116,'V','拔出回包 V',242,246,250)
-    socketButton(44,116,'PICK_Z','棘甲 · 选目标',255,190,80)
-    socketButton(164,116,'PICK_X','疾锋 · 选目标',98,239,255)
     local setOrder = shadow(prompts, 0, 28, 600, 26, 18)
     local setNotice, noticeLabel = shadow(prompts, 0, 0, 600, 26, 17)
     noticeLabel:set_text_color(150, 240, 228, 255)
 
-    -- 6. 右下角：方案二直建栏（392×232）= 双轨资源条 + 4 分类页签 + 4×2 直建格
-    local dock = panel(image(root, images.button, 14, 14, 392, 232, 56, 'right'))
-    bind(dock)
-    -- 顶部双轨资源条（建材点亮，能量弱化）
-    local woodTrack = image(dock, images.button, 10, 192, 182, 30, 2).node
-    local setWood, woodLbl = shadow(woodTrack, 0, 0, 182, 30, 15)
-    woodLbl:set_text_color(255, 220, 142, 255)
-    local energyTrack = image(dock, images.field, 200, 192, 182, 30, 2).node
-    energyTrack:set_image_color(100, 115, 125, 110)
-    local energyTxt = label(energyTrack, '能量 · 预留', 0, 0, 182, 30, 13, 3)
-    energyTxt:set_text_color(154, 170, 181, 175)
-
-    -- 横排 4 颗大分类页签（1 工事 / 2 补给 / 3 防卫 / 4 生态）
-    local catBtns = {}
-    for i, cat in ipairs(catalog.categories) do
-        local bx = 10 + (i - 1) * 94
-        local btn = image(dock, images.button, bx, 148, 90, 36, 2).node
-        bind(btn, cat.key)
-        local txt = label(btn, cat.num .. ' ' .. cat.label, 0, 0, 90, 36, 14, 3)
-        catBtns[i] = { id = cat.id, enabled = cat.enabled, btn = btn, txt = txt }
+    -- 底栏覆盖层与 03 同一锚点。只给按钮注册热区，六瓣之间留给场景。
+    local deck=widget(root,'空节点',-400,0,800,151,56,'center').node
+    local buttons,items,petals={},{},{}
+    local function cell(parent,x,y,w,h,key,align)
+        local b=image(parent,images.field,x,y,w,h,57,align)
+        if align then panel(b) end
+        local c={node=b.node,base=align and images.side0 or w==87 and images.skill or images.inventory}
+        c.title=label(c.node,'',0,0,w,h,15,4)
+        c.sub=label(c.node,'',0,0,w,h//2,13,4)
+        c.sub:set_text_color(125,255,219,255)
+        bind(c.node,function() return c.key end,function() return c.key~=nil end)
+        c.key=key
+        return c
     end
-
-    -- 4×2 建筑直建格（V0.1 仅点亮 1 工事 → 藤木墙 [Q]）
-    local wallBtn = image(dock, images.button, 10, 80, 90, 60, 2).node
-    bind(wallBtn, 'Q')
-    local hoverTower,downTower=false,false
-    wallBtn:add_local_event('鼠标-移入',function() hoverTower=true end)
-    wallBtn:add_local_event('鼠标-移出',function() hoverTower=false;downTower=false end)
-    wallBtn:add_local_event('左键-按下',function() consume();downTower=true end)
-    wallBtn:add_local_event('左键-抬起',function() downTower=false end)
-    local wallTitle = label(wallBtn, '藤木墙', 0, 30, 90, 24, 14, 3)
-    local setWallSub, wallSubLbl = shadow(wallBtn, 0, 6, 90, 22, 12)
-    local emptyGrid,actionText = {},{}
-    local canDemolish=false
-    for i = 2, 8 do
-        local idx = i - 1
-        local col, row = idx % 4, idx // 4
-        local slot = image(dock, images.field, 10 + col * 94, 80 - row * 64 + (row == 0 and 0 or 16), 90, row == 0 and 60 or 44, 2).node
-        slot:set_image_color(100, 115, 125, 78)
-        local stxt = label(slot, '预留', 0, 0, 90, row == 0 and 60 or 44, 11, 3)
-        stxt:set_text_color(154, 170, 181, 130)
-        emptyGrid[i],actionText[i]=slot,stxt
-        if i==2 then
-            bind(slot,function()
-                if wall.action() or wall.quote() then return 'CANCEL_ACTION' end
-                return 'DEMOLISH'
-            end,function() return wall.action() or wall.quote() or canDemolish end)
-        elseif i==3 then
-            bind(slot,'CONFIRM',wall.quote)
-        elseif i==4 then
-            bind(slot,'REPAIR',function() return canDemolish and not wall.quote() end)
+    local function style(c,text,key,active,gold)
+        c.key=key
+        local first,second=text:match('^([^\n]+)\n(.+)$')
+        c.title:set_text(first or text)
+        c.title:set_pos(0,second and (c.base==images.skill and 12 or 8)*scale or 0)
+        c.sub:set_text(second or '')
+        c.node:set_image((active or c.base==images.side0 and key) and images.side1 or c.base)
+        local tint=key and 255 or 184
+        c.node:set_image_color(tint,tint,tint,255)
+        if not key then c.title:set_text_color(128,144,156,220)
+        elseif active then c.title:set_text_color(130,255,222,255)
+        elseif gold then c.title:set_text_color(255,196,100,255)
+        else c.title:set_text_color(121,230,255,255) end
+    end
+    for i=1,4 do buttons[i]=cell(deck,185+(i-1)*91,60,87,64) end
+    for i=1,6 do
+        items[i]=cell(deck,553+(i-1)%2*105,88-((i-1)//2)*38,103,36)
+        style(items[i],'')
+    end
+    local setWood=shadow(deck,185,6,360,26,15)
+    local disk=image(root,images.passive,82,75,100,100,55,'right').node
+    local counter=image(disk,images.header,20,17,60,21,4).node
+    local tally=shadow(counter,0,0,60,21,14)
+    local caption=image(root,images.header,24,241,216,30,55,'right').node
+    local title=shadow(caption,0,0,216,30,16)
+    for i=1,6 do
+        local angle=(i-1)*math.pi/3
+        petals[i]=cell(root,100-85*math.sin(angle),102+87*math.cos(angle),64,46,nil,'right')
+        style(petals[i],'')
+    end
+    local function renderDeck(asset,selected,stats,building,kind,wood)
+        local q,action=wall.quote(),wall.action()
+        local slot=asset or selected=='hero' and meme.hero
+        local can=building~='work'
+        for i=1,4 do style(buttons[i],'') end
+        if q then
+            style(buttons[1],'确认'..q.action,'CONFIRM',true)
+            style(buttons[2],'取消','CANCEL_ACTION')
+        elseif action then
+            style(buttons[4],'取消'..action,'CANCEL_ACTION')
+        elseif asset then
+            style(buttons[3],'R  维修',asset.hp<asset.maxHp and 'R')
+            style(buttons[4],'D  拆除','D',false,true)
+        elseif slot then
+            for i,k in ipairs({'wall','tower'}) do
+                local key=i==1 and 'Q' or 'W'
+                local name=i==1 and '藤木墙' or '射击塔'
+                style(buttons[i],key..'  '..name..'\n'..catalog.cost(k)..' 木',
+                    can and wall.canBuild(k) and key,kind==k,true)
+            end
         end
+        for i,k in ipairs({'Z','X'}) do
+            local held=stats.arming==meme.name(k)
+            style(items[i],meme.name(k)..' ×'..meme.bag[k]..(held and '\n已选·待装' or ''),
+                meme.bag[k]>0 and 'PICK_'..k,held,i==1)
+        end
+        title((asset and asset.spec.name or slot and '建筑者' or '未选载体')..' · 模因槽')
+        tally(slot and (slot.socket and '1 / 1' or '0 / 1') or '—')
+        local item=slot and meme.slots(slot)[1].item
+        style(petals[1],stats.arming and (item and '替换' or '装入') or item and meme.name(item) or '＋',
+            slot and 'SOCKET',stats.arming~=nil,item=='Z')
+        setWood(q and ('%s · %g 秒 · %s %g 木'):format(q.action,q.seconds,q.action=='维修' and '消耗' or '返还',q.action=='维修' and q.cost or q.amount)
+            or ('建材  %d 木     ·     活木  %d / 5'):format(wood or 0,stats.woodStock or 0))
+        return q,action
     end
-    local setDockTip, dockTipLbl = shadow(dock, 10, 4, 372, 24, 12)
-    dockTipLbl:set_text_color(197, 225, 239, 255)
 
     -- 7. 居中：三波胜负结算条（520×168），纯暗色对称底板，无左侧分栏灰条
     local resultCard = panel(image(root, images.button, -260, 320, 520, 168, 80, 'center'), function()
@@ -335,8 +343,7 @@ return function(player, command)
     local function paint(stage, order, selected, hp, bhp, aim, hunting, building, count, notice, wood, cores, kind, healing, hero, beast, stats)
         layout()
         stats = stats or {}
-        mode, currentStage = building, stage
-        activeCat = stats.category or activeCat
+        currentStage = stage
 
         -- 左上主角竖卡（常驻）
         local heroMax = stats.heroMax or 320
@@ -349,7 +356,7 @@ return function(player, command)
         local asset=stats.asset
         if asset then
             wasEnemy=asset.kind
-            deckPics.portrait.node:set_image(asset.kind=='tower' and images.tower0 or images.button)
+            deckPics.portrait.node:set_image(asset.kind=='tower' and images.tower0 or images.pouch)
         elseif wasEnemy~=showingEnemy then
             deckPics.portrait.node:set_image(showingEnemy and images.blank or images.portrait)
             wasEnemy=showingEnemy
@@ -403,55 +410,7 @@ return function(player, command)
         setTideWave(('第 %d/%d 波 · 余敌 %d'):format(wave, totalWaves, stats.alive or 0))
         setTideDir(stage == 'fight' and '东侧来敌' or '东侧预警')
 
-        -- 右下直建栏
-        local treeLeft = stats.woodStock or 0
-        setWood(('建材 %d · 活木 %d/5'):format(wood or 0, treeLeft))
-        for _, c in ipairs(catBtns) do
-            if c.id == activeCat then
-                c.btn:set_image(images.selected)
-                c.txt:set_text_color(166, 255, 221, 255)
-            elseif c.enabled then
-                c.btn:set_image(images.button)
-                c.txt:set_text_color(235, 242, 248, 255)
-            else
-                c.btn:set_image(images.field)
-                c.txt:set_text_color(154, 170, 181, 160)
-            end
-        end
-        local showWall = (activeCat == 'defense')
-        local showTower=activeCat=='guard'
-        wallBtn:set_visible(showWall or showTower)
-        wallTitle:set_visible(showWall)
-        if showTower then
-            local id=kind=='tower' and 4 or not wall.canBuild('tower') and 3 or downTower and 2 or hoverTower and 1 or 0
-            wallBtn:set_image(images['tower'..id])
-            setWallSub('')
-        elseif showWall then
-            local canW = wall.canBuild('wall')
-            wallBtn:set_image(building == 'preview' and images.selected or images.button)
-            wallTitle:set_text_color(canW and 242 or 154, canW and 246 or 170, canW and 250 or 181, 255)
-            setWallSub(('%d 木 [Q] ×%d'):format(catalog.cost('wall'), count or 0))
-            wallSubLbl:set_text_color(canW and 255 or 230, canW and 220 or 92, canW and 142 or 82, 255)
-        else
-            setWallSub('')
-        end
-        local q,action=wall.quote(),wall.action()
-        local function actionSlot(i,text)
-            local slot=emptyGrid[i]
-            slot:set_image(text and images.button or images.field)
-            if text then slot:set_image_color(255,255,255,255) else slot:set_image_color(100,115,125,78) end
-            actionText[i]:set_text(text or '预留')
-            if text then actionText[i]:set_text_color(255,220,142,255)
-            else actionText[i]:set_text_color(154,170,181,130) end
-        end
-        canDemolish=asset and not building
-        actionSlot(2,action and '取消'..action or q and '取消' or canDemolish and '拆除')
-        actionSlot(3,q and '确认'..q.action)
-        actionSlot(4,canDemolish and not q and '维修')
-        setDockTip(q and q.action=='维修' and ('维修%s · %g 秒 · %d 木 · 补 %g 生命'):format(q.target.spec.name,q.seconds,q.cost,q.amount)
-            or q and ('%s%s · %g 秒 · 预计返 %d 木'):format(q.action,q.target.spec.name,q.seconds,q.amount)
-            or action and wall.status() or showTower and ('射击塔 %d 木 [Q] · 已建 %d'):format(catalog.cost('tower'),wall.count('tower')) or activeCat == 'defense' and '1-4 切类 · Q 选墙 · 零建材可查看' or '该分类暂未开放')
-
+        local q,action=renderDeck(asset,selected,stats,building,kind,wood)
         -- 居中胜负结算条
         local ended = (stage == 'win' or stage == 'lose')
         resultCard:set_visible(ended)
@@ -471,9 +430,7 @@ return function(player, command)
             or asset and ('自有 · '..asset.state..' · 阻挡通行')
             or order == 'gather' and '采集中 · 右键移动打断'
             or ''
-        setOrder(stats.arming and ('装'..stats.arming..' · 左键点墙、塔或建筑者 · 右键 / Esc 取消') or instruction)
-        local who=asset and asset.spec.name or showingEnemy and (stats.targetName or '巨蝎') or '建筑者'
-        inventory(('当前选中：%s   插槽：%s    |    %s'):format(who,stats.slot or '空',stats.inventory or ''))
+        setOrder(stats.arming and ('装'..stats.arming..' · 点亮槽装入 · 右键 / Esc 取消') or instruction)
         setNotice(notice and notice ~= instruction and notice or '')
     end
 

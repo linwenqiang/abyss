@@ -536,8 +536,9 @@ local function combatStand(layout,p,pad)
     return math.abs(x)<=LIMIT and math.abs(y)<=LIMIT and room(layout,p)>=pad
         and (room(wall,p)==0 or not blocked(p)) and terrainClear(p,p,pad)
 end
-function M.enemySpace(a,b)
-    return combatStand(wall,b,48) and clear(wall,a,b,48) and terrainClear(a,b,48)
+function M.enemySpace(a,b,pad)
+    pad=pad or 48
+    return combatStand(wall,b,pad) and clear(wall,a,b,pad) and terrainClear(a,b,pad)
 end
 local scorpion=require 'scorpion'
 local brain=scorpion.new{clear=clear,terrain=terrainClear,distance=distance,stand=combatStand,turn=TURN_RANGE,
@@ -713,6 +714,7 @@ local function draw(d,w,reason)
             mark(3,center,reason and '×' or '＋',27,r,g,b)
         end
     end
+    if d.action then return end
     if d.ticks then
         local n=math.min(10,math.floor(10*d.ticks/d.duration))
         mark(13,center,string.rep('■',n)..string.rep('□',10-n),14,255,218,151,34)
@@ -1174,6 +1176,10 @@ local function measure(u,w)
     if not u:is_enemy(body) then return nil,'友军' end
     local hit=swing(u)
     if not hit then return nil,'未就绪' end
+    -- 建筑脚本伤害不触发施法，按出手时钟播放一次原生普攻。
+    local p=u:get_point()
+    u:set_facing(p:get_angle_with(at(w.x,w.y)),0)
+    u:play_animation('attack1',math.max(1,1.35/hit.interval),0,-1,false,true,.06,true)
     hit.source,hit.target,hit.round=u:get_id(),w.id,round
     if rules.invincible then hit.actual=0;return hit end
     local hp=body:get_hp()
@@ -1219,9 +1225,9 @@ local function drawSockets(t)
         i=i+1
         local z=w.socket=='Z'
         local label=meme.label(w,t)
-        local shift=w.kind=='wall' and w.flash and t<w.expires and 46 or 0
-        shade(i,p,label,21,14,19,25,offset-1.5,nil,shift)
-        mark(i,p,label,21,z and 255 or 68,z and 181 or 243,z and 54 or 255,offset,nil,shift)
+        local shift=w.job and -90 or 0
+        shade(i,p,label,17,14,19,25,offset-1.5,nil,shift)
+        mark(i,p,label,17,z and 255 or 68,z and 181 or 243,z and 54 or 255,offset,nil,shift)
     end
     if meme.hero.socket and live(builder) then tag(meme.hero,builder:get_point(),134) end
     for _,w in ipairs(wall.parts) do
@@ -1270,7 +1276,7 @@ function M.defend(t,fight,attacks)
             if a.hit.actual>0 then M.interrupt(a.target) end
         end
     end
-    health.draw(owner,wall.parts)
+    health.draw(owner,wall.parts,M.selection())
     drawSockets(t)
 end
 

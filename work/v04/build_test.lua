@@ -209,7 +209,11 @@ for _,kind in ipairs{'wall','tower'} do
     meme.swap(target,'Z')
     local cap=kind=='wall' and 288 or 216
     assert(target.maxHp==cap and target.hp==cap)
+    local count=#enemy._anims
     assert(wall.strike(enemy,target).actual==18 and enemy:get_hp()==176)
+    assert(#enemy._anims==count+1 and enemy._anim=='attack1','missing building swing')
+    assert(enemy._yaw==enemy:get_point():get_angle_with(makePt(target.x,target.y)))
+    assert(not wall.strike(enemy,target) and #enemy._anims==count+1)
     meme.swap(target,'X')
     assert(target.hp==cap/2-9 and meme.bag.Z==1 and meme.bag.X==0)
     wall.defend(nowTime,true,{})

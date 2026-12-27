@@ -357,27 +357,82 @@ local fence=place('wall',225,125)
 local turret=place('tower',75,-225)
 press(makePt(296,195))
 assert(state().selected=='wall' and fence.unit._scale==2)
-button('装棘甲 Z')
-assert(fence.socket=='Z')
-button('装疾锋 X')
-assert(fence.socket=='X')
-button('拔出回包 V')
+button('棘甲 ×1')
 stock(1,1)
-button('疾锋 · 选目标')
+assert(#meme.slots(fence)==6 and not fence.slots[2].open)
+button('装入')
+assert(fence.socket=='Z')
+button('疾锋 ×1')
+button('替换')
+assert(fence.socket=='X')
+button('疾锋')
+stock(1,1)
+button('疾锋 ×1')
 press(makePt(145,-295))
-assert(turret.socket=='X' and state().selected=='tower')
+assert(not turret.socket and state().selected=='tower')
+stock(1,1)
+button('疾锋 ×1')
+button('装入')
+assert(turret.socket=='X')
 local seen=false
 for _,n in pairs(uiPool) do if n._text:find('0.5 秒/击',1,true) then seen=true end end
 assert(seen)
-button('棘甲 · 选目标')
+button('棘甲 ×1')
 press(makePt(225,125),'RIGHT')
 press(makePt(225,125))
 assert(not fence.socket)
-button('棘甲 · 选目标')
+button('棘甲 ×1')
 cmd('ESCAPE')
 press(makePt(-260,105))
 assert(not meme.hero.socket)
-button('棘甲 · 选目标')
-press(makePt(-260,105))
+button('棘甲 ×1')
+button('装入')
 assert(meme.hero.socket=='Z')
-print('PASS socket HUD buttons, footprint, target-first, item-first, cancel and effective interval')
+print('PASS socket HUD buttons, footprint, selection clears held item, cancel and effective interval')
+
+press(makePt(225,125))
+cmd('R')
+assert(not wall.quote(),'repair enabled at full health')
+fence.hp=fence.hp-1
+cmd('R')
+assert(wall.quote().action=='维修')
+cmd('CANCEL_ACTION')
+cmd('D')
+assert(wall.quote().action=='拆除')
+cmd('CANCEL_ACTION')
+assert(not fence.job and not wall.quote())
+print('PASS R/D full-health guard and cancel')
+
+-- A blocked normal must not leave the rear unit pinned against a corner.
+local separate=require 'spacing'
+local function actor(id,x,y)
+    local point=makePt(x,y)
+    return {
+        is_alive=function() return true end,is_exist=function() return true end,
+        get_id=function() return id end,get_point=function() return point end,
+        set_point=function(_,p) point=p end
+    }
+end
+local lead=actor(1,500,0)
+local rear=actor(2,650,0)
+local origin=actor(0,0,0)
+local corner={
+    decision=function(u) return {distance=u:get_point():get_x(),target=1} end,
+    enemySpace=function(_,p,pad)
+        assert(pad==85)
+        return p:get_x()<=650 and p:get_y()>=0
+    end,
+}
+separate({rear,lead},origin,corner)
+assert(rear:get_point():get_y()>0 and rear:get_point():get_x()<=650)
+local pile={}
+for i=1,5 do pile[i]=actor(i,500,0) end
+corner.enemySpace=function() return true end
+separate(pile,origin,corner)
+for i,a in ipairs(pile) do
+    for j=1,i-1 do
+        local x,y=a:get_point(),pile[j]:get_point()
+        assert((x:get_x()-y:get_x())^2+(x:get_y()-y:get_y())^2>=157^2)
+    end
+end
+print('PASS exact spawn overlap and blocked-normal corner')

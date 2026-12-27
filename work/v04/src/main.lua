@@ -11,7 +11,7 @@ local arming
 local meme=require 'meme'
 local round, stage, order, selected = 0, 'boot', 'idle', 'hero'
 local hunting, hits, counters, dest, allow_auto, aim, started
-local scale = 1.20
+local scale = .80 -- 巨蝎轮廓与拾取投影使用同一比例。
 local camera = require 'camera02'
 local wall = require 'wall'
 local grove = require 'grove'
@@ -39,7 +39,7 @@ local spawnPaused = false
 local manual, cleared = {}, false
 
 local function trace(fmt, ...)
-    log.info('[AbyssV05] ' .. string.format(fmt, ...))
+    log.info('[AbyssV06] ' .. string.format(fmt, ...))
 end
 local function now() return y3.game.current_game_run_time() end
 
@@ -151,7 +151,7 @@ local function paint()
     info.totalWaves = stage=='fight' and info.waveLimit or combat.total
     info.heroMax = live(hero) and math.ceil(hero:get_attr('最大生命')) or maxLife
     info.heroAtk = live(hero) and math.floor(hero:get_attr('物理攻击')) or power
-    if buildingSelected(selected) and not wall.selection() then selected='hero' end
+    if buildingSelected(selected) and not wall.selection() then selected,arming='hero',nil end
     if not buildingSelected(selected) then wall.select(nil) end
     info.asset=wall.selection()
     local slot=info.asset or selected=='hero' and meme.hero
@@ -310,46 +310,7 @@ local function freeSpawn(x,y)
     end
     return x,y
 end
--- 原生寻路半径不作用于动态碰撞。按到英雄的距离依次固定前排，后排沿接触法线退让。
-local function separate()
-    if not live(hero) then return end
-    local center=hero:get_point()
-    local units={}
-    for i,u in ipairs(enemies) do
-        if live(u) then
-            local p=u:get_point()
-            units[#units+1]={u=u,p=p,x=p:get_x(),y=p:get_y(),d=dist(center,p),id=i}
-        end
-    end
-    table.sort(units,function(a,b) return a.d<b.d or a.d==b.d and a.id<b.id end)
-    units[0]={x=center:get_x(),y=center:get_y()}
-    for i,a in ipairs(units) do
-        local x,y=a.x,a.y
-        for pass=1,5 do
-            local moved=false
-            for j=0,i-1 do
-                local b=units[j]
-                local dx,dy=x-b.x,y-b.y
-                local gap=j==0 and 90 or 100
-                local r2=dx*dx+dy*dy
-                if r2<gap*gap-.01 then
-                    local r=math.sqrt(r2)
-                    if r<.001 then dx,dy,r=1,0,1 end
-                    x,y=b.x+dx*gap/r,b.y+dy*gap/r
-                    moved=true
-                end
-            end
-            if not moved then break end
-        end
-        if (x-a.x)^2+(y-a.y)^2>.01 then
-            local q=y3.point.create(x,y)
-            if wall.enemySpace(a.p,q) then
-                a.u:set_point(q,false)
-                a.x,a.y=x,y
-            end
-        end
-    end
-end
+local separate=require 'spacing'
 local function spawnGroup(n,custom)
     for i=1,n do
         local p=entries[(i-1)%#entries+1]
@@ -546,6 +507,9 @@ local function command(k)
     if k == 'INTERNAL_CAMERA' then camera.toggle('camera'); return end
     if k == 'INTERNAL_TOGGLE_GRID' then grid=not grid; return end
     if k == 'INTERNAL_TOGGLE_BOUNDS' then bounds=not bounds; return end
+    if k=='SOCKET' then
+        k=arming or 'V'
+    end
     if arming then
         arming=nil
         if k=='ESCAPE' then notice=nil;refresh();return end
@@ -579,7 +543,19 @@ local function command(k)
         refresh()
         return
     end
-    if k == 'R' then return end
+    if k=='R' or k=='D' then
+        local w=wall.selection()
+        if not buildingSelected(selected) or not w or wall.quote() or building then return end
+        if k=='R' and w.hp>=w.maxHp then return end
+        k=k=='R' and 'REPAIR' or 'DEMOLISH'
+    end
+    if k=='W' or k=='Q' then
+        if selected~='hero' or building=='work' then return end
+        category=k=='W' and 'guard' or 'defense'
+        local ok,why=wall.canBuild(k=='W' and 'tower' or 'wall')
+        if not ok then say(why);refresh();return end
+        k='Q'
+    end
     if k == 'INTERNAL_RESET' then reset(); return end
     if k == 'INTERNAL_NEXT_WAVE' then
         if selecting() then launch(true)
@@ -762,7 +738,6 @@ local function click(button, d)
     if camera.typing() then camera.escape() end
     if not selecting() and stage ~= 'fight' then return end
     local p = d.pointing_world_pos or d.fallback
-    if arming and button=='RIGHT' then arming=nil;notice=nil;refresh();return end
     if button=='RIGHT' and wall.quote() then cancelBuild(); return end
     if building and not wall.action() then
         if button == 'RIGHT' then
@@ -807,22 +782,9 @@ local function click(button, d)
         local onHero=d.unit==hero or p and dist(hero:get_point(),p)<=60
         local native=wall.resolve(d.unit)
         local target=not onHero and ((arming or not p) and native or wall.pick(p,arming))
-        if arming and not target and not onHero and p and y3.sync.isSingleMode() then
-            local x,y=y3.game.world_pos_to_camera_pos(p)
-            local a,b=y3.game.world_pos_to_camera_pos(hero:get_point())
-            local scale=y3.ui.get_window_height()/1080
-            onHero=x and a and math.abs(x-a)<=34*scale and y-b>=10*scale and y-b<=76*scale
-        end
-        if not arming and u and (part=='native' or p and dist(u:get_point(),p)<=52) then target,onHero=nil,false end
+        if u and (part=='native' or p and dist(u:get_point(),p)<=52) then target,onHero=nil,false end
         if target or onHero then u=nil end
-        if arming then
-            if not target and not onHero then say('请点墙、塔或建筑者');paint();return end
-            local key=arming
-            arming,focus,selected=nil,nil,target and target.kind or 'hero'
-            wall.select(target)
-            command(key)
-            return
-        end
+        arming=nil
         wall.select(target)
         selected = u and 'enemy' or target and target.kind or 'hero'
         focus = u
@@ -854,6 +816,12 @@ end
 
 local function queue(button, d, is_unit)
     if not mine(d) then return end
+    if button=='RIGHT' and arming then
+        arming,notice=nil,nil
+        pending.RIGHT={blocked=true,round=round}
+        refresh()
+        return
+    end
     local item = pending[button]
     if not item then
         item = { round = round }
@@ -1086,7 +1054,7 @@ local function start()
             end
         end)
     end
-    for _, k in ipairs({ 'SPACE', 'Z', 'X', 'V', 'M', 'S', 'R', 'B', 'Q', 'E', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
+    for _, k in ipairs({ 'SPACE', 'Z', 'X', 'V', 'M', 'S', 'R', 'B', 'Q', 'W', 'D', 'E', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
         'NUM_1', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5' }) do
         y3.game:event('键盘-按下', k, function(_, d) if mine(d) then command(k) end end)
     end
@@ -1115,7 +1083,7 @@ local function start()
     end)
     reset()
     y3.timer.loop(.05,function()
-        if battling() then separate() end
+        if battling() then separate(enemies,hero,wall) end
         wall.defend(now(),battling())
         if stage=='fight' and aliveCount()==0 then finish() end
     end,'Tower defense')
