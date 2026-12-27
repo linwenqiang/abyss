@@ -805,7 +805,8 @@ local function click(button, d)
     local u, part = pick(d, p)
     if button == 'LEFT' and not aim then
         local onHero=d.unit==hero or p and dist(hero:get_point(),p)<=60
-        local target=not onHero and (wall.pick(p) or not p and wall.resolve(d.unit))
+        local native=wall.resolve(d.unit)
+        local target=not onHero and ((arming or not p) and native or wall.pick(p,arming))
         if arming and not target and not onHero and p and y3.sync.isSingleMode() then
             local x,y=y3.game.world_pos_to_camera_pos(p)
             local a,b=y3.game.world_pos_to_camera_pos(hero:get_point())

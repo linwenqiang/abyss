@@ -472,7 +472,7 @@ return function(player, command)
             or order == 'gather' and '采集中 · 右键移动打断'
             or ''
         setOrder(stats.arming and ('装'..stats.arming..' · 左键点墙、塔或建筑者 · 右键 / Esc 取消') or instruction)
-        local who=asset and asset.spec.name or showingEnemy and '巨蝎' or '建筑者'
+        local who=asset and asset.spec.name or showingEnemy and (stats.targetName or '巨蝎') or '建筑者'
         inventory(('当前选中：%s   插槽：%s    |    %s'):format(who,stats.slot or '空',stats.inventory or ''))
         setNotice(notice and notice ~= instruction and notice or '')
     end

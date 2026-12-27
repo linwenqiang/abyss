@@ -67,11 +67,12 @@ function M.at(p)
     end end
 end
 -- 选择覆盖九格及向上投影的模型，不改变寻路、放置或攻击距离。
-function M.pick(p)
+function M.pick(p,arming)
     if not p then return end
     local best,score
     for _,w in pairs(instances) do
-        if M.valid(w) and (w.bow and distance(p,at(w.x,w.y))<=B.pickRadius or not w.bow and gap(w,p)==0) then
+        -- 普通点地保留塔的旧边界，指定模因目标时塔也可点整块占地。
+        if M.valid(w) and gap(w,p)==0 and (arming or not w.bow or distance(p,at(w.x,w.y))<=B.pickRadius) then
             local d=(p:get_x()-w.x)^2+(p:get_y()-w.y)^2
             if not score or d<score then best,score=w,d end
         end
@@ -626,7 +627,7 @@ local function hide(pool)
 end
 local function projector(pool,player,base)
     local ww,wh=y3.ui.get_window_width(),y3.ui.get_window_height()
-    return function(i,p,text,size,r,g,b,offset,alpha)
+    return function(i,p,text,size,r,g,b,offset,alpha,shift)
         local n=pool[i]
         if not n then
             n=y3.ui.get_ui(player,'CommandHUD'):create_child('文本')
@@ -639,7 +640,7 @@ local function projector(pool,player,base)
         end
         local x,y=y3.game.world_pos_to_camera_pos(p)
         if wh<=0 or not x or not y or x<0 or y<0 or x>ww or y>wh then n:set_visible(false); return end
-        n:set_pos(x*1080/wh,y*1080/wh+(offset or 0))
+        n:set_pos(x*1080/wh+(shift or 0),y*1080/wh+(offset or 0))
         n:set_font_size(size)
         n:set_text_color(r,g,b,alpha or 255)
         n:set_text(text)
@@ -1217,8 +1218,9 @@ local function drawSockets(t)
         i=i+1
         local z=w.socket=='Z'
         local label=meme.label(w,t)
-        shade(i,p,label,21,14,19,25,offset-1.5)
-        mark(i,p,label,21,z and 255 or 68,z and 181 or 243,z and 54 or 255,offset)
+        local shift=w.kind=='wall' and w.flash and t<w.expires and 46 or 0
+        shade(i,p,label,21,14,19,25,offset-1.5,nil,shift)
+        mark(i,p,label,21,z and 255 or 68,z and 181 or 243,z and 54 or 255,offset,nil,shift)
     end
     if meme.hero.socket and live(builder) then tag(meme.hero,builder:get_point(),134) end
     for _,w in ipairs(wall.parts) do

@@ -364,7 +364,7 @@ assert(fence.socket=='X')
 button('拔出回包 V')
 stock(1,1)
 button('疾锋 · 选目标')
-press(makePt(75,-225))
+press(makePt(145,-295))
 assert(turret.socket=='X' and state().selected=='tower')
 local seen=false
 for _,n in pairs(uiPool) do if n._text:find('0.5 秒/击',1,true) then seen=true end end
