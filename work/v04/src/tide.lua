@@ -88,6 +88,7 @@ function T.tick(t,target,summon,smash)
             T.attack(u,t,2)
         end
         if t>=b.due then
+            u:remove_state('禁止移动')
             smash(u,b.area)
             b.area,b.next=nil,t+5
         end
@@ -97,6 +98,8 @@ function T.tick(t,target,summon,smash)
         local a=math.atan(target.y-y,target.x-x)
         b.area={length=520,half=205,x=x,y=y,fx=math.cos(a),fy=math.sin(a)}
         b.due,b.winding=t+2,false
+        -- Y3 状态按次数叠加，与 F8 冻结各自成对释放。
+        u:add_state('禁止移动')
         u:stop()
         b.yaw=p:get_angle_with(y3.point.create(target.x,target.y))
         u:set_facing(b.yaw,0)

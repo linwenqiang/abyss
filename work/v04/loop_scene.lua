@@ -21,7 +21,9 @@ do
                     trace('MODEL id=%d model=%s yaw=%.1f size=%.3f',actor:get_id(),tostring(actor:get_model()),actor:get_facing(),actor:get_scale())
                     assert(tonumber(actor:get_model())==k.model)
                     if tide.charging(actor) then
-                        trace('CHARGE_ANGLE expected=%.2f actual=%.2f',tide.boss.yaw,actor:get_facing())
+                        local area=tide.boss.area
+                        trace('CHARGE_ANGLE expected=%.2f actual=%.2f drift=%.2f',tide.boss.yaw,actor:get_facing(),
+                            ((origin:get_x()-area.x)^2+(origin:get_y()-area.y)^2)^.5)
                     end
                 end
             end
