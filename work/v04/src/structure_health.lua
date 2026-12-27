@@ -112,7 +112,7 @@ function M.draw(player,parts,hero,time,step,enemies)
     for _,u in ipairs(enemies or {}) do
         local kind=require('tide').get(u)
         if kind and meme.count(kind)>0 and u:is_exist() and u:is_alive() then
-            draw(kind,u:get_point(),50+kind.size*70,u:get_hp(),u:get_attr('最大生命'),true)
+            draw(kind,u:get_point(),kind.boss and 116 or 50+kind.size*70,u:get_hp(),u:get_attr('最大生命'),true)
         end
     end
     M.hide(used,count)

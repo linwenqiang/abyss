@@ -333,8 +333,8 @@ return function(player, command)
     -- 中部轻量操作提示（仅文字，无多余面板）
     local prompts = widget(root, '空节点', -300, 56, 600, 56, 55, 'center', true).node
     local setOrder = shadow(prompts, 0, 28, 600, 26, 18)
-    local loot=widget(root,'空节点',-220,124,440,36,78,'center',true)
-    local setLoot,lootLabel=shadow(loot.node,0,0,440,36,23)
+    local loot=image(root,images.header,-155,124,310,36,78,'center',true)
+    local setLoot,lootLabel=shadow(loot.node,0,0,310,36,21)
     lootLabel:set_text_color(255,211,96,255)
     local setNotice, noticeLabel = shadow(prompts, 0, 0, 600, 26, 17)
     noticeLabel:set_text_color(150, 240, 228, 255)
@@ -517,6 +517,7 @@ return function(player, command)
                 q.action=='维修' and ('%d 木 · 补 %g 生命'):format(q.cost,q.amount) or ('预计返 %d 木'):format(q.amount)))
         end
         local left=meme.reward and meme.untilTime-y3.game.current_game_run_time() or 0
+        loot.node:set_visible(left>0)
         setLoot(left>0 and meme.reward or '')
         if left>0 then loot.node:set_pos(loot.left*scale,(loot.bottom+12*(2-left))*scale) end
         setNotice(not stats.boss and notice and notice ~= instruction and notice or '')
