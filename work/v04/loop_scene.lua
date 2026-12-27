@@ -191,7 +191,17 @@ do
             assert(meme.bag.E==1 and meme.bag.F==1)
             capture(20)
         end)
-        at(11,function() trace('ISOLATED_COMPLETE F8') end)
+        at(10.4,function()
+            command('F1')
+            command('E',1)
+            assert(meme.has(meme.hero,'E'))
+            hover(1426,743)
+            capture(21)
+        end)
+        at(11.3,function() hover(1561,743);capture(22) end)
+        at(12.2,function() hover(1495,709);capture(23) end)
+        at(13.1,function() hover(645,846);capture(24) end)
+        at(14.2,function() trace('ISOLATED_COMPLETE F8') end)
     end
     local function complete()
         if stage~='win' then

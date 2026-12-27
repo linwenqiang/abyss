@@ -57,7 +57,7 @@ if proof['scene']=='visual.lua':
 screens=Path('E:/y3/games/2.0/game/LocalData/mcp_screenshots')
 if proof['scene']=='socket_scene.lua':
     assert 'HOTZONES actions=4 inventory=6 petals=6 world=pass' in log
-for i in range(1,21 if proof['scene']=='loop_scene.lua' else 11 if proof['scene']=='socket_scene.lua' else 10):
+for i in range(1,25 if proof['scene']=='loop_scene.lua' else 11 if proof['scene']=='socket_scene.lua' else 10):
     assert f'P0SIZE {i} 2560 1440' in log
     shutil.copyfile(screens/f"{proof['prefix']}{i:04d}.png",folder/f'e{i}.png')
     sample=next(x.split(',')[0] for x in (folder/'window.csv').read_text().splitlines() if x.split(',')[1]==str(i))

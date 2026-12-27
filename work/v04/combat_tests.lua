@@ -672,7 +672,6 @@ do
             assert(unit:get_hp()>30)
         end
         unit:set_hp(0)
-        meme.drop(kind)
         assert(meme.bag[key]==2 and meme.reward:find(meme.name(key)..' +1',1,true))
         step(.1)
     end
@@ -785,8 +784,12 @@ do
     apply('monster.disarmed',false)
     ram:set_point(makePt(225,-25))
     local hp=neighbor.hp
-    assert(wall.strike(ram,w))
-    assert(neighbor.hp==hp-6)
+    w.hp,w.healAt=5,nil
+    wall.defend(nowTime,true,{{source=ram,target=w}})
+    local history=wall.hits()
+    local arc,primary=history[#history],history[#history-1]
+    assert(not wall.valid(w) and neighbor.hp==hp-6)
+    assert(arc.target==neighbor.id and arc.seq==primary.seq and arc.round==primary.round and arc.time==primary.time)
     apply('monster.clear')
     apply('game.defaults')
     apply('game.pause',true)
@@ -809,5 +812,24 @@ do
     units[2]:set_point(makePt(-150,280))
     local before=units[2]:get_hp()
     assert(hit(hero,units[1])>0 and units[2]:get_hp()==before-10)
+    apply('game.defaults')
+    apply('game.pause',true)
+    apply('build.instant',true)
+    hero=actors(520010)[1]
+    cmd('E')
+    local repair=place('base',-425,125)
+    repair.hp=40
+    press(makePt(-425,125))
+    cmd('R')
+    local quoted=false
+    for _,n in pairs(uiPool) do if n._text:find('维修基础构筑 · 1 秒',1,true) then quoted=true end end
+    assert(quoted)
+    cmd('CONFIRM');step(.75)
+    assert(repair.hp==40 and repair.job)
+    step(.55)
+    assert(repair.hp==144 and not repair.job)
+    hero:set_hp(100)
+    wall.defend(nowTime+2,false,nil,true)
+    assert(hero:get_hp()==100)
     print('PASS 8901 aura radius, regen, repair rate, arc, splash, dual harvest, affixes, loot and F8')
 end

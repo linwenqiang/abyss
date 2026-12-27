@@ -1139,15 +1139,17 @@ local function apply(w,hit)
     if hit.lethal then w.state='已摧毁' end
 end
 
-local function afterHit(w,u)
+local function afterHit(w,u,hit)
     local k=tide.get(u)
     if k and meme.has(k,'F') then
         for _,v in ipairs(built.base or {}) do
             if v~=w and v.hp>0 and (v.x-w.x)^2+(v.y-w.y)^2<=320^2 then
-                apply(v,{source=u:get_id(),seq=0,time=now(),interval=0,actual=6})
+                local arc={round=hit.round,source=hit.source,seq=hit.seq,target=v.id,
+                    time=hit.time,interval=hit.interval,actual=6}
+                apply(v,arc)
                 effects.arc(at(w.x,w.y),at(v.x,v.y),now(),true)
                 M.interrupt(v)
-                meme.flash(v,'链弧 -6')
+                meme.flash(v,'链弧 -'..arc.actual)
             end
         end
     end
@@ -1157,7 +1159,7 @@ function M.strike(u,w)
     local hit,why=measure(u,w)
     if not hit then return nil,why end
     apply(w,hit)
-    if hit.actual>0 then afterHit(w,u) end
+    if hit.actual>0 then afterHit(w,u,hit) end
     if hit.actual>0 then M.interrupt(w);prune() end
     return hit
 end
@@ -1231,7 +1233,16 @@ local function restore(u,carrier,amount)
         meme.flash(carrier,'生机 +'..math.floor(gain))
     end
 end
-local function sustain(t)
+local function sustain(t,fight)
+    if fight then
+        for _,u in ipairs(enemies) do
+            local k=tide.get(u)
+            if k and live(u) and meme.has(k,'E') and t>=(k.healAt or 0) then
+                restore(u,k,3)
+                k.healAt=t+1
+            end
+        end
+    end
     if live(builder) and meme.has(meme.hero,'E') and t>=(meme.hero.healAt or 0) then
         restore(builder,meme.hero,6)
         meme.hero.healAt=t+1
@@ -1258,7 +1269,6 @@ local function sustain(t)
     end
 end
 local function aura(t,fight)
-    sustain(t)
     local pulse=fight and live(builder) and meme.has(meme.hero,'C')
     local origin=pulse and builder:get_point()
     if fight then
@@ -1272,10 +1282,6 @@ local function aura(t,fight)
             local k=tide.get(u)
             if fight and k and live(builder) then
                 local p=u:get_point()
-                if meme.has(k,'E') and t>=(k.healAt or 0) then
-                    restore(u,k,3)
-                    k.healAt=t+1
-                end
                 if meme.has(k,'C') then
                     effects.field(p:get_x(),p:get_y(),520,true)
                     if distance(builder:get_point(),p)<=520 then drained=true end
@@ -1319,7 +1325,7 @@ local function aura(t,fight)
         effects.field(origin:get_x(),origin:get_y(),325*(t+2-meme.hero.nextPulse)/.6)
     end
 end
-function M.defend(t,fight,attacks)
+function M.defend(t,fight,attacks,ended)
     prune()
     aura(t,fight)
     local pending={}
@@ -1337,7 +1343,7 @@ function M.defend(t,fight,attacks)
     for _,a in ipairs(pending) do
         local w=a.target
         apply(w,a.hit)
-        if a.hit.actual>0 then afterHit(w,a.source) end
+        if a.hit.actual>0 then afterHit(w,a.source,a.hit) end
     end
     if fight then
         if live(builder) then
@@ -1354,6 +1360,7 @@ function M.defend(t,fight,attacks)
             if a.hit.actual>0 then M.interrupt(a.target) end
         end
     end
+    if not ended and live(builder) then sustain(t,fight) end
     health.draw(owner,wall.parts,live(builder) and builder or nil,t,STEP,enemies)
     drawSockets(t)
 end

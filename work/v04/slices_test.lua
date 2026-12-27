@@ -114,7 +114,9 @@ do
             assert(read(w)[1]=='空模因槽')
             meme.slots(w)[s.v4_index].item='F'
             assert(read(w)[6]:find('点击拔出'))
+            assert(tips.read(s.center[1]+1,941-s.center[2],width,w,nil,nil,'生机')[6]:find('换入生机'))
             w.enemy=true
+            assert(tips.read(1033,30,width,w)[6]:find('只读'))
             assert(read(w)[6]:find('精准掠夺'))
         else assert(read(w)[1]=='未解锁槽位') end
     end

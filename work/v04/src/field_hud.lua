@@ -353,7 +353,7 @@ return function(player, command)
     resTipLbl:set_text_color(255, 220, 142, 255)
 
     local tips=require 'tooltip'
-    local card=image(root,images.white,0,0,tips.width,tips.height,79).node
+    local card=image(root,images.white,0,0,tips.width,tips.height,120).node
     card:set_image_color(8,20,31,248)
     card:set_visible(false)
     local stripe=image(card,images.white,0,0,3,tips.height,1).node
@@ -415,12 +415,12 @@ return function(player, command)
         return geometry.hit(x,y,width)
     end
 
-    local hoverCarrier,hoverQuote,hoverAction
+    local hoverCarrier,hoverQuote,hoverAction,hoverArming
     local function updateTooltip()
         layout()
         local carrier,q,action,stage=hoverCarrier,hoverQuote,hoverAction,currentStage
         local x,y=cursor()
-        local tip=x and stage~='win' and stage~='lose' and tips.read(x*width,y*height,width,carrier,q,action)
+        local tip=x and stage~='win' and stage~='lose' and tips.read(x*width,y*height,width,carrier,q,action,hoverArming)
         card:set_visible(not not tip)
         if tip then
             local h=#tip*31+20
@@ -521,7 +521,7 @@ return function(player, command)
         for _,update in ipairs(slots) do update(stats.arming) end
         local carrier=stats.enemy or asset or selected=='hero' and meme.hero
         for _,update in ipairs(updatePetal) do update(carrier,stats.arming) end
-        hoverCarrier,hoverQuote,hoverAction=carrier,q,action
+        hoverCarrier,hoverQuote,hoverAction,hoverArming=carrier,q,action,stats.arming
         updateTooltip()
         setSlots(showingEnemy and '只读' or carrier and (meme.count(carrier)..' / '..meme.open..' 槽') or '不可装入')
         bossPanel:set_visible(stats.boss~=nil and stage=='fight')
@@ -559,7 +559,7 @@ return function(player, command)
         local who=asset and asset.spec.name or showingEnemy and (stats.targetName or '巨蝎') or '建筑者'
         setWheelTitle(showingEnemy and '敌方模因 · 击杀掠夺' or who..' · '..(asset and meme.role(asset) or '模因槽'))
         if q then
-            setOrder(('%s%s · %g 秒 · %s · 点击确认，右键取消'):format(q.action,q.target.spec.name,q.seconds,
+            setOrder(('%s%s · %g 秒 · %s · 点击确认，右键取消'):format(q.action,q.target.spec.name,q.seconds/(q.action=='维修' and meme.rate(true) or 1),
                 q.action=='维修' and ('%d 木 · 补 %g 生命'):format(q.cost,q.amount) or ('预计返 %d 木'):format(q.amount)))
         end
         local left=meme.reward and meme.untilTime-y3.game.current_game_run_time() or 0

@@ -1146,7 +1146,7 @@ local function start()
                 trace('RALLY count=%d',n)
             end,wall.smash)
         end
-        wall.defend(now(),battling())
+        wall.defend(now(),battling(),nil,stage=='win' or stage=='lose')
         if stage=='fight' and (info.authority or aliveCount()==0) then finish() end
     end,'Tower defense')
     y3.timer.loop(.09, tick, 'Abyss V01 training')

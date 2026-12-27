@@ -14,7 +14,7 @@ local actions={
     [3]={'R  ·  维修','选中受损构筑后按 R，确认消耗后靠近维修。','人物装入生机可加快维修。'},
     [4]={'D  ·  拆除','选中构筑后按 D，确认返木后拆除。','已装模因自动回包。'},
 }
-function T.read(x,y,width,carrier,quote,busy)
+function T.read(x,y,width,carrier,quote,busy,arming)
     if not x or not y then return end
     local _,slot,group,i=geometry.hit(x,y,width)
     local k,status
@@ -26,10 +26,11 @@ function T.read(x,y,width,carrier,quote,busy)
             return {'空模因槽',carrier.enemy and '敌方只读 · 此槽未携带模因' or '可从底栏背包或快捷键装入任意模因'}
         end
         status=carrier.enemy and '敌方生效中 · 只读 · 击杀该敌人精准掠夺'
+            or arming and ('当前生效 · 点击尝试换入'..arming..' · Esc 取消选择')
             or (carrier==meme.hero and '人物' or '构筑')..'第 '..slot..' 槽生效中 · 点击拔出或选槽按 V'
     elseif group==2 then
         k=meme.keys[i]
-        status='5 / 6 选槽后按 '..k..' 装入，也可点击背包再点目标'
+        status=carrier and carrier.enemy and '敌方只读 · 选回人物或构筑后可装入' or '5 / 6 选槽后按 '..k..' 装入，也可点击背包再点目标'
     elseif group==1 then
         if i==4 and (busy or quote) then return {'取消操作','点击或按右键取消当前操作'} end
         if i==3 and quote then return {'确认操作','点击确认本次维修或拆除'} end
