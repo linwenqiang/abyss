@@ -63,7 +63,10 @@ d6 = adapt(d6,"assert(not ok and why:find('已建满') and wall.wood()==before a
     wall.cancel()
     build(kind,125,1175)
     assert(wall.count(kind)==limit+1)''').replace("wall/tower limits","wall/tower expansion")
+d6=adapt(d6,"job(test,'维修')",'''foe:set_hp(0)
+job(test,'维修')''')
 src = here / "src"
+
 with tempfile.TemporaryDirectory(dir=here) as tmp:
     def run(name, code, width=1672, height=941):
         case = Path(tmp) / name
@@ -84,7 +87,12 @@ with tempfile.TemporaryDirectory(dir=here) as tmp:
     d3=adapt(d3,"command('INTERNAL_CLEAR_ENEMIES')","assert(require('debug_registry').apply('game.end'))")
     run("d3.lua", adapter + inputs + d3)
     run("d4.lua", adapter + inputs + (here.parent / "v03/d4_test.lua").read_text(encoding="utf8"))
-    run("d5.lua", adapter + inputs + (here.parent / "v03/d5_test.lua").read_text(encoding="utf8"))
+    d5=(here.parent / "v03/d5_test.lua").read_text(encoding="utf8")
+    d5=adapt(d5,"assert(u._target==h and #wall.hits()==0)","""if n==0 then assert(u._target==h and #wall.hits()==0)
+        else assert(#wall.hits()>0 and wall.hits()[1].target==mid.id) end""")
+    d5=adapt(d5,"assert(inspect(nowTime+.01).reason=='近战')","assert(inspect(nowTime+.01).target==a.id)")
+    d5=adapt(d5,"assert(wall.decision(u).target==0 and u._target==h)","assert(wall.decision(u).target==a.id and u._target~=h)")
+    run("d5.lua", adapter + inputs + d5)
     # D6 measures time across multiple timers. Advance movement once per elapsed
     # second of simulation, independently of HUD and route callback frequency.
     timed = adapt(adapter, "local function step(dt)", "local movedAt=nowTime\nlocal function step(dt)")
@@ -96,4 +104,5 @@ with tempfile.TemporaryDirectory(dir=here) as tmp:
     timed = adapt(timed, "api_get_unit_attack_interval=function() return 1 end",
                   "api_get_unit_attack_interval=function() return key==520010 and 1.0625 or 2.0769 end")
     timed = adapt(timed, "        self._moving = true", "        self._target=nil\n        self._moving = true")
+    run("natural.lua",timed + (here/"natural_test.lua").read_text(encoding="utf8"))
     run("d6.lua", timed + inputs + d6)

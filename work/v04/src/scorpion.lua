@@ -13,6 +13,9 @@ local function along(a,b,t)
 end
 local function live(u) return u and u:is_exist() and u:is_alive() end
 local S={}
+local ALERT,LEASH,MEMORY=300,360,3
+local HERO={} -- 持久键，建筑者的坐标每次决策取新值。
+local function key(w) return w.id and w or HERO end
 function S.hero(h,u)
     return {point=h:get_point(),range=u:get_attr('攻击范围')}
 end
@@ -131,7 +134,7 @@ function S.new(nav)
                      baseLength=base and base.cost or math.huge,time=t}
             d.extra=base and (d.actualLength-d.baseLength)/speed or 0
             local block=base and first(layout,base,w)
-            local locked=s.d and s.d.primary==d.primary and s.block==block and not s.struck
+            local locked=s.d and s.d.primary==d.primary and s.block==block
             d.reason=w.id and '反击' or block and '绕行' or '追人'
             local target=w
             if block and (locked or d.extra>=1 or stalls>=2 or not real) then
@@ -152,27 +155,59 @@ function S.new(nav)
                 local f=s.failed
                 if f and (distance(f.first,real.line[2])<nav.turn or distance(f.last,real.line[2])<nav.turn) then return end
             end
-            local source=s.sources[w]
-            if source then d.source,d.sourceTime,d.damage=w.id,source.time,source.actual end
+            local source=s.sources[key(w)]
+            if source then d.source,d.sourceTime,d.damage=w.id or 0,source.time,source.actual end
             return d,target,real
         end
-        if canHit(layout,a,h) then
-            local d,target,path=plan(h)
-            d.reason='近战'
-            return d,target,path
+        local function current(k) return k==HERO and h or k end
+        local function gap(k) return distance(a,edge(current(k),a)) end
+        local function nearer(x,y)
+            local dx,dy=gap(x),gap(y)
+            return dx<dy or dx==dy and (x.id or 0)<(y.id or 0)
         end
-        local candidates={}
-        for w in pairs(s.sources) do candidates[#candidates+1]=w end
-        table.sort(candidates,function(x,y)
-            if x==y then return false end
-            if s.d and s.d.primary==x.id then return true end
-            if s.d and s.d.primary==y.id then return false end
-            local dx,dy=distance(a,edge(x,a)),distance(a,edge(y,a))
-            return dx<dy or dx==dy and x.id<y.id
+        local lock=s.engaged
+        local attackers={}
+        for k in pairs(s.sources) do
+            if not lock or k~=lock and (not s.sources[lock] or
+                gap(k)<gap(lock) and canHit(layout,a,current(k))) then
+                attackers[#attackers+1]=k
+            end
+        end
+        table.sort(attackers,function(x,y)
+            if not lock and s.d and gap(x)>ALERT and gap(y)>ALERT then
+                if x==y then return false end
+                if s.d.primary==(x.id or 0) then return true end
+                if s.d.primary==(y.id or 0) then return false end
+            end
+            return nearer(x,y)
         end)
-        for _,w in ipairs(candidates) do
-            local d,target,path=plan(w)
-            if d then return d,target,path end
+        for _,k in ipairs(attackers) do
+            local d,target,path=plan(current(k))
+            if d then
+                if target==current(k) then d.reason='反击' end
+                return d,target,path
+            end
+        end
+        if lock then
+            local d,target,path=plan(current(lock))
+            if d then
+                if target==current(lock) then d.reason=s.sources[lock] and '反击' or '接敌' end
+                return d,target,path
+            end
+            s.engaged=nil
+        end
+        local nearby={}
+        if gap(HERO)<=ALERT then nearby[1]=HERO end
+        for _,w in ipairs(layout.parts) do
+            if gap(w)<=ALERT and nav.valid(w) then nearby[#nearby+1]=w end
+        end
+        table.sort(nearby,nearer)
+        for _,k in ipairs(nearby) do
+            local d,target,path=plan(current(k))
+            if d then
+                if target==current(k) then d.reason=k==HERO and '近战' or '警戒' end
+                return d,target,path
+            end
         end
         return plan(h)
     end
@@ -186,10 +221,27 @@ function S.new(nav)
         end
         local changed=layout~=s.layout
         local direct=canHit(layout,a,h)
+        local lock=s.engaged
+        if lock and (lock~=HERO and not nav.valid(lock) or
+            distance(a,edge(lock==HERO and h or lock,a))>LEASH) then
+            s.engaged,s.review=nil,nil
+        end
+        if not s.engaged then
+            local nearest,range=nil,ALERT
+            local function consider(w)
+                local r=distance(a,edge(w,a))
+                if r<range or r==range and (not nearest or (w.id or 0)<(nearest.id or 0)) then
+                    nearest,range=key(w),r
+                end
+            end
+            consider(h)
+            for _,w in ipairs(layout.parts) do consider(w) end
+            if nearest~=s.near then s.near,s.review=nearest,nil end
+        end
         for w,r in pairs(s.sources) do
-            if not nav.valid(w) or r.epoch~=w.disarm or t-r.time>3 or not u:is_enemy(w.mast) then
+            if t-r.time>MEMORY or w~=HERO and (not nav.valid(w) or r.epoch~=w.disarm or not u:is_enemy(w.mast or w.unit)) then
                 s.sources[w]=nil
-                if s.d and s.d.primary==w.id then s.review=nil end
+                s.review=nil
             end
         end
         if changed then
@@ -237,7 +289,8 @@ function S.new(nav)
             d.distance=distance(a,edge(target,a))
             s.d,s.target,s.endpoint=d,target,path.point
             s.block=target.id~=nil and target.id~=d.primary and target or nil
-            if swap then s.struck,s.sample,s.stuck=nil,nil,0 end
+            if swap then s.sample,s.stuck=nil,0 end
+            if s.engaged~=key(target) then s.engaged=nil end
             s.leg=path.line[2]
             nav.trace('CHOICE t=%.3f actor=%d primary=%d target=%d reason=%s changed=%.3f distance=%.2f real=%.3f base=%.3f speed=%.3f extra=%.4f source=%s at=%s damage=%s',
                 t,u:get_id(),d.primary,d.target,d.reason,d.changed,d.distance,d.actualLength,d.baseLength,speed,d.extra,
@@ -248,6 +301,7 @@ function S.new(nav)
         if not target.id then target=h end
         s.d.distance=distance(a,edge(target,a))
         if canHit(layout,a,target) then
+            s.engaged=key(target)
             s.leg,s.sample,s.stuck=nil,nil,0
             if not combat.canAttack() then
                 if s.sent~='hold' then u:stop();s.sent='hold' end
@@ -280,12 +334,12 @@ function S.new(nav)
         record=function(w,u,t,actual)
             if actual>0 and live(u) then
                 local s=state(u)
-                if not s.d and not s.sources[w] then s.review=nil end
+                w=w or HERO
+                if not s.sources[w] then s.review=nil end
                 s.sources[w]={time=t,actual=actual,epoch=w.disarm}
-                nav.trace('SOURCE t=%.3f actor=%d tower=%d actual=%g',t,u:get_id(),w.id,actual)
+                nav.trace('SOURCE t=%.3f actor=%d source=%d actual=%g',t,u:get_id(),w.id or 0,actual)
             end
         end,
-        struck=function(u) state(u).struck=true end,
         decision=function(u) return agents[u] and agents[u].d end,
         forget=function(u) agents[u]=nil end,
         reset=function() agents={} end,

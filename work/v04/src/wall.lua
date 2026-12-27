@@ -543,6 +543,7 @@ local scorpion=require 'scorpion'
 local brain=scorpion.new{clear=clear,terrain=terrainClear,distance=distance,stand=combatStand,turn=TURN_RANGE,
     network=network,valid=M.valid,trace=trace}
 M.decision=brain.decision
+M.recordDamage=brain.record
 local arrived,swings,history,active,castDriven
 -- 一次性配置整批敌人用 wave，运行中追加和移除只改对应单位的时钟与决策。
 local arrivals={}
@@ -1242,7 +1243,7 @@ function M.defend(t,fight,attacks)
     if fight and attacks then
         for _,a in ipairs(attacks) do
             local hit=measure(a.source,a.target)
-            if hit then brain.struck(a.source);pending[#pending+1]={target=a.target,hit=hit,source=a.source} end
+            if hit then pending[#pending+1]={target=a.target,hit=hit,source=a.source} end
         end
     end
     tower.tick(built.tower or {},enemies,t,fight,brain.record)

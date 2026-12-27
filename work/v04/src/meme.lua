@@ -60,6 +60,9 @@ local function hurt(w,u,source,amount,msg)
     if not u:is_exist() or not u:is_alive() or not require('combat_debug').vulnerable() then return end
     local hp=u:get_hp()
     if hp<=amount and u.kill_by then u:kill_by(source) else u:set_hp(math.max(0,hp-amount)) end
+    if u:is_exist() and u:is_alive() then
+        require('wall').recordDamage(w.id and w or nil,u,y3.game.current_game_run_time(),hp-u:get_hp())
+    end
     M.flash(w,msg..' -'..math.min(amount,hp))
     log.info(('[Meme] %s target=%d hp=%g->%g'):format(w.flash,u:get_id(),hp,u:is_alive() and u:get_hp() or 0))
 end

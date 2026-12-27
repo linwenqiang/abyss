@@ -916,6 +916,7 @@ local function on_hit(_, d)
     local u, ours = pair(d)
     if not u then return end
     if ours then
+        wall.recordDamage(nil,u,now(),d.damage)
         trace('HERO_ATTACK attr=%s actual=%.1f',tostring(hero:get_attr('物理攻击')),d.damage)
         hits = hits + 1
     else
