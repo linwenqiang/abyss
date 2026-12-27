@@ -239,22 +239,24 @@ gather = function(n, t)
         wall.stop(hero)
         hero:stop()
         face(p, n)
-        n.started = t
+        n.started,n.lastWork,n.work = t,t,0
     elseif hero:is_moving() then
         M.stop()
         return
     end
     local seconds = woodCfg.seconds
-    if t + 1e-6 >= n.started + seconds then
+    n.work=n.work+(t-n.lastWork)*require('meme').rate()
+    n.lastWork=t
+    if n.work + 1e-6 >= seconds then
         collect(n, t, woodCfg.yield)
-        n.started = t
+        n.started,n.work = t,0
         if n.left <= 0 then
             M.stop()
             return
         end
     end
     if M.active then
-        local elapsed = math.max(0, t - n.started)
+        local elapsed = n.work
         local pct = math.min(99, math.floor(elapsed / seconds * 100))
         M.progress = ('手采 %d%% · 剩 %d/%d'):format(pct, n.left, n.capacity)
     end

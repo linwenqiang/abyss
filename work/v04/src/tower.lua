@@ -3,6 +3,7 @@ local spec=B.runtime.tower
 local models=require 'tower_models'
 local ring=require 'tower_ring'
 local art=require 'tower_art'
+local meme=require 'meme'
 local T={}
 local selected,preview,owner
 local function live(u) return u and u:is_exist() and u:is_alive() end
@@ -82,7 +83,8 @@ function T.tick(parts,units,time,fight,record)
             if u then
                 local angle=w.bow:get_point():get_angle_with(u:get_point())
                 w.bow:set_facing((angle+models.offset)%360,.06)
-                w.lastShot,w.ready=time,time+spec.interval
+                w.lastShot,w.ready=time,time+meme.interval(w,spec.interval)
+                if w.socket=='X' then meme.flash(w,'连射') end
                 local hp=u:get_hp()
                 ring.fire(owner,w,u:get_point(),time)
                 if require('combat_debug').vulnerable(u) then

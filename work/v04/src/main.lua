@@ -7,6 +7,7 @@ y3.config.sync.key = true
 y3.config.sync.mouse = true
 
 local hero, beast, player, enemy, hud
+local meme=require 'meme'
 local round, stage, order, selected = 0, 'boot', 'idle', 'hero'
 local hunting, hits, counters, dest, allow_auto, aim, started
 local scale = 1.20
@@ -152,6 +153,8 @@ local function paint()
     if buildingSelected(selected) and not wall.selection() then selected='hero' end
     if not buildingSelected(selected) then wall.select(nil) end
     info.asset=wall.selection()
+    info.inventory=meme.status()
+    if meme.reward and now()<meme.untilTime then info.inventory=info.inventory..'  '..meme.reward end
     info.targetMax = 162
     info.targetAtk = 18
     info.targetName = '巨蝎'
@@ -246,6 +249,7 @@ local function reset()
     grove.stop()
     builderVisual.reset()
     wall.reset()
+    meme.reset()
     pointer.clear()
     if hero and hero:is_exist() then hero:remove() end
     clearEnemies()
@@ -549,6 +553,13 @@ local function command(k)
     end
     if camera.typing() and not k:match('^INTERNAL_') then return end
     -- 正式玩法取消 R 键重开！仅试玩调试台通过 INTERNAL_RESET 触发重开。
+    if k=='Z' or k=='X' or k=='V' then
+        if not (selecting() or stage=='fight') or not live(hero) then return end
+        local slot=selected=='hero' and meme.hero or buildingSelected(selected) and wall.selection()
+        say(slot and meme.swap(slot,k,hero) or '请选建筑者、墙或塔')
+        refresh()
+        return
+    end
     if k == 'R' then return end
     if k == 'INTERNAL_RESET' then reset(); return end
     if k == 'INTERNAL_NEXT_WAVE' then
@@ -859,6 +870,8 @@ local function guardHit(_, d)
         or (not ours and not wall.ready(u,now()))
         or not wall.lineClear(hero:get_point(), u:get_point()) then
         d.damage_instance:set_damage(0)
+    elseif not ours and meme.hero.socket=='Z' then
+        d.damage_instance:set_damage(meme.reduce(d.damage_instance:get_damage()))
     end
 end
 local function on_hit(_, d)
@@ -870,6 +883,7 @@ local function on_hit(_, d)
         hits = hits + 1
     else
         wall.interrupt(hero)
+        meme.reflect(meme.hero,u,hero)
         counters = counters + 1
         info.first = info.first or now() - arrival
         received = u
@@ -1034,7 +1048,7 @@ local function start()
             end
         end)
     end
-    for _, k in ipairs({ 'SPACE', 'M', 'S', 'R', 'B', 'Q', 'E', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
+    for _, k in ipairs({ 'SPACE', 'Z', 'X', 'V', 'M', 'S', 'R', 'B', 'Q', 'E', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
         'NUM_1', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5' }) do
         y3.game:event('键盘-按下', k, function(_, d) if mine(d) then command(k) end end)
     end
@@ -1056,7 +1070,9 @@ local function start()
     end)
     y3.game:event('单位-受到伤害时', guardHit)
     y3.game:event('单位-受到伤害后', on_hit)
-    y3.game:event('单位-死亡', function()
+    y3.game:event('单位-死亡', function(_,d)
+        local dead=d and find(d.unit)
+        if stage=='fight' and dead and not manual[dead] and not cleared then meme.drop(waveIndex) end
         if not wall.resolving() then finish() end
     end)
     reset()

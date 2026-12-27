@@ -1,4 +1,5 @@
 -- 对局配置只活在脚本进程内，当前波的对象由 main 独立持有。
+local meme=require 'meme'
 local C={total=3,start=1,index=1,prep=12,rest=10,infinite=false,counts={},
     position='默认入口',x=940,y=105,amount=1,hero={},monster={}}
 local defaults={1,2,3}
@@ -24,11 +25,12 @@ local function change(u,key,v)
     end
     local attr=attrs[key]
     if not attr or (not v and not r[key]) then return end
+    local bonus=key=='speed' and u:get_key()==520010 and meme.rate()==2 and 180 or 0
     local old=u:get_attr(attr,'基础')
     local base=old-(r[key] or 0)
     if v and key=='interval' then v=v*u:get_attr('攻击速度')/100 end
     local health=u:get_hp()
-    u:set_attr(attr,v or base)
+    u:set_attr(attr,v and v+bonus or base)
     r[key]=v and u:get_attr(attr,'基础')-base or nil
     if key=='max' then u:set_hp(math.min(health,u:get_attr(attr))) end
 end
@@ -156,6 +158,10 @@ function C.init(ctx)
         if not ok then return false,why end
         ctx.restart()
     end,nil,'清除玩法覆盖，保留操作偏好')
+    group='模因背包'
+    action('thorn','发放棘甲(+1)',function() meme.grant('Z') end,ctx.active)
+    action('swift','发放疾锋(+1)',function() meme.grant('X') end,ctx.active)
+    action('empty','清空模因',function() meme.bag={Z=0,X=0} end,ctx.active,'只清空背包，已装入的保留')
     local function attr(key,label,min,max,step,unit,default)
         local settings=prefix=='hero.' and C.hero or C.monster
         local list=settings==C.hero and ctx.heroes or ctx.monsters

@@ -1,6 +1,7 @@
 -- 墙塔共用预约、实例和通行图。落位预扣，全部部件与阻挡成功后才发布实例。
 local B=require 'buildings'
 local M={}
+local meme=require 'meme'
 local tower=require 'tower'
 local health=require 'structure_health'
 local LIMIT, STEP = B.limit,.05
@@ -117,7 +118,8 @@ end
 function M.setMaxHp(kind,value)
     B.runtime[kind].maxHp=value
     for _,w in ipairs(built[kind] or {}) do
-        w.maxHp,w.hp=value,math.min(value,w.hp)
+        local cap=w.socket=='Z' and value*2 or value
+        w.maxHp,w.hp=cap,math.min(cap,w.hp)
     end
 end
 function M.repairAll()
@@ -128,7 +130,7 @@ end
 function M.setInterval(value)
     B.runtime.tower.interval=value
     for _,w in ipairs(built.tower or {}) do
-        if w.lastShot then w.ready=w.lastShot+value end
+        if w.lastShot then w.ready=w.lastShot+meme.interval(w,value) end
     end
 end
 function M.yaw() return draft and draft.yaw end
@@ -797,6 +799,7 @@ prune=function()
         for i=#list,1,-1 do
             local w=list[i]
             if not M.valid(w) then
+                meme.retire(w)
                 instances[w.id]=nil
                 for _,u in ipairs(w.parts) do byPart[u]=nil end
                 if selected==w then M.select(nil) end
@@ -978,7 +981,11 @@ local function tick(d,submit)
     if d.ticks then
         -- 用局内时间核对当前工时。零工时到达当帧走同一条复检与结算路径。
         d.ticks=math.floor((now()-d.startTime+.00001)/STEP)
-        if d.ticks>=d.duration then
+        local rate=d.action=='拆除' and 1 or meme.rate()
+        local t=now()
+        d.work=(d.work or 0)+(t-(d.lastWork or d.startTime))*rate
+        d.lastWork=t
+        if d.work+.00001>=d.duration*STEP then
             if d.action and not submit then
                 -- 同帧伤害可能晚于施工回调，下一帧再验身份与受伤。
                 d.timer:remove()
@@ -1163,6 +1170,7 @@ function M.strike(u,w)
     local hit,why=measure(u,w)
     if not hit then return nil,why end
     apply(w,hit)
+    if hit.actual>0 then meme.reflect(w,u,w.unit or w.mast) end
     if hit.lethal then prune() elseif hit.actual>0 then M.interrupt(w) end
     return hit
 end
@@ -1170,6 +1178,22 @@ end
 -- 同一轮先验证全部近战、读取引擎实扣，待同刻塔箭发出后再统一注销死亡。
 local resolving=false
 function M.resolving() return resolving end
+local tags={}
+local function drawSockets(t)
+    if not owner then return end
+    local mark=projector(tags,owner,22)
+    local i=0
+    local function tag(w,p,offset)
+        i=i+1
+        local z=w.socket=='Z'
+        mark(i,p,meme.label(w,t),20,z and 255 or 60,z and 163 or 236,z and 48 or 255,offset)
+    end
+    if meme.hero.socket and live(builder) then tag(meme.hero,builder:get_point(),134) end
+    for _,w in ipairs(wall.parts) do
+        if w.socket then tag(w,at(w.x,w.y),w.bow and 166 or 130) end
+    end
+    for n=i+1,#tags do tags[n]:set_visible(false) end
+end
 function M.defend(t,fight,attacks)
     prune()
     local pending={}
@@ -1184,11 +1208,26 @@ function M.defend(t,fight,attacks)
     if fight and attacks then
         for _,a in ipairs(attacks) do
             local hit=measure(a.source,a.target)
-            if hit then brain.struck(a.source);pending[#pending+1]={target=a.target,hit=hit} end
+            if hit then brain.struck(a.source);pending[#pending+1]={target=a.target,hit=hit,source=a.source} end
         end
     end
     tower.tick(built.tower or {},enemies,t,fight,brain.record)
-    for _,a in ipairs(pending) do apply(a.target,a.hit) end
+    for _,a in ipairs(pending) do
+        local w=a.target
+        apply(w,a.hit)
+        if a.hit.actual>0 then meme.reflect(w,a.source,w.unit or w.mast) end
+    end
+    if fight then
+        for _,w in ipairs(built.wall or {}) do
+            if w.hp>0 then meme.cut(w,t,enemies,w.unit,function(p) return gap(w,p)<=180 end) end
+        end
+        if live(builder) then
+            meme.cut(meme.hero,t,enemies,builder,function(p)
+                local origin=builder:get_point()
+                return distance(origin,p)<=180 and M.lineClear(origin,p)
+            end)
+        end
+    end
     resolving=false
     if #pending>0 then
         prune()
@@ -1197,10 +1236,12 @@ function M.defend(t,fight,attacks)
         end
     end
     health.draw(owner,wall.parts)
+    drawSockets(t)
 end
 
 function M.reset()
     hide(probes)
+    hide(tags)
     health.hide()
     M.wave(nil)
     history,active={},nil

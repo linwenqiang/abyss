@@ -197,6 +197,9 @@ return function(player, command)
 
     -- 中部轻量操作提示（仅文字，无多余面板）
     local prompts = widget(root, '空节点', -300, 56, 600, 56, 55, 'center', true).node
+    local strip=image(root,images.header,-315,113,630,34,55,'center',true).node
+    local inventory,bagLabel=shadow(strip,0,0,630,34,17)
+    bagLabel:set_text_color(255,223,155,255)
     local setOrder = shadow(prompts, 0, 28, 600, 26, 18)
     local setNotice, noticeLabel = shadow(prompts, 0, 0, 600, 26, 17)
     noticeLabel:set_text_color(150, 240, 228, 255)
@@ -457,6 +460,7 @@ return function(player, command)
             or order == 'gather' and '采集中 · 右键移动打断'
             or ''
         setOrder(instruction)
+        inventory((stats.inventory or '')..'    [Z] 装棘甲   [X] 装疾锋   [V] 拔出回包')
         setNotice(notice and notice ~= instruction and notice or '')
     end
 
