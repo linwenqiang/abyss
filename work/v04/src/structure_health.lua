@@ -73,7 +73,7 @@ function M.draw(player,parts,hero,time,step,enemies)
         end
         if w~=meme.hero and show then placed[#placed+1]={x=x,y=y} end
         if show and w~=meme.hero then
-            text(x+43,y+(crowded and -21 or 11),('%g/%g'):format(hp,maxHp))
+            text(x+43,y+(crowded and -21 or 11),w.enemy and meme.role(w) or ('%g/%g'):format(hp,maxHp))
         end
         if show then
             local f=math.max(0,math.min(1,hp/maxHp))
@@ -82,7 +82,7 @@ function M.draw(player,parts,hero,time,step,enemies)
             history[w]={tail=tail,time=time}
             sprite('hp_track',x,y,86,11,18)
             if tail>f then sprite('hp_damage_tail',x+2,y+2,82,7,19,tail) end
-            sprite(f<.3 and 'hp_fill_red' or 'hp_fill_green',x+2,y+2,82,7,20,f)
+            sprite((w.enemy or f<.3) and 'hp_fill_red' or 'hp_fill_green',x+2,y+2,82,7,20,f)
             if f<.3 then sprite('hp_danger_corner',x+90,y-1,14,14,21) end
         end
         for i,slot in ipairs(meme.slots(w)) do
@@ -107,6 +107,12 @@ function M.draw(player,parts,hero,time,step,enemies)
             draw(w,y3.point.create(w.x,w.y,z),26,w.hp,w.maxHp,show)
         elseif w.hp==w.maxHp then
             history[w]={tail=1,time=time}
+        end
+    end
+    for _,u in ipairs(enemies or {}) do
+        local kind=require('tide').get(u)
+        if kind and meme.count(kind)>0 and u:is_exist() and u:is_alive() then
+            draw(kind,u:get_point(),50+kind.size*70,u:get_hp(),u:get_attr('最大生命'),true)
         end
     end
     M.hide(used,count)

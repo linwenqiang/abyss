@@ -5,10 +5,10 @@ param(
 )
 $ErrorActionPreference='Stop'
 $root=(Resolve-Path -LiteralPath $Outputs).Path
-$dir=Join-Path $root "V0.7/Y3-Abyss-V07/Native-$Build"
+$dir=Join-Path $root "V0.8/Y3-Abyss-V08/Native-$Build"
 $target=Join-Path $dir 'Play.cmd'
 $engine='E:\y3\games\2.0\game\Engine\Binaries\Win64\Game_x64h.exe'
-$path=Join-Path $root "开始试玩-V0.7基础构筑与采集$Build.lnk"
+$path=Join-Path $root "开始试玩-V0.8敌我模因对抗$Build.lnk"
 $entry=$path
 if(Test-Path -LiteralPath $entry){
     if(!$PreviousBuild -or $PreviousBuild -eq $Build){throw 'Existing shortcut'}
@@ -29,10 +29,10 @@ $cmd=Get-Content -LiteralPath $target -Raw
 if($cmd.Trim().Replace([string][char]13,'') -cne $template.Replace('ABYSS_PWSH',(Get-Command pwsh.exe).Source).Trim().Replace([string][char]13,'') -or !$cmd.Contains('__COMPAT_LAYER=RunAsInvoker')){throw 'Launcher mismatch'}
 $watch=Get-Content -LiteralPath "$PSScriptRoot/QuitSession.ps1" -Raw
 if(!(Test-Path -LiteralPath "$dir/QuitSession.ps1")){
-    [IO.File]::WriteAllText("$dir/QuitSession.ps1",$watch.Replace('AbyssV04_TEMPLATE',"AbyssV07_$Build"))
+    [IO.File]::WriteAllText("$dir/QuitSession.ps1",$watch.Replace('AbyssV04_TEMPLATE',"AbyssV08_$Build"))
 }
-if((Get-Content -LiteralPath "$dir/QuitSession.ps1"  -Raw) -cne $watch.Replace('AbyssV04_TEMPLATE',"AbyssV07_$Build")){throw 'Session mismatch'}
-$map=Join-Path $dir "AbyssV07_$Build/maps/EntryMap"
+if((Get-Content -LiteralPath "$dir/QuitSession.ps1"  -Raw) -cne $watch.Replace('AbyssV04_TEMPLATE',"AbyssV08_$Build")){throw 'Session mismatch'}
+$map=Join-Path $dir "AbyssV08_$Build/maps/EntryMap"
 $manifest=Get-Content -LiteralPath "$dir/build.json" -Raw | ConvertFrom-Json
 $gmp=Get-ChildItem -LiteralPath $map -Filter '*.gmp'
 if(@($gmp).Count -ne 1 -or (Get-FileHash -LiteralPath $gmp.FullName).Hash -ne $manifest.gmp){throw 'Map mismatch'}
@@ -40,14 +40,14 @@ foreach($p in $manifest.source.PSObject.Properties){
     if((Get-FileHash -LiteralPath "$map/script/$($p.Name)").Hash -ne $p.Value){throw $p.Name}
 }
 foreach($p in $manifest.textures.PSObject.Properties){
-    if((Get-FileHash -LiteralPath "$dir/AbyssV07_$Build/$($p.Name)").Hash -ne $p.Value){throw $p.Name}
+    if((Get-FileHash -LiteralPath "$dir/AbyssV08_$Build/$($p.Name)").Hash -ne $p.Value){throw $p.Name}
 }
 $shell=New-Object -ComObject WScript.Shell
 $link=$shell.CreateShortcut($path)
 $link.TargetPath=$target
 $link.WorkingDirectory=$dir
 $link.IconLocation="$engine,0"
-$link.Description="V0.7 基础构筑与采集 · $Build"
+$link.Description="V0.8 敌我模因对抗 · $Build"
 $link.WindowStyle=7
 $link.Save()
 $read=$shell.CreateShortcut($path)
@@ -57,7 +57,7 @@ if($read.TargetPath -ne $target -or $read.Arguments -or $read.WorkingDirectory -
 }
 if($entry -ne $path){
     $old=$shell.CreateShortcut($entry)
-    $previous=Join-Path $root "V0.7/Y3-Abyss-V07/Native-$PreviousBuild"
+    $previous=Join-Path $root "V0.8/Y3-Abyss-V08/Native-$PreviousBuild"
     if($old.TargetPath -ne (Join-Path $previous 'Play.cmd') -or $old.WorkingDirectory -ne $previous -or $old.Arguments){
         throw 'Unrecognized previous shortcut'
     }

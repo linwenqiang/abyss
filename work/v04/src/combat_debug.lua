@@ -1,7 +1,7 @@
 -- 对局配置只活在脚本进程内，当前波的对象由 main 独立持有。
 local meme=require 'meme'
 local tide=require 'tide'
-local C={total=4,start=1,index=1,prep=12,rest=10,infinite=false,counts={},
+local C={total=4,start=1,index=1,prep=24,rest=10,infinite=false,counts={},
     position='默认入口',x=940,y=105,amount=1,hero={},monster={}}
 function C.count(i)
     i=math.min(i,C.total)
@@ -26,12 +26,15 @@ local function change(u,key,v)
     local attr=attrs[key]
     if not attr or (not v and not r[key]) then return end
     local bonus=key=='speed' and u:get_key()==520010 and meme.rate()==2 and 180 or 0
+    local drained=key=='speed' and u:get_key()==520010 and meme.hero.drain
+    if drained then meme.drain(u,false) end
     local old=u:get_attr(attr,'基础')
     local base=old-(r[key] or 0)
     if v and key=='interval' then v=v*u:get_attr('攻击速度')/100 end
     local health=u:get_hp()
     u:set_attr(attr,v and v+bonus or base)
     r[key]=v and u:get_attr(attr,'基础')-base or nil
+    if drained then meme.drain(u,true) end
     if key=='max' then u:set_hp(math.min(health,u:get_attr(attr))) end
 end
 function C.attach(u,settings)
@@ -138,7 +141,7 @@ function C.init(ctx)
     field('rest','波间休整',0,600,'秒','下一波')
     toggle('infinite','无限波',function() return C.infinite end,function(v) C.infinite=v end,'超过总波数后重复末波')
     local function resetTable()
-        C.total,C.start,C.index,C.prep,C.rest,C.infinite,C.counts=4,1,1,12,10,false,{}
+        C.total,C.start,C.index,C.prep,C.rest,C.infinite,C.counts=4,1,1,24,10,false,{}
         ctx.syncWave("table")
     end
     -- 类别恢复时清空隐藏波的数量覆盖。
@@ -176,8 +179,8 @@ function C.init(ctx)
             local u=list()[1]
             if not u then return settings[key] or default end
             if key=='interval' then return y3.helper.tonumber(u.handle:api_get_unit_attack_interval()) end
-            if key=='speed' and settings==C.hero and meme.rate()==2 then
-                return u:get_attr('移动速度','基础')-180
+            if key=='speed' and settings==C.hero then
+                return u:get_attr('移动速度','基础')+(meme.hero.drain or 0)-(meme.rate()==2 and 180 or 0)
             end
             return u:get_attr(attrs[key])
         end
@@ -220,6 +223,9 @@ function C.init(ctx)
         set=function(v) C.position=v end,reset=function() C.position='默认入口' end,when='下次生成'})
     field('x','指定 X',-3500,3500,'厘米','下次生成')
     field('y','指定 Y',-3500,3500,'厘米','下次生成')
+    for _,k in ipairs{'Z','X','C','G'} do
+        action('elite'..k,'生成精英 · '..meme.name(k),function() ctx.elite(k) end,ctx.active)
+    end
     action('spawn','生成巨蝎',ctx.spawn,ctx.active,'首只位于指定点，其余分散排列，不计入波次')
     action('clear','清除所有怪物',ctx.clear,ctx.active,'无奖励，清除后用结束本波继续')
     group='现存及新生巨蝎'

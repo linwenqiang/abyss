@@ -1,7 +1,7 @@
 -- V0.7 建筑目录（严格依据 Mono/规范/系统-建造.md 已定版）
 -- 场景单位为厘米。每格 50 cm，地面格决定逻辑占地，高度按角色视觉比例定。
 local B = {
-    initialWood = 2,
+    initialWood = 8,
     cell = 50,
     limit = 3500,
     pickRadius = 52, heroClearance = 65, enemyClearance = 85,

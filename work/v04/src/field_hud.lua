@@ -179,6 +179,7 @@ return function(player, command)
     end
     local frame=sprite('hud_bottom_frame',52)
     local portrait=sprite('portrait_builder',53)
+    local emblem=image(portrait,art.wheel_vortex_core.id,43,25,62,62,4).node
     local setName=caption(portrait,1,97,73,22,14)
     local setAtk=caption(portrait,98,0,46,20,13)
     local setClass=caption(portrait,83,97,72,22,13)
@@ -300,7 +301,7 @@ return function(player, command)
                 glow:set_image(k=='Z' and not arming and art.wheel_petal_glow_amber.id or art.wheel_petal_glow_cyan.id)
                 badge:set_visible(k~=nil and k~=false)
                 if k then badge:set_image(art[badges[k]].id) end
-                title(target and (arming and '装入' or k and meme.name(k) or '+') or '')
+                title(target and (arming and '装入' or k and meme.name(k) or target.enemy and '空' or '+') or '')
             end
         end
     end
@@ -318,6 +319,9 @@ return function(player, command)
     tideClockLbl:set_text_color(255, 224, 144, 255)
     local setTideWave, tideWaveLbl = shadow(top, 208, 6, 182, 32, 15)
     tideWaveLbl:set_text_color(197, 225, 239, 255)
+    local early=image(top,images.button,394,5,120,34,4).node
+    bind(early,'EARLY')
+    caption(early,0,0,120,34,15)('提前开波 空格')
     local setTideDir, tideDirLbl = shadow(top, 396, 6, 112, 32, 14)
     tideDirLbl:set_text_color(255, 156, 97, 255)
 
@@ -329,6 +333,9 @@ return function(player, command)
     -- 中部轻量操作提示（仅文字，无多余面板）
     local prompts = widget(root, '空节点', -300, 56, 600, 56, 55, 'center', true).node
     local setOrder = shadow(prompts, 0, 28, 600, 26, 18)
+    local loot=widget(root,'空节点',-220,124,440,36,78,'center',true)
+    local setLoot,lootLabel=shadow(loot.node,0,0,440,36,23)
+    lootLabel:set_text_color(255,211,96,255)
     local setNotice, noticeLabel = shadow(prompts, 0, 0, 600, 26, 17)
     noticeLabel:set_text_color(150, 240, 228, 255)
 
@@ -406,7 +413,12 @@ return function(player, command)
         -- V4 底栏原位切换目标
         local showingEnemy = (selected == 'enemy' and beast and beast:is_exist() and beast:is_alive())
         local asset=stats.asset
-        portrait:set_image(asset and (art.portrait_wall or art.portrait_builder).id or showingEnemy and images.blank or art.portrait_builder.id)
+        portrait:set_image(asset and (art.portrait_wall or art.portrait_builder).id or showingEnemy and art.slot_item_bg.id or art.portrait_builder.id)
+        emblem:set_visible(not not showingEnemy)
+        if showingEnemy then
+            local key=stats.enemy and meme.slots(stats.enemy)[1].item
+            emblem:set_image(art[meme.badges[key] or 'wheel_vortex_core'].id)
+        end
         setClass(asset and '建筑' or showingEnemy and '敌方' or '建造')
         if asset then
             hpFraction=asset.hp/asset.maxHp
@@ -455,7 +467,9 @@ return function(player, command)
             setTideClock(('%02d:%02d'):format(s // 60, s % 60))
         end
         setTideWave(('第 %d/%d 波 · 余敌 %d'):format(wave, totalWaves, stats.alive or 0))
-        setTideDir(stage == 'fight' and '东侧来敌' or '东侧预警')
+        local waiting=stage=='prep' or stage=='rest'
+        early:set_visible(waiting)
+        setTideDir(waiting and '' or stage=='fight' and '东侧来敌' or '')
 
         local q,action=wall.quote(),wall.action()
         confirm(q and '确认'..q.action)
@@ -464,9 +478,9 @@ return function(player, command)
         setTrees(('活木 %d/%d'):format(stats.woodStock or 0,stats.woodCapacity or 0))
         for _,update in ipairs(actions) do update(selected,building,kind,q) end
         for _,update in ipairs(slots) do update(stats.arming) end
-        local carrier=asset or selected=='hero' and meme.hero
+        local carrier=stats.enemy or asset or selected=='hero' and meme.hero
         for _,update in ipairs(updatePetal) do update(carrier,stats.arming) end
-        setSlots(carrier and (meme.count(carrier)..' / '..meme.open..' 槽') or '不可装入')
+        setSlots(showingEnemy and '只读' or carrier and (meme.count(carrier)..' / '..meme.open..' 槽') or '不可装入')
         bossPanel:set_visible(stats.boss~=nil and stage=='fight')
         if stats.boss then
             setBoss(stats.boss)
@@ -497,12 +511,14 @@ return function(player, command)
         if stats.boss then instruction='' end
         setOrder(stats.arming and ('装'..stats.arming..' · 左键点构筑或建筑者 · 右键 / Esc 取消') or instruction)
         local who=asset and asset.spec.name or showingEnemy and (stats.targetName or '巨蝎') or '建筑者'
-        setWheelTitle(who..' · '..(asset and meme.role(asset) or '模因槽'))
+        setWheelTitle(showingEnemy and '敌方模因 · 击杀掠夺' or who..' · '..(asset and meme.role(asset) or '模因槽'))
         if q then
             setOrder(('%s%s · %g 秒 · %s · 点击确认，右键取消'):format(q.action,q.target.spec.name,q.seconds,
                 q.action=='维修' and ('%d 木 · 补 %g 生命'):format(q.cost,q.amount) or ('预计返 %d 木'):format(q.amount)))
         end
-        if meme.reward and y3.game.current_game_run_time()<meme.untilTime then notice=meme.reward end
+        local left=meme.reward and meme.untilTime-y3.game.current_game_run_time() or 0
+        setLoot(left>0 and meme.reward or '')
+        if left>0 then loot.node:set_pos(loot.left*scale,(loot.bottom+12*(2-left))*scale) end
         setNotice(not stats.boss and notice and notice ~= instruction and notice or '')
     end
 

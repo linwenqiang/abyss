@@ -4,6 +4,8 @@ local spawn=makePt(-260,105)
 local hero=y3.unit.create_unit(playerObj,520010,spawn,0)
 local function setup()
     wall.reset()
+    assert(wall.wood()==8)
+    wall.setWood(2) -- 固定余额测边界、退款与不足
     hero:set_point(spawn,false)
     wall.configure({},{makePt(940,105)},1,spawn,playerObj,hero)
     grove.reset(playerObj,hero)

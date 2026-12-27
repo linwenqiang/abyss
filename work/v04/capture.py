@@ -9,7 +9,7 @@ vision=root/'work/y3-vision'
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
-src=here/'private'/('AbyssV07_'+tag)
+src=here/'private'/('AbyssV08_'+tag)
 assert proof['scene'] in ('loop_scene.lua','visual.lua','feedback.lua','socket_scene.lua','native_probe.lua','siege_probe.lua')
 assert proof['source']=={p.name:digest(p) for p in (here/'src').glob('*.lua')}
 assert all(not p.is_junction() and not p.is_symlink() for p in [src,*src.rglob('*')])
@@ -28,7 +28,8 @@ assert 'workWindows=0 empty=True closed=True' in s and 'input=internal-scene-onl
 log=(mp/'script/.log/lua_player01_test_account1.log').read_text(encoding='utf8')
 assert 'ISOLATED_COMPLETE F8' in log and 'FRAME_ERROR' not in log
 if proof['scene']=='loop_scene.lua':
-    assert log.count('WATCH_POINT actor=')==29 and 'FORCED_POINT' not in log and 'SMASH targets=1' in log
+    assert '[Loot] 掠夺 · 疾锋 +1' in log and '[Loot] 掠夺 · 棘甲 +1 · 感能 +1' in log
+    assert log.count('WATCH_POINT actor=')==30 and 'FORCED_POINT' not in log and 'SMASH targets=1' in log
     assert log.count('RALLY count=4')==2 and 'FOUR_WAVES_COMPLETE' in log and 'result=win wave=4' in log
     assert 'RANGED source=' in log and '[Meme] 反伤' in log
     assert '[Grove] HAND +2' in log and '[Grove] AUTO +1' in log

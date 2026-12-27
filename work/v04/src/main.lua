@@ -42,7 +42,7 @@ local spawnPaused = false
 local manual, cleared = {}, false
 
 local function trace(fmt, ...)
-    log.info('[AbyssV07] ' .. string.format(fmt, ...))
+    log.info('[AbyssV08] ' .. string.format(fmt, ...))
 end
 local function now() return y3.game.current_game_run_time() end
 
@@ -175,6 +175,7 @@ local function paint()
         [7] = ('构筑 %d'):format(wall.count()),
     }
     local current = live(focus) and focus or live(beast) and beast or (live(hero) and nearest() or nil)
+    info.enemy=selected=='enemy' and live(current) and tide.get(current) or nil
     if selected == 'enemy' and live(current) then
         info.targetMax=math.ceil(current:get_attr('最大生命'))
         info.targetAtk=math.floor(current:get_attr('物理攻击'))
@@ -493,16 +494,10 @@ local function move(p)
     refresh()
 end
 
-local function launch(immediate)
+local function launch()
     if stage ~= 'prep' and stage ~= 'rest' then return end
     if not live(hero) then return end
-    local t = now()
-    if immediate then
-        release(t)
-    else
-        info.eta = math.max(0, phaseEnd - t)
-        if info.eta <= 0 then release(t) else refresh() end
-    end
+    release(now())
 end
 
 local function preview(kind, yaw)
@@ -544,7 +539,11 @@ local function command(k,index)
         return
     end
     if camera.typing() and not k:match('^INTERNAL_') then return end
-    if k=='Q' and buildingSelected(selected) and not building and not wall.quote() then selected='hero';wall.select(nil) end
+    if k=='EARLY' or k=='SPACE' and selecting() then launch();return end
+    if selected=='enemy' and (k:match('^PICK_') or k=='KEY_5' or k=='KEY_6' or k=='V' or k=='Z' or k=='X' or k=='G' or k=='C') then
+        say('敌方模因只读 · 击杀掠夺');paint();return
+    end
+    if k=='Q' and not building and not wall.quote() then selected,focus='hero',nil;wall.select(nil) end
     local newBuild
     for _,a in ipairs(catalog.actions) do
         if k==a.key then
@@ -575,7 +574,7 @@ local function command(k,index)
     end
     if k == 'INTERNAL_RESET' then reset(); return end
     if k == 'INTERNAL_NEXT_WAVE' then
-        if selecting() then launch(true)
+        if selecting() then launch()
         elseif stage == 'fight' then
             cleared=true
             clearEnemies(true)
@@ -697,8 +696,7 @@ local function command(k,index)
     elseif newBuild then
         preview(newBuild)
     elseif k == 'SPACE' then
-        if selecting() and not battling() then launch(false)
-        else attack(live(focus) and focus or live(beast) and beast or nearest(), 'command') end
+        attack(live(focus) and focus or live(beast) and beast or nearest(), 'command')
     elseif k == 'M' then
         aim = not aim
     elseif k == 'S' then
@@ -919,6 +917,14 @@ local function on_hit(_, d)
     if ours then
         wall.recordDamage(nil,u,now(),d.damage)
         trace('HERO_ATTACK attr=%s actual=%.1f',tostring(hero:get_attr('物理攻击')),d.damage)
+        local kind=tide.get(u)
+        if kind and meme.has(kind,'Z') and wall.ready(u,now()) and not combat.hero.god and live(hero)
+            and dist(hero:get_point(),u:get_point())<=240 then
+            if hero:get_hp()<=8 and hero.kill_by then hero:kill_by(u)
+            else hero:set_hp(math.max(0,hero:get_hp()-8)) end
+            meme.flash(meme.hero,'棘甲反伤 -8')
+            trace('THORNS source=%d damage=8',u:get_id())
+        end
         hits = hits + 1
     else
         wall.interrupt(hero)
@@ -980,7 +986,7 @@ local function start()
     require 'release_notes'
     require 'build_debug'.init()
     combat.init{
-        restart=reset,now=function() launch(true) end,
+        restart=reset,now=function() launch() end,
         waiting=function() return selecting() and not exhausted(),'准备或休整时可用' end,
         fighting=function() return stage=='fight' and not finalKill,'当前无进行中的波次' end,
         active=function() return (selecting() or stage=='fight') and live(hero),'请先重开本局' end,
@@ -1031,6 +1037,10 @@ local function start()
         end,
         status=function() return ('第 %d 波 · 余 %d 只'):format(waveIndex,aliveCount()) end,
         clear=function() command('INTERNAL_CLEAR_ENEMIES') end,
+        elite=function(k)
+            if not battling() then arrival=now() end
+            spawnGroup(1,true,tide.elite(k))
+        end,
         spawn=function()
             if not battling() then arrival=now() end
             spawnGroup(combat.amount,true)
@@ -1119,9 +1129,9 @@ local function start()
     y3.game:event('单位-受到伤害后', on_hit)
     y3.game:event('单位-死亡', function(_,d)
         local dead=d and find(d.unit)
-        if stage=='fight' and dead and not manual[dead] and not cleared then
+        if dead and (manual[dead] or stage=='fight' and not cleared) then
             local kind=tide.get(dead)
-            if kind then meme.drop(kind.drop,waveIndex) end
+            meme.drop(kind)
             if tide.boss and dead==tide.boss.unit then info.authority=true;tide.boss.area=nil end
         end
         if not wall.resolving() then finish() end

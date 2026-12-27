@@ -44,8 +44,8 @@ function M.fire(player,w,p,t)
     arrows[#arrows+1]={x=w.x+dx*forward,y=w.y+dy*forward,a=p:get_x(),b=p:get_y(),start=t}
 end
 local fields={}
-function M.field(x,y,r)
-    fields[#fields+1]={x=x,y=y,r=r}
+function M.field(x,y,r,hostile)
+    fields[#fields+1]={x=x,y=y,r=r,hostile=hostile}
 end
 function M.bolt(p,w,t)
     arrows[#arrows+1]={x=p:get_x(),y=p:get_y(),a=w.x,b=w.y,start=t,bolt=true}
@@ -66,8 +66,9 @@ function M.draw(player,t,w,r,reason,preview)
         for i=1,32 do
             local x,y=edge(i)
             local a,b=edge(i+.78)
-            line(x,y,a,b,7,blue,39,3)
-            line(x,y,a,b,1.4,blue,155,4)
+            local color=f.hostile and red or blue
+            line(x,y,a,b,4,color,35,3)
+            line(x,y,a,b,1.4,color,165,4)
         end
     end
     fields={}

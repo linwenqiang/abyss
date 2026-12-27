@@ -131,7 +131,7 @@ function S.new(nav)
             if best then return best end
         end
     end
-    local function choose(layout,a,h,s,t,speed,stuck,body)
+    local function choose(layout,a,h,s,t,speed,stuck,body,kind)
         local function plan(w)
             if speed<=0 and not canHit(layout,a,w,body) then return end
             local stalls=s.d and s.d.primary==(w.id or 0) and stuck or 0
@@ -171,6 +171,17 @@ function S.new(nav)
         local function nearer(x,y)
             local dx,dy=gap(x),gap(y)
             return dx<dy or dx==dy and (x.id or 0)<(y.id or 0)
+        end
+        if kind and require('meme').has(kind,'G') then
+            local farms={}
+            for _,w in ipairs(layout.parts) do
+                if nav.valid(w) and require('meme').active(w,'G') and gap(w)<=1100 then farms[#farms+1]=w end
+            end
+            table.sort(farms,nearer)
+            for _,w in ipairs(farms) do
+                local d,target,path=plan(w)
+                if d then d.reason='噬源';return d,target,path end
+            end
         end
         local lock=s.engaged
         local lease=s.lease
@@ -282,7 +293,7 @@ function S.new(nav)
             s.sample=nil
         end
         if not s.review or t>=s.review then
-            local d,target,path=choose(layout,a,h,s,t,speed,s.stuck,body)
+            local d,target,path=choose(layout,a,h,s,t,speed,s.stuck,body,require('tide').get(u))
             s.review=t+1
             if not d then
                 nav.trace('NO_ROUTE t=%.3f actor=%d reason=%s',t,u:get_id(),s.failed and '连续卡住' or '无路')

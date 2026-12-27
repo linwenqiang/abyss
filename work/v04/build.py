@@ -1,4 +1,4 @@
-"""Derive an immutable V0.7 trial or a private replay from Native-6612."""
+"""Derive an immutable V0.8 trial or a private replay from Native-6612."""
 import argparse
 import json
 import re
@@ -154,11 +154,11 @@ def build(outputs, tag, scene=None, queue=False):
         assert (base / MAP / 'script' / p.name).read_text(encoding='utf8') == p.read_text(encoding='utf8')
         assert p.name in files
     notes = files['release_notes.lua'].decode('utf8')
-    version = re.search(r"'V0\.7 · Native-([0-9]+)'", notes)
+    version = re.search(r"'V0\.8 · Native-([0-9]+)'", notes)
     assert version and (scene or version[1] == tag), 'Update release notes for this build'
     for name, data in files.items():
         check.no_qa(name, data)
-    root = W / ('private' if scene else 'stage') / ('AbyssV07_' + tag)
+    root = W / ('private' if scene else 'stage') / ('AbyssV08_' + tag)
     assert not root.exists() and not any(p.is_symlink() or p.is_junction()
                                         for p in base.rglob('*'))
     shutil.copytree(base, root, ignore=shutil.ignore_patterns('.log', '*.log', 'abyss_*.*'))
@@ -171,7 +171,7 @@ def build(outputs, tag, scene=None, queue=False):
     assert len(textures)==40
     header = root / 'header.project'
     meta = json.loads(header.read_bytes())
-    meta.update(project_name='AbyssV07', project_id=211563490203674704987853668231905189133)
+    meta.update(project_name='AbyssV08', project_id=211563490203674704987853668231905189133)
     header.write_text(json.dumps(meta, ensure_ascii=False, indent=4), encoding='utf8')
     sc = root / MAP / 'script'
     (sc / '.log').mkdir()

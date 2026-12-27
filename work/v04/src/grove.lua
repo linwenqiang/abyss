@@ -99,6 +99,7 @@ function M.draw(t)
         else
             s = ('活木 %d'):format(n.left)
         end
+        if n.devoured and t-n.devoured<.7 then s,color='噬源 -1',amber end
         show(n.p, s, 82, color, font)
         if n.hitAt and t - n.hitAt < .65 then
             show(n.p, '+' .. (n.gain or woodCfg.yield) .. ' 建材', 114 + (t - n.hitAt) * 80, amber, 22)
@@ -189,6 +190,17 @@ local gather
 local function face(p, n)
     if hero.set_facing and p.get_angle_with and dist(p, n.p) > 1 then
         hero:set_facing(p:get_angle_with(n.p), 0)
+    end
+end
+
+function M.devour(p,t)
+    for _,n in ipairs(M.nodes) do
+        if n.left>0 and dist(p,n.p)<=300 then
+            n.left=n.left-1
+            if n.left==0 then n.empty=t end
+            n.devoured=t
+            return true
+        end
     end
 end
 

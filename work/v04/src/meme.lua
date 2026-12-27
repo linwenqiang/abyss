@@ -28,7 +28,7 @@ M.badges={Z='meme_thorn_amber',X='meme_swift_cyan',C='wheel_vortex_core',G='icon
 local names={Z='棘甲',X='疾锋',C='感能',G='采集'}
 function M.reset()
     M.reward=nil
-    M.bag,M.hero,M.first={Z=1,X=1,C=1,G=1},{},{}
+    M.bag,M.hero={Z=1,X=1,C=1,G=1},{}
 end
 M.reset()
 function M.name(k) return names[k] or '空' end
@@ -46,19 +46,33 @@ function M.role(w)
     return table.concat(parts,'+')
 end
 function M.autoRadius(w) return M.has(w,'C') and 680 or 520 end
-function M.drop(k,wave)
-    if not names[k] then return end
-    M.grant(k)
-    M.reward='击杀入包 · '..names[k]..' +1'
-    if wave and not M.first[wave] then
-        M.first[wave]=true
-        local bonus=({'G','C','X','Z'})[(wave-1)%4+1]
-        M.grant(bonus)
-        M.reward='首杀 · '..names[k]..' +1 · '..names[bonus]..' +1'
+function M.drop(enemy)
+    if not enemy or enemy.looted or M.count(enemy)==0 then return end
+    enemy.looted=true
+    local items={}
+    for _,slot in ipairs(M.slots(enemy)) do
+        if slot.item then
+            M.grant(slot.item)
+            items[#items+1]=names[slot.item]..' +1'
+        end
     end
-    M.untilTime=y3.game.current_game_run_time()+2
+    local now=y3.game.current_game_run_time()
+    local gained=table.concat(items,' · ')
+    local simultaneous=M.reward and now+2==M.untilTime
+    M.reward=(simultaneous and M.reward..' · ' or '掠夺 · ')..gained
+    M.untilTime=now+2
+    log.info('[Loot] 掠夺 · '..gained..' | '..M.status())
 end
 function M.rate() return M.has(M.hero,'X') and 2 or 1 end
+-- 改基础移速、装卸疾锋时先撤销旧差额，再从新速度计算减速。
+function M.drain(hero,enabled)
+    if enabled==(M.hero.drain~=nil) then return end
+    local speed=hero:get_attr('移动速度','基础')
+    local delta=enabled and -speed*.35 or M.hero.drain
+    hero:set_attr('移动速度',speed+delta)
+    M.hero.drain=enabled and -delta or nil
+    return speed+delta
+end
 function M.reduce(damage) return M.has(M.hero,'Z') and damage*.5 or damage end
 function M.interval(w,base) return M.has(w,'X') and base*.5 or base end
 function M.retire(w)
@@ -68,6 +82,7 @@ function M.retire(w)
     w.socket=nil
 end
 function M.swap(w,k,hero,index)
+    if w.enemy then return "敌方模因只读" end
     local slot=M.slots(w)[index or 1]
     if not slot or not slot.open then return '尚未开放' end
     local old=slot.item
@@ -83,7 +98,10 @@ function M.swap(w,k,hero,index)
     -- 攻击冷却属于载体。卸下后停止执行，快速重装也不能提前攻击。
     if w==M.hero then
         if old=='X' or k=='X' then
+            local drained=M.hero.drain~=nil
+            M.drain(hero,false)
             hero:set_attr('移动速度',hero:get_attr('移动速度','基础')+(k=='X' and 180 or -180))
+            M.drain(hero,drained)
         end
     else
         if old=='Z' then w.maxHp,w.hp=w.maxHp/2,math.max(1,math.floor(w.hp/2)) end

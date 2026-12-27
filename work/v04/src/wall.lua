@@ -1166,7 +1166,7 @@ local function drawSockets(t)
         shade(i,p,label,21,14,19,25,offset-1.5,nil,shift)
         mark(i,p,label,21,z and 255 or 68,z and 181 or 243,z and 54 or 255,offset,nil,shift)
     end
-    if meme.count(meme.hero)>0 and live(builder) then tag(meme.hero,builder:get_point(),134) end
+    if live(builder) then tag(meme.hero,builder:get_point(),134) end
     for _,w in ipairs(wall.parts) do
         if meme.count(w)>0 then tag(w,at(w.x,w.y),130) end
     end
@@ -1215,9 +1215,21 @@ local function aura(t,fight)
             if meme.active(w,'C') then effects.field(w.x,w.y,meme.pulseRadius) end
         end
     end
-    local shock=false
+    local shock,drained=false,false
     for _,u in ipairs(enemies) do
         if live(u) then
+            local k=tide.get(u)
+            if fight and k and live(builder) then
+                local p=u:get_point()
+                if meme.has(k,'C') then
+                    effects.field(p:get_x(),p:get_y(),520,true)
+                    if distance(builder:get_point(),p)<=520 then drained=true end
+                end
+                if meme.has(k,'G') and t>=(k.nextBite or 0) and require('grove').devour(p,t) then
+                    k.nextBite=t+1
+                    trace('DEVOUR actor=%d',u:get_id())
+                end
+            end
             local slow=slows[u]
             local close=pulse and distance(origin,u:get_point())<=325
             if close and t>=(meme.hero.nextPulse or 0) then shock=true end
@@ -1241,6 +1253,11 @@ local function aura(t,fight)
                 slows[u]=nil
             end
         end
+    end
+    local speed=live(builder) and meme.drain(builder,drained)
+    if speed then
+        if drained then meme.flash(meme.hero,'感能减速') end
+        trace('DRAIN heroSpeed=%g',speed)
     end
     if shock then meme.hero.nextPulse=t+2;meme.flash(meme.hero,'感能震荡') end
     if pulse and (meme.hero.nextPulse or 0)>t+1.4 then
