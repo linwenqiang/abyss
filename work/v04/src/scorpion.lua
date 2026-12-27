@@ -169,6 +169,11 @@ function S.new(nav)
         local function current(k) return k==HERO and h or k end
         local function gap(k) return distance(a,edge(current(k),a)) end
         local meme=require 'meme'
+        local huntFarm=kind and meme.effects(kind).farmThreat
+        local function farm(w)
+            local e=huntFarm and w.id and meme.enabled(w)
+            return e and e.gatherRadius
+        end
         local choices={}
         local weights=kind and kind.threat or {}
         local function consider(k)
@@ -178,7 +183,8 @@ function S.new(nav)
             if w.id and r>(last and LEASH or ALERT) then return end
             local source=s.sources[k]
             local carrier=w.id and w or meme.hero
-            local firing=t-(carrier.lastShot or -10)<1.6 and (not w.id or meme.has(w,'X') or meme.has(w,'F'))
+            local effects=meme.effects(carrier)
+            local firing=t-(carrier.lastShot or -10)<1.6 and (not w.id or effects.shoot)
             local hot=firing or carrier.harvesting or t-(carrier.workAt or -10)<.5
             -- 普通空载墙只在近处参与竞争，远处由前进路径的首个阻挡拦截。
             if w.id and not last and not source and not hot and r>math.max(400,body.reach)
@@ -186,10 +192,10 @@ function S.new(nav)
             local score=1200/(1+r/430)
             if source then score=score+(450+math.min(650,source.actual*14))*(1-(t-source.time)/4) end
             if hot then score=score+350 end
-            if (carrier.healAt or 0)>t and meme.has(carrier,'E') then score=score+200 end
+            if (carrier.healAt or 0)>t and effects.heal then score=score+200 end
             if hot then score=score+(weights.active or 0) end
             if w.id then
-                if kind and meme.has(kind,'G') and meme.active(w,'G') then score=score+850 end
+                if farm(w) then score=score+huntFarm end
                 score=score+(weights.structure or 0)+math.min(weights.durabilityCap or 0,(w.maxHp or 0)*(weights.durability or 0))
                 if weights.nearby then
                     for _,v in ipairs(layout.parts) do
@@ -216,8 +222,7 @@ function S.new(nav)
             if d then
                 d.score=choice.score
                 if target==choice.w then
-                    local farm=kind and target.id and meme.has(kind,'G') and meme.active(target,'G')
-                    d.reason=farm and '噬源' or choice.contact and '贴身破障' or d.source and '反击' or target.id and '威胁' or '追人'
+                    d.reason=farm(target) and '噬源' or choice.contact and '贴身破障' or d.source and '反击' or target.id and '威胁' or '追人'
                 end
                 return d,target,path
             end

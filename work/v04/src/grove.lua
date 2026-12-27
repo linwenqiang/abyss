@@ -230,9 +230,9 @@ local function face(p, n)
     end
 end
 
-function M.devour(p,t)
+function M.devour(p,t,radius)
     for _,n in ipairs(M.nodes) do
-        if n.left>0 and dist(p,n.p)<=300 then
+        if n.left>0 and dist(p,n.p)<=radius then
             n.left=n.left-1
             if n.left==0 then n.empty=t end
             n.devoured=t
@@ -261,16 +261,17 @@ local function collect(n, t, amount, w)
 end
 
 local function automate(w,t)
-    if not meme.active(w,'G') then
+    local e=meme.enabled(w)
+    if not e or not e.gatherRadius then
         w.harvestAt,w.harvesting=nil,nil
         return
     end
-    local best=meme.autoRadius(w)^2
+    local best=e.gatherRadius^2
     local nearest,second,nextBest=nil,nil,best
     for _,n in ipairs(M.nodes) do
         if n.left>0 then
             local d=(n.p:get_x()-w.x)^2+(n.p:get_y()-w.y)^2
-            if n.rich and d<=meme.autoRadius(w)^2 then d=-1 end
+            if n.rich and d<=e.gatherRadius^2 then d=-1 end
             if d<=best then
                 second,nextBest=nearest,best
                 best,nearest=d,n
@@ -279,10 +280,10 @@ local function automate(w,t)
     end
     w.harvesting=nearest
     if not nearest then w.harvestAt=nil;return end
-    w.harvestAt=w.harvestAt or t+1.5
+    w.harvestAt=w.harvestAt or t+e.gatherEvery
     if t+1e-6>=w.harvestAt then
         local gain=collect(nearest,t,1,w)
-        if second and meme.has(w,'F') then
+        if second and e.loads==2 then
             gain=gain+collect(second,t,1,w)
             local fx=require 'tower_ring'
             fx.arc(point(w.x,w.y),nearest.p,t)
@@ -290,7 +291,9 @@ local function automate(w,t)
             meme.flash(w,'双采 +'..gain)
             log.info('[Grove] DOUBLE +'..gain)
         else meme.flash(w,'自动采集 +'..gain) end
-        w.harvestAt=t+1.5
+        -- 以原截止点续期，避免逐次积累轮询误差。跨过整轮则重置，不补发。
+        local due=w.harvestAt+e.gatherEvery
+        w.harvestAt=due>t and due or t+e.gatherEvery
     end
 end
 
@@ -346,11 +349,11 @@ gather = function(n, t)
     end
     local seconds = woodCfg.seconds
     meme.hero.workAt=t
-    local enhanced=meme.has(meme.hero,'G')
-    n.work=n.work+(t-n.lastWork)*meme.rate()*(enhanced and 2 or 1)
+    local e=meme.effects(meme.hero)
+    n.work=n.work+(t-n.lastWork)*meme.rate()*(e.handRate or 1)
     n.lastWork=t
     if n.work + 1e-6 >= seconds then
-        collect(n,t,woodCfg.yield*(enhanced and 2 or 1))
+        collect(n,t,woodCfg.yield*(e.handYield or 1))
         n.started,n.work = t,0
         if n.left <= 0 then
             M.stop()

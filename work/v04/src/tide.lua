@@ -13,8 +13,10 @@ function T.create(id,keys)
         local slot=meme.slots(k)[i]
         slot.item,slot.open=keys:sub(i,i),true
     end
-    if meme.has(k,'Z') then k.hp=math.floor(k.hp*14/10) end
-    if meme.has(k,'X') then k.speed=k.speed*1.5;k.attackSpeed=k.attackSpeed*2 end
+    local e=meme.effects(k)
+    k.hp=math.floor(k.hp*(e.health or 1)+.00001)
+    k.speed=k.speed*(e.moveRate or 1)
+    k.attackSpeed=k.attackSpeed*(e.attackRate or 1)
     return k
 end
 function T.manual()
@@ -23,7 +25,7 @@ function T.manual()
     return k
 end
 function T.elite(key)
-    return T.create(book.elites[key] or book.default,key)
+    return T.create(meme.catalog[key].elite or book.default,key)
 end
 function T.pick(wave,i)
     local row=book.waves[wave] or book.waves[3]

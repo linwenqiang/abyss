@@ -158,7 +158,7 @@ end
 function M.setMaxHp(kind,value)
     B.runtime[kind].maxHp=value
     for _,w in ipairs(built[kind] or {}) do
-        local cap=meme.has(w,'Z') and value*2 or value
+        local cap=math.floor(value*(meme.effects(w).health or 1)+.5)
         w.maxHp,w.hp=cap,math.min(cap,w.hp)
     end
 end
@@ -549,7 +549,9 @@ function M.arrive(u,t)
     arrivals[u]=t
 end
 function M.depart(u)
-    arrivals[u],swings[u],castDriven[u]=nil,nil,nil
+    arrivals[u],swings[u],castDriven[u],paths[u]=nil,nil,nil,nil
+    M.releaseSlow(u)
+    tower.depart(u)
     brain.forget(u)
 end
 function M.ready(u,t)
@@ -771,6 +773,10 @@ local function refreshLayout(changed)
             path.via,path.stalled=nil,nil
             advance(u,path)
         end
+    end
+    if #wall.parts==0 then
+        if routeTimer then routeTimer:remove();routeTimer=nil end
+        return
     end
     if not routeTimer then
         local active=paths
@@ -1178,11 +1184,12 @@ end
 
 local function afterHit(w,u,hit)
     local k=tide.get(u)
-    if k and meme.has(k,'F') then
+    local e=k and meme.effects(k)
+    if e and e.splash then
         for _,v in ipairs(built.base or {}) do
-            if v~=w and v.hp>0 and (v.x-w.x)^2+(v.y-w.y)^2<=320^2 then
+            if v~=w and v.hp>0 and (v.x-w.x)^2+(v.y-w.y)^2<=e.splashRadius^2 then
                 local arc={round=hit.round,source=hit.source,seq=hit.seq,target=v.id,
-                    time=hit.time,interval=hit.interval,actual=6}
+                    time=hit.time,interval=hit.interval,actual=e.splash}
                 apply(v,arc)
                 effects.arc(at(w.x,w.y),at(v.x,v.y),now(),true)
                 M.interrupt(v)
@@ -1227,7 +1234,7 @@ local function drawSockets(t)
         if not w.flash or t>=w.expires then return end
         local label=w.flash
         pop(p,label,offset+14*(1-(w.expires-t)/.48),w.kind=='base' and 46 or 0,
-            label:find('修复') or label:find('生机'),meme.has(w,'Z'))
+            label:find('修复') or label:find('生机'),meme.effects(w).reflect)
     end
     if live(builder) then tag(meme.hero,builder:get_point(),134) end
     for _,w in ipairs(wall.parts) do
@@ -1284,28 +1291,26 @@ local function restore(u,carrier,amount)
     end
 end
 local function sustain(t,fight)
-    if fight then
-        for _,u in ipairs(enemies) do
-            local k=tide.get(u)
-            if k and live(u) and meme.has(k,'E') and t>=(k.healAt or 0) then
-                restore(u,k,3)
-                k.healAt=t+1
-            end
+    local function selfHeal(u,carrier)
+        if not carrier or not live(u) then return end
+        local e=meme.effects(carrier)
+        if e.heal and t>=(carrier.healAt or 0) then
+            restore(u,carrier,e.heal)
+            carrier.healAt=t+e.healEvery
         end
     end
-    if live(builder) and meme.has(meme.hero,'E') and t>=(meme.hero.healAt or 0) then
-        restore(builder,meme.hero,6)
-        meme.hero.healAt=t+1
-    end
+    if fight then for _,u in ipairs(enemies) do selfHeal(u,tide.get(u)) end end
+    selfHeal(builder,meme.hero)
     for _,w in ipairs(built.base or {}) do
-        if meme.active(w,'E') then
-            local r=meme.healRadius(w)
+        local e=meme.enabled(w)
+        if e and e.heal then
+            local r=e.healRadius
             if t>=(w.healAt or 0) then
-                w.healAt=t+1
-                if live(builder) and distance(at(w.x,w.y),builder:get_point())<=r then restore(builder,meme.hero,8) end
+                w.healAt=t+e.healEvery
+                if live(builder) and distance(at(w.x,w.y),builder:get_point())<=r then restore(builder,meme.hero,e.heal) end
                 for _,v in ipairs(built.base) do
                     if v.hp>0 and (v.x-w.x)^2+(v.y-w.y)^2<=r*r then
-                        local gain=math.min(8,v.maxHp-v.hp)
+                        local gain=math.min(e.heal,v.maxHp-v.hp)
                         if gain>0 then
                             v.hp=v.hp+gain
                             meme.flash(v,'修复 +'..gain)
@@ -1314,66 +1319,92 @@ local function sustain(t,fight)
                     end
                 end
             end
-            effects.field(w.x,w.y,r*(1-.16*(w.healAt-t)),'heal')
+            effects.field(w.x,w.y,r*(1-.16*(w.healAt-t)/e.healEvery),'heal')
         end
     end
 end
+
+-- 减速只占用自己写入的属性差额。与潮汐固定增量正交，改基础值前先撤回。
+function M.releaseSlow(u)
+    local slow=slows[u]
+    if not slow then return end
+    if live(u) then
+        u:set_attr('移动速度',u:get_attr('移动速度','基础')+slow.speed)
+        u:set_attr('攻击速度',u:get_attr('攻击速度','基础')+slow.rate)
+    end
+    slows[u]=nil
+    return slow
+end
+function M.applySlow(u,e,untilTime)
+    local slow=slows[u]
+    if slow and (slow.stats.moveLoss~=e.moveLoss or slow.stats.attackLoss~=e.attackLoss) then
+        M.releaseSlow(u)
+        slow=nil
+    end
+    if not slow then
+        local k=tide.get(u)
+        local speed,rate=u:get_attr('移动速度','基础'),u:get_attr('攻击速度','基础')
+        slow={speed=(speed-(k and k.surge or 0))*(e.moveLoss or 0),rate=rate*(e.attackLoss or 0),stats=e}
+        slows[u]=slow
+        u:set_attr('移动速度',speed-slow.speed)
+        u:set_attr('攻击速度',rate-slow.rate)
+    end
+    slow.untilTime=math.max(slow.untilTime or 0,untilTime)
+end
 local function aura(t,fight)
-    local pulse=fight and live(builder) and meme.has(meme.hero,'C')
+    local heroStats=meme.effects(meme.hero)
+    local pulse=fight and live(builder) and heroStats.shockRadius
     local origin=pulse and builder:get_point()
+    local fields={}
     if fight then
         for _,w in ipairs(built.base or {}) do
-            if meme.active(w,'C') then effects.field(w.x,w.y,meme.pulseRadius) end
+            local e=meme.enabled(w)
+            if e and e.pulseRadius then
+                effects.field(w.x,w.y,e.pulseRadius)
+                fields[#fields+1]={x=w.x,y=w.y,stats=e}
+            end
         end
     end
-    local shock,drained=false,false
+    local shock,drained=false,nil
     for _,u in ipairs(enemies) do
         if live(u) then
             local k=tide.get(u)
+            local p=u:get_point()
             if k then tide.motion(u,t) end
             if fight and k and live(builder) then
-                local p=u:get_point()
-                if meme.has(k,'C') then
-                    effects.field(p:get_x(),p:get_y(),520,true)
-                    if distance(builder:get_point(),p)<=520 then drained=true end
+                local e=meme.effects(k)
+                if e.drain then
+                    effects.field(p:get_x(),p:get_y(),e.drainRadius,true)
+                    if distance(builder:get_point(),p)<=e.drainRadius then drained=math.max(drained or 0,e.drain) end
                 end
-                if meme.has(k,'G') and t>=(k.nextBite or 0) and require('grove').devour(p,t) then
-                    k.nextBite=t+1
+                if e.devourRadius and t>=(k.nextBite or 0) and require('grove').devour(p,t,e.devourRadius) then
+                    k.nextBite=t+e.biteEvery
                     trace('DEVOUR actor=%d',u:get_id())
                 end
             end
             local slow=slows[u]
-            local close=pulse and distance(origin,u:get_point())<=325
-            if close and t>=(meme.hero.nextPulse or 0) then shock=true end
+            local hit=pulse and distance(origin,p)<=pulse and t>=(meme.hero.nextPulse or 0)
             local fog=fight and tower.chilled(u,t)
-            if fight then
-                for _,w in ipairs(built.base or {}) do
-                    if meme.active(w,'C') and distance(at(w.x,w.y),u:get_point())<=meme.pulseRadius then fog=true;break end
+            for _,field in ipairs(fields) do
+                if (field.x-p:get_x())^2+(field.y-p:get_y())^2<=field.stats.pulseRadius^2 then
+                    fog=field.stats
+                    break
                 end
             end
-            if fog or (close and t>=(meme.hero.nextPulse or 0)) then
-                if not slow then
-                    slow={speed=(u:get_attr('移动速度','基础')-(k and k.surge or 0))*.48,rate=u:get_attr('攻击速度','基础')*.4}
-                    slows[u]=slow
-                    u:set_attr('移动速度',u:get_attr('移动速度','基础')-slow.speed)
-                    u:set_attr('攻击速度',u:get_attr('攻击速度','基础')-slow.rate)
-                end
-                slow.untilTime=math.max(slow.untilTime or 0,t+(close and 1.45 or 0))
-            elseif slow and (not fight or not pulse or t>=slow.untilTime) then
-                u:set_attr('移动速度',u:get_attr('移动速度','基础')+slow.speed)
-                u:set_attr('攻击速度',u:get_attr('攻击速度','基础')+slow.rate)
-                slows[u]=nil
-            end
-        end
+            if hit then shock=true end
+            if fog or hit then
+                M.applySlow(u,hit and heroStats or fog,t+(hit and heroStats.shockSeconds or 0))
+            elseif slow and (not fight or not pulse or t>=slow.untilTime) then M.releaseSlow(u) end
+        else slows[u]=nil end
     end
     local speed=live(builder) and meme.drain(builder,drained)
     if speed then
         if drained then meme.flash(meme.hero,'感能减速') end
         trace('DRAIN heroSpeed=%g',speed)
     end
-    if shock then meme.hero.nextPulse=t+2;meme.flash(meme.hero,'感能震荡') end
-    if pulse and (meme.hero.nextPulse or 0)>t+1.4 then
-        effects.field(origin:get_x(),origin:get_y(),325*(t+2-meme.hero.nextPulse)/.6)
+    if shock then meme.hero.nextPulse=t+heroStats.shockEvery;meme.flash(meme.hero,'感能震荡') end
+    if pulse and (meme.hero.nextPulse or 0)>t+heroStats.shockEvery-.6 then
+        effects.field(origin:get_x(),origin:get_y(),pulse*(t+heroStats.shockEvery-meme.hero.nextPulse)/.6)
     end
 end
 function M.defend(t,fight,attacks,ended)
@@ -1399,9 +1430,9 @@ function M.defend(t,fight,attacks,ended)
     end
     if fight then
         if live(builder) then
-            meme.cut(meme.hero,t,enemies,builder,function(p)
+            meme.cut(meme.hero,t,enemies,builder,function(p,radius)
                 local origin=builder:get_point()
-                return distance(origin,p)<=180 and M.lineClear(origin,p)
+                return distance(origin,p)<=radius and M.lineClear(origin,p)
             end)
         end
     end
@@ -1417,8 +1448,15 @@ function M.defend(t,fight,attacks,ended)
     drawSockets(t)
 end
 
+function M.transients()
+    local activeSlows=0
+    for _ in pairs(slows) do activeSlows=activeSlows+1 end
+    return {timers=(draft and draft.timer and 1 or 0)+(routeTimer and 1 or 0),popup=#receipts,
+        slows=activeSlows,paths=next(paths)~=nil,quote=quote~=nil,draft=draft~=nil}
+end
 function M.reset()
     receipts={}
+    for u in pairs(slows) do M.releaseSlow(u) end
     hide(probes)
     hide(tags)
     hide(shadows)

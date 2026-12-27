@@ -32,7 +32,7 @@ local nextHeal = 0
 local exclusive = false
 local building, notice = false, nil
 local grid, bounds = false, false
-local hudBlocked,updateTooltip
+local hudBlocked,updateTooltip,worldKey,worldSince,barrierTimer
 local function onHud() return hudBlocked and hudBlocked() or false end
 local function blocked() return camera.blocked() or onHud() end
 
@@ -255,7 +255,9 @@ local function reset()
     finalKill,cleared=nil,false
     stage = 'reset'
     events.reset()
-    hovered = nil
+    hovered,worldKey,worldSince=nil,nil,nil
+    if updateTooltip then updateTooltip(false) end
+    if barrierTimer then barrierTimer:remove();barrierTimer=nil end
     pointer.hover(player, nil)
     wall.diagnostics(player,nil)
     focus = nil
@@ -556,6 +558,7 @@ local function command(k,index)
         return
     end
     if camera.typing() and not k:match('^INTERNAL_') then return end
+    if k=='BAG_PAGE' then arming=nil;meme.turnPage();paint();return end
     if k=='EARLY' or k=='SPACE' and selecting() then launch();return end
     local number=({KEY_5=1,KEY_6=2,KEY_7=3,KEY_8=4,KEY_9=5,KEY_0=6})[k]
     if selected=='enemy' and (k:match('^PICK_') or number or k=='V' or meme.badges[k]) then
@@ -752,7 +755,6 @@ local function pick(d, p)
     return best, part
 end
 
-local worldKey,worldSince
 local function hoverTick()
     local u,p,tip,key
     if (selecting() or stage=='fight') and live(hero) and not building and not wall.quote()
@@ -919,6 +921,14 @@ local function pair(d)
     if src:get_id() == hero:get_id() then return find(dst), true end
     if dst:get_id() == hero:get_id() then return find(src), false end
 end
+-- 原生普攻按碰撞圆边缘计距。运行时半径可能不同于模型躯干和分离半径。
+local function inAttackRange(u,d)
+    local reach=hero:get_attr('攻击范围')
+    if d.is_normal_hit and d.ability==hero:get_common_attack() then
+        reach=reach+(hero:get_collision_radius() or 0)+(u:get_collision_radius() or 0)
+    end
+    return dist(hero:get_point(),u:get_point())<=reach+.01
+end
 local function guardHit(_, d)
     local dst=d.target_unit or d.unit
     if wall.resolve(dst) then
@@ -932,7 +942,7 @@ local function guardHit(_, d)
         return
     end
     if ours and (not combat.vulnerable() or not live(u) or not live(hero)
-        or dist(hero:get_point(),u:get_point())>hero:get_attr('攻击范围')+.01) then
+        or not inAttackRange(u,d)) then
         d.damage_instance:set_damage(0)
         return
     end
@@ -950,7 +960,7 @@ local function guardHit(_, d)
         or (not ours and not wall.ready(u,now()))
         or not wall.lineClear(hero:get_point(), u:get_point()) then
         d.damage_instance:set_damage(0)
-    elseif not ours and meme.has(meme.hero,'Z') then
+    elseif not ours and meme.effects(meme.hero).taken then
         d.damage_instance:set_damage(meme.reduce(d.damage_instance:get_damage()))
     end
 end
@@ -964,12 +974,13 @@ local function on_hit(_, d)
         wall.recordDamage(nil,u,now(),d.damage)
         trace('HERO_ATTACK attr=%s actual=%.1f',tostring(hero:get_attr('物理攻击')),d.damage)
         local kind=tide.get(u)
-        if kind and meme.has(kind,'Z') and wall.ready(u,now()) and not combat.hero.god and live(hero)
-            and dist(hero:get_point(),u:get_point())<=240 then
-            if hero:get_hp()<=8 and hero.kill_by then hero:kill_by(u)
-            else hero:set_hp(math.max(0,hero:get_hp()-8)) end
-            meme.flash(meme.hero,'棘甲反伤 -8')
-            trace('THORNS source=%d damage=8',u:get_id())
+        local e=kind and meme.effects(kind)
+        if e and e.reflect and wall.ready(u,now()) and not combat.hero.god and live(hero)
+            and dist(hero:get_point(),u:get_point())<=e.reflectRadius then
+            if hero:get_hp()<=e.reflect and hero.kill_by then hero:kill_by(u)
+            else hero:set_hp(math.max(0,hero:get_hp()-e.reflect)) end
+            meme.flash(meme.hero,'棘甲反伤 -'..e.reflect)
+            trace('THORNS source=%d damage=%d',u:get_id(),e.reflect)
         end
         hits = hits + 1
     else
@@ -1119,7 +1130,9 @@ local function start()
             command(k)
             local barrier = { blocked = true }
             pending.LEFT = barrier
-            y3.timer.wait(.01, function()
+            if barrierTimer then barrierTimer:remove() end
+            barrierTimer=y3.timer.wait(.01, function()
+                barrierTimer=nil
                 if pending.LEFT == barrier then pending.LEFT = nil end
             end)
         end)
@@ -1151,9 +1164,10 @@ local function start()
             end
         end)
     end
-    local keys={ 'SPACE', 'Z', 'X', 'C', 'G', 'V', 'KEY_6', 'KEY_7', 'KEY_8', 'KEY_9', 'KEY_0', 'M', 'S', 'B', 'E', 'F', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
+    local keys={ 'SPACE', 'V', 'KEY_6', 'KEY_7', 'KEY_8', 'KEY_9', 'KEY_0', 'M', 'S', 'B', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
         'NUM_1', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5' }
     for _,a in ipairs(catalog.actions) do keys[#keys+1]=a.key end
+    for _,k in ipairs(meme.keys) do keys[#keys+1]=k end
     for _,k in ipairs(keys) do
         y3.game:event('键盘-按下', k, function(_, d) if mine(d) then command(k) end end)
     end

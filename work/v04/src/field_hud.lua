@@ -240,7 +240,12 @@ return function(player, command)
     end
     local actions,slots,updatePetal={},{},{}
     local badges=meme.badges
-    sprite('slot_item_bg',54,table.unpack(data.actions[2]))
+    local pageButton=sprite('slot_item_bg',54,table.unpack(data.actions[2]))
+    local setPage
+    if meme.pages()>1 then
+        bind(pageButton,'BAG_PAGE')
+        setPage=caption(pageButton,0,0,66,64,12)
+    end
     for i,a in ipairs(catalog.actions) do
         local x,y,w,h=table.unpack(data.actions[a.cell or i])
         local n=sprite(a.art,54,x,y,w,h)
@@ -273,18 +278,19 @@ return function(player, command)
     for i,r in ipairs(data.inventory) do
         local x,y,w,h=table.unpack(r)
         local n=sprite('slot_item_bg',54,x,y,w,h)
-        local k=meme.keys[i]
-        if k then
-            local state=states(n,w,h,'PICK_'..k)
-            image(n,art[badges[k]].id,5,4,28,28,6)
-            local count=caption(n,32,17,65,18,12)
-            local hint=caption(n,32,2,65,16,10)
-            slots[i]=function(arming)
-                local picked=arming==meme.name(k)
-                state(meme.bag[k]>0,picked)
-                count(meme.name(k)..' ×'..meme.bag[k])
-                hint(picked and '已选 · 待装' or k=='C' and 'C 感能脉囊' or k=='G' and 'G 采集模因' or k..' 选中装入')
-            end
+        local state=states(n,w,h,function() return 'PICK_'..meme.pageKey(i) end)
+        local icon=image(n,art[badges[meme.keys[1]]].id,5,4,28,28,6).node
+        local count=caption(n,32,17,65,18,12)
+        local hint=caption(n,32,2,65,16,10)
+        slots[i]=function(arming)
+            local k=meme.pageKey(i)
+            icon:set_visible(k~=nil)
+            if not k then state(false,false);count('');hint('');return end
+            icon:set_image(art[badges[k]].id)
+            local picked=arming==meme.name(k)
+            state(meme.bag[k]>0,picked)
+            count(meme.name(k)..' ×'..meme.bag[k])
+            hint(picked and '已选 · 待装' or k..' '..(meme.catalog[k].full or '选中装入'))
         end
     end
     sprite('wheel_outer_frame',52)
@@ -305,7 +311,7 @@ return function(player, command)
                 local k=target and meme.slots(target)[s.v4_index].item
                 lock:set_visible(not target)
                 glow:set_visible(not not target)
-                glow:set_image(k=='Z' and not arming and art.wheel_petal_glow_amber.id or art.wheel_petal_glow_cyan.id)
+                glow:set_image(k and meme.catalog[k].base.reflect and not arming and art.wheel_petal_glow_amber.id or art.wheel_petal_glow_cyan.id)
                 badge:set_visible(k~=nil and k~=false)
                 if k then badge:set_image(art[badges[k]].id) end
                 local active=target and not target.enemy and (target.activeSlot or 1)==s.v4_index
@@ -500,7 +506,8 @@ return function(player, command)
         if asset then
             hpFraction=asset.hp/asset.maxHp
             setName(asset.spec.name)
-            setAtk((meme.has(asset,'X') or meme.has(asset,'F')) and tostring(asset.spec.damage) or meme.has(asset,'C') and '9' or '—')
+            local e=meme.effects(asset)
+            setAtk(e.shoot and tostring(asset.spec.damage) or e.pulse and tostring(e.pulse) or '—')
             setHealth(('%d / %d'):format(math.ceil(asset.hp),asset.maxHp))
             fill:set_image_color(255,255,255,255)
         elseif showingEnemy then
@@ -555,6 +562,7 @@ return function(player, command)
         setWood('建材  '..(wood or 0))
         setTrees(('活木 %d/%d'):format(stats.woodStock or 0,stats.woodCapacity or 0))
         for _,update in ipairs(actions) do update(selected,building,kind,q) end
+        if setPage then setPage(('翻页 %d/%d'):format(meme.page,meme.pages())) end
         for _,update in ipairs(slots) do update(stats.arming) end
         if stats.panel or building or stats.arming then worldTip=nil end
         local carrier=stats.enemy or asset or selected=='hero' and meme.hero
@@ -582,14 +590,7 @@ return function(player, command)
         local instruction = action and (action..'中 · 右键 / Esc 取消') or q and '右键取消确认' or aim and '请选择移动落点'
             or building == 'preview' and ('左键建造 · T 旋转 · 右键取消  |  装疾锋后射程 %g'):format(catalog.runtime.base.radius)
             or building == 'work' and '施工中 · 右键撤单退还实付'
-            or asset and meme.has(asset,'E') and ('生机 · 每秒修复 8 · 半径 %d cm'):format(meme.healRadius(asset))
-            or asset and meme.has(asset,'F') and meme.has(asset,'G') and ('链弧双采 · %d cm · 每 1.5 秒最多 +2'):format(meme.autoRadius(asset))
-            or asset and meme.has(asset,'F') and '链弧 · 最多命中 3 个目标'
-            or asset and meme.has(asset,'X') and ('自动射击 · 射程 %d · %g 秒/击'):format(meme.radius(asset,asset.spec.radius),meme.interval(asset,asset.spec.interval))
-            or asset and meme.has(asset,'G') and ('%s · 半径 %d cm'):format(asset.harvesting and '自动采集 · 每 1.5 秒 +1' or '采集待机',meme.autoRadius(asset))
-            or asset and meme.has(asset,'C') and '范围脉冲 · 减速场'
-            or asset and meme.has(asset,'Z') and '耐久翻倍 · 受击反伤'
-            or asset and '空载 · 点击背包或按 Z / X / C / G / E / F 装入'
+            or asset and meme.description(asset)
             or order == 'gather' and '采集中 · 右键移动打断'
             or ''
         if stats.boss and not (q or action or building) then instruction='' end

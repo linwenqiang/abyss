@@ -78,7 +78,7 @@ public static class Private30 {
         Need(SetInformationJobObject(job,cls,buf,(uint)size),"cannot restrict job: "+cls);
     }finally{Marshal.FreeHGlobal(buf);}
  }
- public static void Run(string dir,string Level){
+ public static void Run(string dir,string Level,bool endurance=false){
     Need(!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator),"ordinary user only");
     Need(Name(GetProcessWindowStation())=="WinSta0","non-interactive station");
     session=Path.Combine(Path.GetDirectoryName(dir),Path.GetFileName(dir).Substring("AbyssV02_".Length)+".session");
@@ -116,7 +116,8 @@ public static class Private30 {
         var log=Path.Combine(dir,@"maps\EntryMap\script\.log\lua_player01_test_account1.log");
         var clock=Stopwatch.StartNew();
         bool done=false;
-        while(clock.Elapsed.TotalSeconds<130){
+        // A normal four-wave run includes the full preparation and rest clocks.
+        while(clock.Elapsed.TotalSeconds<(endurance?300:130)){
             Need(WaitForSingleObject(pi.h,0)==258,"Y3 exited before capture");
             var pids=Members(job);
             Need(pids.Contains(pi.pid) && InputName()==active,"lost isolation");

@@ -25,9 +25,10 @@ local function change(u,key,v)
     end
     local attr=attrs[key]
     if not attr or (not v and not r[key]) then return end
-    local bonus=key=='speed' and u:get_key()==520010 and meme.rate()==2 and 180 or 0
+    local bonus=key=='speed' and u:get_key()==520010 and meme.effects(meme.hero).speed or 0
     if key=='speed' and tide.get(u) then bonus=tide.get(u).surge or 0 end
-    local drained=key=='speed' and u:get_key()==520010 and meme.hero.drain
+    local slow=key=='speed' and tide.get(u) and require('wall').releaseSlow(u)
+    local drained=key=='speed' and u:get_key()==520010 and meme.hero.drainRate
     if drained then meme.drain(u,false) end
     local old=u:get_attr(attr,'基础')
     local base=old-(r[key] or 0)
@@ -35,7 +36,8 @@ local function change(u,key,v)
     local health=u:get_hp()
     u:set_attr(attr,v and v+bonus or base)
     r[key]=v and u:get_attr(attr,'基础')-base or nil
-    if drained then meme.drain(u,true) end
+    if drained then meme.drain(u,drained) end
+    if slow then require('wall').applySlow(u,slow.stats,slow.untilTime) end
     if key=='max' then u:set_hp(math.min(health,u:get_attr(attr))) end
 end
 function C.attach(u,settings)
@@ -178,14 +180,12 @@ function C.init(ctx)
         ctx.restart()
     end,nil,'清除玩法覆盖，保留操作偏好')
     group='模因背包'
-    action('all','六种各发一枚',function() for _,k in ipairs(meme.keys) do meme.grant(k) end end,ctx.active)
-    action('thorn','发放棘甲(+1)',function() meme.grant('Z') end,ctx.active)
-    action('swift','发放疾锋(+1)',function() meme.grant('X') end,ctx.active)
-    action('pulse','发放感能脉囊(+1)',function() meme.grant('C') end,ctx.active)
-    action('gather','发放采集模因(+1)',function() meme.grant('G') end,ctx.active)
-    action('life','发放生机(+1)',function() meme.grant('E') end,ctx.active)
-    action('arc','发放链弧(+1)',function() meme.grant('F') end,ctx.active)
-    action('empty','清空模因',function() meme.bag={Z=0,X=0,C=0,G=0,E=0,F=0} end,ctx.active,'只清空背包，已装入的保留')
+    action('all','每种各发一枚',function() for _,k in ipairs(meme.keys) do meme.grant(k) end end,ctx.active)
+    for _,k in ipairs(meme.keys) do
+        local d=meme.catalog[k]
+        action(d.id,'发放'..(d.full or d.name)..'(+1)',function() meme.grant(k) end,ctx.active)
+    end
+    action('empty','清空模因',function() meme.bag=meme.newBag() end,ctx.active,'只清空背包，已装入的保留')
     local function attr(key,label,min,max,step,unit,default)
         local settings=prefix=='hero.' and C.hero or C.monster
         local list=settings==C.hero and ctx.heroes or ctx.monsters
@@ -198,7 +198,7 @@ function C.init(ctx)
             if not u then return settings[key] or default end
             if key=='interval' then return y3.helper.tonumber(u.handle:api_get_unit_attack_interval()) end
             if key=='speed' and settings==C.hero then
-                return u:get_attr('移动速度','基础')+(meme.hero.drain or 0)-(meme.rate()==2 and 180 or 0)
+                return u:get_attr('移动速度','基础')+(meme.hero.drain or 0)-(meme.effects(meme.hero).speed or 0)
             end
             return u:get_attr(attrs[key])
         end

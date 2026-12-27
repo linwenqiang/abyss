@@ -46,7 +46,6 @@ for id,k in pairs(kinds) do
 end
 return {
     kinds=kinds,default='fin',manual={hp=162,power=18,speed=210,armor=0},
-    elites={Z='ram',X='fin',C='bell',G='fin',E='fin',F='ram'},
     waves={{'fin','fin','ram'},{'ram','fin','bell','fin'},{'ram','fin','bell','fin','ram','bell'}, {'boss'}},
     affixes={{'G','X'},{'Z','E'},{'F',[3]='C'},{'ZC'}},
 }

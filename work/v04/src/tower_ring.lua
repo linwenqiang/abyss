@@ -39,6 +39,9 @@ function M.clear()
 end
 local fields,event,gates,resources={},nil,nil,nil
 function M.reset() M.clear();arrows={};fields={};event,gates,resources=nil,nil,nil end
+function M.transients()
+    return {bolts=#arrows,fields=#fields,event=event~=nil,visible=used or 0,pool=#pool}
+end
 function M.fire(player,w,p,t)
     local dx,dy=p:get_x()-w.x,p:get_y()-w.y
     local d=math.max(1,math.sqrt(dx*dx+dy*dy))

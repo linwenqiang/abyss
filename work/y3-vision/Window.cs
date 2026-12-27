@@ -30,7 +30,7 @@ internal static class Window {
         Environment.SetEnvironmentVariable("__COMPAT_LAYER","RunAsInvoker");
         try{var level=Path.GetFileNameWithoutExtension(map[0]);
             if(!System.Text.RegularExpressions.Regex.IsMatch(level,@"^[0-9]+$"))return 4;
-            Private30.Run(dir,level);return 0;}
+            Private30.Run(dir,level,args.Length==3 && args[2]=="--endurance");return 0;}
         catch(Exception e){Console.Error.WriteLine(e);return 1;}
 
     }

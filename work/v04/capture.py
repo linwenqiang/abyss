@@ -1,6 +1,6 @@
 """Run a single fresh V0.4 private scene through the existing dual-source guard."""
 from pathlib import Path
-import sys, json, hashlib, subprocess, shutil, uuid
+import sys, json, hashlib, subprocess, shutil, uuid, re
 here=Path(__file__).resolve().parent
 tag=sys.argv[1]
 assert __debug__ and tag.isascii() and tag.isdigit()
@@ -10,7 +10,8 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
 src=here/'private'/('AbyssV012_'+tag)
-assert proof['scene'] in ('loop_scene.lua','world_scene.lua','interaction_scene.lua','visual.lua','feedback.lua','socket_scene.lua','native_probe.lua','siege_probe.lua')
+assert proof['scene'] in ('loop_scene.lua','world_scene.lua','interaction_scene.lua','natural_scene.lua','contact_scene.lua','visual.lua','feedback.lua','socket_scene.lua','native_probe.lua','siege_probe.lua')
+assert proof['scene_sha256']==digest(here/proof['scene'])
 assert proof['source']=={p.name:digest(p) for p in (here/'src').glob('*.lua')}
 assert all(not p.is_junction() and not p.is_symlink() for p in [src,*src.rglob('*')])
 folder=here/'private'/('p0_'+uuid.uuid4().hex)
@@ -22,11 +23,33 @@ assert proof['scripts']=={p.name:digest(p) for p in (mp/'script').glob('*.lua')}
 assert digest(next(mp.glob('*.gmp')))==proof['gmp']
 (folder/'proof.json').write_text(json.dumps(proof,indent=2))
 print(folder,flush=True)
-subprocess.run(['dotnet',vision/'bin/app/Probe.dll',folder,proof['gmp'].upper()],check=True)
+mode=['--endurance'] if proof['scene']=='natural_scene.lua' else []
+subprocess.run(['dotnet',vision/'bin/app/Probe.dll',folder,proof['gmp'].upper(),*mode],check=True)
 s=(folder/'90.session').read_text()
 assert 'workWindows=0 empty=True closed=True' in s and 'input=internal-scene-only' in s
 log=(mp/'script/.log/lua_player01_test_account1.log').read_text(encoding='utf8')
-assert 'ISOLATED_COMPLETE F8' in log and 'FRAME_ERROR' not in log
+assert 'ISOLATED_COMPLETE' in log and 'FRAME_ERROR' not in log
+if proof['scene']=='natural_scene.lua':
+    assert 'ISOLATED_COMPLETE NATURAL win' in log and '[error]' not in log and 'FORCED_POINT' not in log
+    assert log.count('READY round=')==1 and 'READY round=1' in log and 'wood=8 wave=1 prep=24' in log
+    rows=re.findall(r'NATURAL tag=phase t=([\d.]+) stage=(\w+) wave=(\d+)',log)
+    assert [(s,int(w)) for _,s,w in rows]==[('prep',1),('fight',1),('rest',2),('fight',2),('rest',3),
+                                            ('fight',3),('rest',4),('fight',4),('win',4)],rows
+    assert 23.9<=float(rows[1][0])<=24.4
+    assert all(9.7<=float(rows[i+1][0])-float(rows[i][0])<=10.4 for i in (2,4,6)),rows
+    for marker in ('tag=equip-farm-G','tag=equip-wood-G','farms=2 double=1','[Grove] DOUBLE +2',
+                   '成功拦截 · 链弧已入包','ore result','surge active','RALLY count=4','result=win wave=4',
+                   *(f'tag=unlock{i}-gun' for i in range(3,7))):
+        assert marker in log,marker
+    ore,auto,hand,cost,slots,left=map(int,re.search(
+        r'NATURAL_LEDGER opening=8 ore=(\d+) auto=(\d+) hand=(\d+) construction=(\d+) expansion=(\d+) balance=(\d+)',log).groups())
+    assert ore>0 and ore%2==0 and auto>0 and slots==68 and 8+ore+auto+hand-cost-slots==left
+else:
+    assert 'ISOLATED_COMPLETE F8' in log
+if proof['scene']=='contact_scene.lua':
+    assert 'FORCED_POINT' not in log and '[error]' not in log
+    checks=[r.split('CONTACT_TEST ')[1] for r in log.splitlines() if 'CONTACT_TEST ' in r]
+    assert len(checks)==4 and all('ok=true' in r for r in checks),checks
 if proof['scene']=='interaction_scene.lua':
     for marker in ('MODEL_UNAVAILABLE','MODEL_RETRY','HUD_ERROR','[error]','WALL_ERROR'):
         assert marker not in log,marker
@@ -73,7 +96,7 @@ if proof['scene']=='socket_scene.lua':
 shots=[int(line.split('P0SHOT ')[1].split()[0]) for line in log.splitlines() if 'P0SHOT ' in line]
 assert len(shots)==len(set(shots))
 samples=(folder/'window.csv').read_text().splitlines()
-for i in range(1,38 if proof['scene']=='loop_scene.lua' else 17 if proof['scene']=='world_scene.lua' else 13 if proof['scene']=='interaction_scene.lua' else 11 if proof['scene']=='socket_scene.lua' else 10):
+for i in range(1,len(shots)+1 if proof['scene']=='natural_scene.lua' else 5 if proof['scene']=='contact_scene.lua' else 38 if proof['scene']=='loop_scene.lua' else 17 if proof['scene']=='world_scene.lua' else 13 if proof['scene']=='interaction_scene.lua' else 11 if proof['scene']=='socket_scene.lua' else 10):
     assert f'P0SIZE {i} 2560 1440' in log
     shutil.copyfile(screens/f"{proof['prefix']}{i:04d}.png",folder/f'e{i}.png')
     sample=next(x.split(',')[0] for x in samples if x.split(',')[1]==str(shots.index(i)+1))

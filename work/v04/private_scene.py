@@ -5,7 +5,7 @@ from pathlib import Path
 
 def instrument(files, scene, manifest, queue=False):
     here=Path(__file__).resolve().parent
-    assert scene.resolve() in (here/'loop_scene.lua',here/'world_scene.lua',here/'interaction_scene.lua',here/'visual.lua',here/'feedback.lua',here/'socket_scene.lua',here/'native_probe.lua',here/'siege_probe.lua')
+    assert scene.resolve() in (here/'loop_scene.lua',here/'world_scene.lua',here/'interaction_scene.lua',here/'natural_scene.lua',here/'contact_scene.lua',here/'visual.lua',here/'feedback.lua',here/'socket_scene.lua',here/'native_probe.lua',here/'siege_probe.lua')
     prefix='ab04_'+uuid.uuid4().hex+'_'
     def replace(name,old,new):
         assert files[name].count(old.encode())==1,old
@@ -32,16 +32,33 @@ def instrument(files, scene, manifest, queue=False):
             return x/y3.ui.get_window_width(),y/y3.ui.get_window_height()
         end
         if not p then return .5,.5 end''')
-    if scene.name in ('socket_scene.lua','native_probe.lua','siege_probe.lua','world_scene.lua','interaction_scene.lua'):
+    if scene.name in ('socket_scene.lua','native_probe.lua','siege_probe.lua','world_scene.lua','interaction_scene.lua','natural_scene.lua','contact_scene.lua'):
         replace('camera02.lua','if t>=20 and t<20.5','if t>=0 then return .5,.5 end\n    if t>=20 and t<20.5')
-    if scene.name=='loop_scene.lua':
+    if scene.name in ('loop_scene.lua','natural_scene.lua'):
         replace('field_hud.lua','local function cursor()', '''local function cursor()
         local p=require('battle_layout').probe
         if p then return p[1],p[2] end''')
+    if scene.name=='loop_scene.lua':
         replace('camera02.lua','if t>=20 and t<20.5', '''if t>=29 and t<29.21 then return .994,.5 end
     if t>=0 then return .5,.5 end
     if t>=20 and t<20.5''')
-    if scene.name in ('loop_scene.lua','world_scene.lua'):
+    if scene.name=='natural_scene.lua':
+        # A passing economy route must never buy resources, alter actors, skip a wave or call F8.
+        route=scene.read_text(encoding='utf8')
+        for forbidden in ('debug_registry','AbyssV01Debug','combat.apply','set_hp(','set_attr(','set_point(',
+                          'wall.addWood','wall.setWood','wall.unlock','meme.grant','meme.swap','spawnGroup(',
+                          'INTERNAL_RESET','game.now','game.first','SPACE','set_game_speed','command(\'V\')'):
+            assert forbidden not in route,forbidden
+        replace('main.lua','local ok, pt = pcall(player.get_mouse_pos, player)','local ok, pt=true,nil')
+    if scene.name=='contact_scene.lua':
+        replace('main.lua','    if ours and (not combat.vulnerable()',"""    if ours then
+        trace('CONTACT_SWING t=%.2f gap=%.2f range=%g clear=%s order=%s focus=%s raw=%.2f',now(),
+            dist(hero:get_point(),u:get_point()),hero:get_attr('攻击范围'),tostring(wall.lineClear(hero:get_point(),u:get_point())),
+            order,tostring(beast==u),d.damage_instance:get_damage())
+        trace('CONTACT_BODY hero=%g target=%g normal=%s common=%s',hero:get_collision_radius(),u:get_collision_radius(),tostring(d.is_normal_hit),tostring(d.ability==hero:get_common_attack()))
+    end
+    if ours and (not combat.vulnerable()""")
+    if scene.name in ('loop_scene.lua','world_scene.lua','natural_scene.lua','contact_scene.lua'):
         replace('main.lua','        enemies[#enemies+1]=u', '''        trace('WATCH_POINT actor=%d',u:get_id())
         local turn=u.set_facing
         u.set_facing=function(self,angle,seconds)
@@ -73,4 +90,4 @@ return M
         assert scene.name=='siege_probe.lua'
         replace('main.lua','at(3,function() run(1) end)','at(3,function() run(3) end)')
         manifest['queue']=True
-    manifest.update(prefix=prefix,scene=scene.name,scripts={k:hashlib.sha256(v).hexdigest() for k,v in files.items()})
+    manifest.update(prefix=prefix,scene=scene.name,scene_sha256=hashlib.sha256(scene.read_bytes()).hexdigest(),scripts={k:hashlib.sha256(v).hexdigest() for k,v in files.items()})

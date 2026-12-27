@@ -38,3 +38,11 @@ with tempfile.TemporaryDirectory(dir=here) as tmp:
     case.write_text(adapter + (here / "combat_tests.lua").read_text(encoding="utf8"), encoding="utf8")
     subprocess.run([lua, case, "local", src / "main.lua", src / "?.lua", "1672", "941", tmp],
                    cwd=sdk, check=True)
+
+    # Fill the second six-cell page before the real production input handlers and F8 are bound.
+    more = (here / 'meme_extension_test.lua').read_text('utf8')
+    setup, checks = more.split('-- run after startup')
+    extra = adapter.replace("local camStore = require 'camera_store'", setup + "\nlocal camStore = require 'camera_store'")
+    case.write_text(extra + checks, encoding='utf8')
+    subprocess.run([lua, case, 'local', src / 'main.lua', src / '?.lua', '1672', '941', tmp],
+                   cwd=sdk, check=True)

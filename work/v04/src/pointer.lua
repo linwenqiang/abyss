@@ -66,6 +66,7 @@ function M.clear()
     if m and m.timer then m.timer:remove() end
     hide()
 end
+function M.pending() return active~=nil or false end
 local function prepare(player)
     if #nodes>0 then return end
     local root=y3.ui.get_ui(player,'CommandHUD')

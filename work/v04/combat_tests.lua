@@ -102,6 +102,22 @@ local function hit(a,b)
     fireEvent('单位-受到伤害后',d)
     return d.damage
 end
+do
+    -- 实机悬潮鸣囊相距 210～214 厘米时已完成原生普攻，结算要计入双方体积。
+    apply('game.pause',true);apply('monster.frozen',true);apply('monster.eliteC')
+    local a,b=actors(520010)[1],actors(520020)[1]
+    a:set_collision_radius(89.6);b:set_collision_radius(0)
+    b:set_point(makePt(-46,105))
+    assert(hit(a,b)==48,'native contact at 214 cm')
+    b:set_point(makePt(-45,105))
+    assert(hit(a,b)==0,'one cm beyond contact')
+    b:set_point(makePt(40,105))
+    assert(hit(a,b)==0,'out of contact')
+    b:set_point(makePt(-160,105))
+    AbyssV01Debug.command('S')
+    assert(hit(a,b)==0,'manual stop')
+    apply('game.defaults')
+end
 h=actors(520010)[1]
 apply('hero.speed',300)
 h:move_to_pos(makePt(500,105),0)
@@ -613,6 +629,9 @@ do
     local foe=actors(520020)[1]
     step(2)
     assert(foe:get_hp()==162 and wall.wood()==12,'empty carrier has no function')
+    apply('hero.range',750)
+    assert(hit(hero,foe)==0,'no native attack through an occupied footprint')
+    apply('hero.range',125)
     button('采集 ×1')
     press(makePt(-425,125))
     assert(meme.role(w)=='自动采集')
@@ -1211,4 +1230,109 @@ do
     assert(tips.world(enemy:get_point(),enemy,nowTime)[3]:find('生机'))
     apply('game.defaults')
     print('PASS 9201 transient wheel damping, HUD guard, map clamp, single F1, two-way slot selection, cancel, live hover, event time and loot')
+end
+
+do
+    local book=require 'meme_catalog'
+    local slots={}
+    local permutations=0
+    local function visit(depth,used)
+        if depth>6 then
+            local b,h,e=book.resolve(slots,'base'),book.resolve(slots,'hero'),book.resolve(slots,'enemy')
+            assert(b.shoot and b.loads==2 and b.gatherRadius==680 and b.healRadius==620 and b.hops==2)
+            assert(b.interval==.5 and b.chill==1.25 and b.rangeBonus==240 and not b.splashRadius)
+            assert(h.cut==12 and h.reflect==24 and h.handYield==2 and h.heal==6 and h.splash==10 and h.shockRadius==325)
+            assert(e.drain==.35 and e.farmThreat==850 and e.attackRate==2 and e.reflect==8 and e.splash==6 and e.heal==3)
+            permutations=permutations+1
+            return
+        end
+        for _,key in ipairs(book.keys) do
+            if not used[key] then
+                used[key]=true;slots[depth]={item=key,open=true}
+                visit(depth+1,used)
+                used[key]=nil
+            end
+        end
+    end
+    visit(1,{})
+    assert(permutations==720)
+    apply('game.defaults');apply('game.pause',true);apply('build.instant',true)
+    apply('game.pulse')
+    local w=place('base',225,125)
+    local h=actors(520010)[1]
+    meme.swap(w,'C')
+    apply('game.surge');step(4.1)
+    apply('monster.spawn')
+    local u=actors(520020)[1]
+    u:set_point(makePt(545,125));step(.2)
+    assert(math.abs(u:get_attr('移动速度')-(210*.52+70))<.001)
+    apply('monster.speed',310);step(.2)
+    assert(math.abs(u:get_attr('移动速度')-(310*.52+70))<.001)
+    meme.swap(w,'V');step(.2)
+    assert(u:get_attr('移动速度')==380)
+    apply('game.ore');step(.1)
+    assert(u:get_attr('移动速度')==310)
+    apply('game.defaults')
+    assert(not meme.loot and not meme.reward and not meme.untilTime and meme.page==1)
+    print('PASS 9201 all 720 slot permutations x 3 carriers; combined aura, surge and debug speed restore; clean rewards')
+end
+
+do
+    local ring,ptr,tide=require 'tower_ring',require 'pointer',require 'tide'
+    local function clocks()
+        local n=0
+        for _,timer in ipairs(timers) do if not timer.removed then n=n+1 end end
+        return n
+    end
+    apply('game.defaults');step(.25)
+    local base=clocks()
+    for i=1,9 do
+        apply('game.pause',true);apply('build.instant',true)
+        apply('game.empty');apply('game.all')
+        local h=actors(520010)[1]
+        wall.setWood(70)
+        local w=place('base',-575,375)
+        for slot=3,6 do wall.unlock(w,slot) end
+        for slot,key in ipairs(meme.keys) do meme.swap(w,key,h,slot) end
+        apply(({'game.ore','game.raid','game.surge'})[i%3+1])
+        step(4.12)
+        apply('game.boss')
+        step(.25)
+        local u=tide.boss.unit
+        assert(meme.count(w)==6 and state().event)
+        ring.arc(h:get_point(),u:get_point(),nowTime)
+        ptr.mark(makePt(10,15),playerObj)
+        cmd('Q')
+        assert(wall.previewing())
+        if i%2==0 then u:set_hp(0) end
+        local trees=grove.nodes
+        apply('game.defaults')
+        local r,fx=wall.transients(),ring.transients()
+        assert(r.timers==0 and r.popup==0 and r.slows==0 and not r.paths and not r.quote and not r.draft)
+        assert(fx.bolts==0 and fx.fields==0 and fx.visible==0 and not fx.event)
+        assert(not ptr.pending() and tide.pendingDeaths()==0 and not tide.boss and #tide.bosses==0)
+        assert(not require('structure_health').layout and not state().event)
+        assert(#state().map.points==20 and #grove.nodes==14 and wall.wood()==8 and #wall.ledger()==0)
+        assert(not w.unit:is_exist() and not h:is_exist() and not u:is_exist())
+        for _,tree in ipairs(trees) do assert(not tree.u:is_exist()) end
+        step(.3)
+        assert(clocks()==base and not meme.reward and not meme.loot and #actors(520020)==0)
+        assert(meme.bag.G==1 and meme.bag.X==1 and meme.count(meme.hero)==0)
+    end
+    print('PASS 9201 nine resets under active events, boss, deaths, aura, marker, shot and placement; stable clocks',base)
+end
+
+do
+    -- 500 次 90 毫秒轮询等于 45 秒。持续采集不得每次都丢弃跨过截止时刻的零头。
+    apply('game.defaults');apply('game.pause',true);apply('build.instant',true)
+    local w=place('base',-575,375)
+    meme.swap(w,'G',actors(520010)[1],1)
+    local amount=wall.wood()
+    for i=0,500 do grove.step(nowTime+i*.09,{w}) end
+    assert(wall.wood()==amount+30,'45 seconds of continuous gathering, actual '..(wall.wood()-amount))
+    grove.step(nowTime+70,{w})
+    grove.step(nowTime+70.09,{w})
+    assert(wall.wood()==amount+31,'no burst after a suspended tick')
+    apply('game.defaults')
+    print('PASS 9201 45s uninterrupted gathering, 30 payouts and no catch-up burst')
 end
