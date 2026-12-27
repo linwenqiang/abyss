@@ -326,3 +326,58 @@ assert(meme.hero.socket=='Z','missing replacement must leave armor installed')
 cmd('V')
 stock(1,0)
 print('PASS hero counter, speed stacking, armor and failed swap')
+apply('game.defaults')
+apply('game.pause',true)
+apply('build.remote',true)
+apply('build.instant',true)
+apply('game.plus')
+local function button(text)
+    for _,n in pairs(uiPool) do
+        if n._text==text and n._parent and n._parent._intercept then
+            assert(n._parent._events['fast:左键-按下'])()
+            step(.08)
+            return
+        end
+    end
+    error('missing button '..text)
+end
+local function press(p,b)
+    b=b or 'LEFT'
+    fireEvent('鼠标-按下:'..b,{player=playerObj,pointing_world_pos=p})
+    fireEvent('鼠标-抬起:'..b,{player=playerObj})
+    step(.08)
+end
+local function place(kind,x,y)
+    assert(wall.begin(playerObj,actors(520010)[1],kind))
+    assert(wall.place(makePt(x,y)))
+    step(.15)
+    return assert(wall.at(makePt(x,y)))
+end
+local fence=place('wall',225,125)
+local turret=place('tower',75,-225)
+press(makePt(296,195))
+assert(state().selected=='wall' and fence.unit._scale==2)
+button('装棘甲 Z')
+assert(fence.socket=='Z')
+button('装疾锋 X')
+assert(fence.socket=='X')
+button('拔出回包 V')
+stock(1,1)
+button('疾锋 · 选目标')
+press(makePt(75,-225))
+assert(turret.socket=='X' and state().selected=='tower')
+local seen=false
+for _,n in pairs(uiPool) do if n._text:find('0.5 秒/击',1,true) then seen=true end end
+assert(seen)
+button('棘甲 · 选目标')
+press(makePt(225,125),'RIGHT')
+press(makePt(225,125))
+assert(not fence.socket)
+button('棘甲 · 选目标')
+cmd('ESCAPE')
+press(makePt(-260,105))
+assert(not meme.hero.socket)
+button('棘甲 · 选目标')
+press(makePt(-260,105))
+assert(meme.hero.socket=='Z')
+print('PASS socket HUD buttons, footprint, target-first, item-first, cancel and effective interval')

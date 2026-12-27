@@ -6,6 +6,7 @@ function M.reset()
     M.bag,M.hero,M.drops={Z=1,X=1},{},{}
 end
 M.reset()
+function M.name(k) return names[k] or '空' end
 function M.status()
     return ('棘甲 x%d · 疾锋 x%d'):format(M.bag.Z,M.bag.X)
 end

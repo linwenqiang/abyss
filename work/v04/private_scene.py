@@ -23,6 +23,14 @@ def instrument(files, scene, manifest):
     replace('camera02.lua','y3.camera.set_moving_with_mouse(player,not panelInput and not panelDrag and not anchor and not preview and settings.edge==1 and settings.speed==0)','y3.camera.set_moving_with_mouse(player,false)')
     replace('wall.lua','local ok,p=pcall(d.player.get_mouse_pos,d.player)','local ok,p=true,at(325,125)')
     if scene.name=='socket_scene.lua':
+        replace('field_hud.lua',"n:add_fast_event('左键-按下', function()", "local function fastPress()")
+        replace('field_hud.lua','            end)\n        end\n    end\n    local function place', '''            end
+            n:add_fast_event('左键-按下',fastPress)
+            _G.socketClicks=_G.socketClicks or {}
+            if type(key)=='string' then _G.socketClicks[key]=fastPress end
+        end
+    end
+    local function place''')
         replace('camera02.lua','if t>=20 and t<20.5','if t>=0 then return .5,.5 end\n    if t>=20 and t<20.5')
     if scene.name=='visual.lua':
         # Drive the same local button handler, with a disposable signal in this copy only.

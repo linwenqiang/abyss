@@ -66,6 +66,35 @@ function M.at(p)
         if (p:get_x()-w.x)^2+(p:get_y()-w.y)^2<=B.pickRadius^2 then return w end
     end end
 end
+-- 选择覆盖九格及向上投影的模型，不改变寻路、放置或攻击距离。
+function M.pick(p)
+    if not p then return end
+    local best,score
+    for _,w in pairs(instances) do
+        if M.valid(w) and (w.bow and distance(p,at(w.x,w.y))<=B.pickRadius or not w.bow and gap(w,p)==0) then
+            local d=(p:get_x()-w.x)^2+(p:get_y()-w.y)^2
+            if not score or d<score then best,score=w,d end
+        end
+    end
+    if best or not y3.sync.isSingleMode() then return best end
+    local h=y3.ui.get_window_height()
+    local x,y=y3.game.world_pos_to_camera_pos(p)
+    if not x or not y or h<=0 then return end
+    for _,w in pairs(instances) do
+        if M.valid(w) then
+            local a,b=y3.game.world_pos_to_camera_pos(at(w.x,w.y))
+            if a and b then
+                local dx,dy=(x-a)*1080/h,(y-b)*1080/h
+                local height=w.bow and 116 or 68
+                local d=dx*dx+(dy-height*.4)^2
+                if math.abs(dx)<=42 and dy>=10 and dy<=height and (not score or d<score) then
+                    best,score=w,d
+                end
+            end
+        end
+    end
+    return best
+end
 function M.towerAt(p)
     local w=M.at(p)
     if w and w.kind=='tower' then return w end

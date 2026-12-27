@@ -8,6 +8,7 @@
 -- 5. 右下方案二直建栏（392×232：双轨资源条 + 4 分类页签 + 4×2 格，仅点亮 1 工事→藤木墙 [Q]）
 -- 6. 右上正式设置 ⚙ + 折叠细条（F8 调试 + 物理拉开间距的 立即来敌 / 重开本局，无 F7/R 提示）
 -- 7. 居中三波胜负结算条（520×168，防线守住/失守 + 波次用时 + 引导调试台重开）
+local meme=require 'meme'
 local catalog = require 'buildings'
 local images = require 'ui_images'
 local wall = require 'wall'
@@ -200,6 +201,17 @@ return function(player, command)
     local strip=image(root,images.header,-315,113,630,34,55,'center',true).node
     local inventory,bagLabel=shadow(strip,0,0,630,34,17)
     bagLabel:set_text_color(255,223,155,255)
+    local function socketButton(x,width,key,text,r,g,b)
+        local btn=panel(image(root,images.button,x,149,width,40,56,'center',true))
+        bind(btn,key)
+        local title=label(btn,text,0,0,width,40,16,5)
+        title:set_text_color(r,g,b,255)
+    end
+    socketButton(-280,96,'Z','装棘甲 Z',255,190,80)
+    socketButton(-180,96,'X','装疾锋 X',98,239,255)
+    socketButton(-80,116,'V','拔出回包 V',242,246,250)
+    socketButton(44,116,'PICK_Z','棘甲 · 选目标',255,190,80)
+    socketButton(164,116,'PICK_X','疾锋 · 选目标',98,239,255)
     local setOrder = shadow(prompts, 0, 28, 600, 26, 18)
     local setNotice, noticeLabel = shadow(prompts, 0, 0, 600, 26, 17)
     noticeLabel:set_text_color(150, 240, 228, 255)
@@ -455,12 +467,13 @@ return function(player, command)
             or building=='preview' and kind=='tower' and ('左键落位 · %d 木 · 右键取消'):format(catalog.cost('tower'))
             or building == 'preview' and '左键落位预扣 · T 旋转 90° · Esc 取消'
             or building == 'work' and '施工中 · 右键撤单退还实付'
-            or asset and asset.spec.damage and ('自有 · %s · 自动射击 · 射程 %d · %g 秒/击'):format(asset.state,asset.spec.radius,asset.spec.interval)
+            or asset and asset.spec.damage and ('自有 · %s · 自动射击 · 射程 %d · %g 秒/击'):format(asset.state,asset.spec.radius,meme.interval(asset,asset.spec.interval))
             or asset and ('自有 · '..asset.state..' · 阻挡通行')
             or order == 'gather' and '采集中 · 右键移动打断'
             or ''
-        setOrder(instruction)
-        inventory((stats.inventory or '')..'    [Z] 装棘甲   [X] 装疾锋   [V] 拔出回包')
+        setOrder(stats.arming and ('装'..stats.arming..' · 左键点墙、塔或建筑者 · 右键 / Esc 取消') or instruction)
+        local who=asset and asset.spec.name or showingEnemy and '巨蝎' or '建筑者'
+        inventory(('当前选中：%s   插槽：%s    |    %s'):format(who,stats.slot or '空',stats.inventory or ''))
         setNotice(notice and notice ~= instruction and notice or '')
     end
 

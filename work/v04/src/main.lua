@@ -7,6 +7,7 @@ y3.config.sync.key = true
 y3.config.sync.mouse = true
 
 local hero, beast, player, enemy, hud
+local arming
 local meme=require 'meme'
 local round, stage, order, selected = 0, 'boot', 'idle', 'hero'
 local hunting, hits, counters, dest, allow_auto, aim, started
@@ -153,6 +154,9 @@ local function paint()
     if buildingSelected(selected) and not wall.selection() then selected='hero' end
     if not buildingSelected(selected) then wall.select(nil) end
     info.asset=wall.selection()
+    local slot=info.asset or selected=='hero' and meme.hero
+    info.slot=slot and meme.name(slot.socket) or '不可装入'
+    info.arming=arming and meme.name(arming)
     info.inventory=meme.status()
     if meme.reward and now()<meme.untilTime then info.inventory=info.inventory..'  '..meme.reward end
     info.targetMax = 162
@@ -249,6 +253,7 @@ local function reset()
     grove.stop()
     builderVisual.reset()
     wall.reset()
+    arming=nil
     meme.reset()
     pointer.clear()
     if hero and hero:is_exist() then hero:remove() end
@@ -386,6 +391,7 @@ local function release(t)
 end
 
 local function settle(result)
+    arming=nil
     wall.wave(nil)
     stage, order, dest, aim = result, 'idle', nil, false
     selected, building, notice, hunting, pending = 'hero', false, nil, false, {}
@@ -540,6 +546,10 @@ local function command(k)
     if k == 'INTERNAL_CAMERA' then camera.toggle('camera'); return end
     if k == 'INTERNAL_TOGGLE_GRID' then grid=not grid; return end
     if k == 'INTERNAL_TOGGLE_BOUNDS' then bounds=not bounds; return end
+    if arming then
+        arming=nil
+        if k=='ESCAPE' then notice=nil;refresh();return end
+    end
     if k == 'F8' then
         if y3.sync.isSingleMode() then camera.toggle('tune');paint() end
         return
@@ -553,6 +563,15 @@ local function command(k)
     end
     if camera.typing() and not k:match('^INTERNAL_') then return end
     -- 正式玩法取消 R 键重开！仅试玩调试台通过 INTERNAL_RESET 触发重开。
+    if k=='PICK_Z' or k=='PICK_X' then
+        if not (selecting() or stage=='fight') or not live(hero) then return end
+        if building or wall.quote() or aim then say('请先结束当前操作');paint();return end
+        local key=k:sub(-1)
+        if meme.bag[key]==0 then say(meme.name(key)..'不足');paint();return end
+        arming,notice=key,nil
+        refresh()
+        return
+    end
     if k=='Z' or k=='X' or k=='V' then
         if not (selecting() or stage=='fight') or not live(hero) then return end
         local slot=selected=='hero' and meme.hero or buildingSelected(selected) and wall.selection()
@@ -743,6 +762,7 @@ local function click(button, d)
     if camera.typing() then camera.escape() end
     if not selecting() and stage ~= 'fight' then return end
     local p = d.pointing_world_pos or d.fallback
+    if arming and button=='RIGHT' then arming=nil;notice=nil;refresh();return end
     if button=='RIGHT' and wall.quote() then cancelBuild(); return end
     if building and not wall.action() then
         if button == 'RIGHT' then
@@ -784,8 +804,24 @@ local function click(button, d)
     end
     local u, part = pick(d, p)
     if button == 'LEFT' and not aim then
-        local target=not u and wall.at(p) or nil
-        if target and (d.unit==hero or dist(hero:get_point(),p)<=45) then target=nil end
+        local onHero=d.unit==hero or p and dist(hero:get_point(),p)<=60
+        local target=not onHero and (wall.pick(p) or not p and wall.resolve(d.unit))
+        if arming and not target and not onHero and p and y3.sync.isSingleMode() then
+            local x,y=y3.game.world_pos_to_camera_pos(p)
+            local a,b=y3.game.world_pos_to_camera_pos(hero:get_point())
+            local scale=y3.ui.get_window_height()/1080
+            onHero=x and a and math.abs(x-a)<=34*scale and y-b>=10*scale and y-b<=76*scale
+        end
+        if not arming and u and (part=='native' or p and dist(u:get_point(),p)<=52) then target,onHero=nil,false end
+        if target or onHero then u=nil end
+        if arming then
+            if not target and not onHero then say('请点墙、塔或建筑者');paint();return end
+            local key=arming
+            arming,focus,selected=nil,nil,target and target.kind or 'hero'
+            wall.select(target)
+            command(key)
+            return
+        end
         wall.select(target)
         selected = u and 'enemy' or target and target.kind or 'hero'
         focus = u
