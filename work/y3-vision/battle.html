@@ -1,0 +1,51 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>第一波 · 射击塔命中记录</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1119;color:#ebf2fa;font:15px/1.6 "Microsoft YaHei",sans-serif;--line:#2c3c4a;--mint:#82e4c8;--gold:#ffcc79}main{max-width:1600px;margin:auto;padding:24px 3vw}h1,h2,p{margin:0}h1{font-size:clamp(24px,2vw,34px)}h2{font-size:18px}header,nav,.row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between}small,p,summary{color:#afc1d2}small{font-size:13px}a,.mint{color:var(--mint)}.gold{color:var(--gold)}a{text-decoration:none}a:hover{text-decoration:underline}button,select{font:inherit;background:#152230;border:1px solid var(--line);border-radius:7px;color:inherit;padding:6px 11px;cursor:pointer}button:hover,button[aria-pressed=true]{color:var(--mint);border-color:#569e8b;background:#1b3638}button:focus-visible,select:focus-visible{outline:2px solid var(--gold)}nav{display:grid;grid-template-columns:repeat(5,1fr);margin:18px 0}nav button{text-align:left;padding:11px 16px}nav b,nav small{display:block}nav b{font-size:18px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 325px;gap:16px;align-items:start}.panel{border:1px solid var(--line);background:#101c28;border-radius:11px;overflow:hidden}.pad{padding:15px}.frame{position:relative;aspect-ratio:16/9;background:#05090c}.frame img{display:block;width:100%;height:100%}#pin{position:absolute;transform:translate(-50%,-50%);width:19px;height:19px;border-radius:50%;border:2px solid var(--gold);box-shadow:0 0 0 2px #171215,0 0 0 6px #ffbf5533;pointer-events:none}#pin span{position:absolute;left:50%;top:25px;transform:translateX(-50%);background:var(--gold);color:#302010;font:bold 13px/1.7 sans-serif;white-space:nowrap;padding:1px 7px;border-radius:4px}.row{font-size:13px}.left{justify-content:flex-start}.num{font:600 29px/1.5 Consolas,monospace;color:var(--gold)}hr{border:none;border-top:1px solid var(--line);margin:14px 0}dl{display:grid;grid-template-columns:auto 1fr;gap:6px;margin:10px 0;font-size:14px}dt{color:#9eb1c4}dd{text-align:right;font-family:Consolas,monospace;margin:0}#roles button{flex:1;padding:6px 4px}#detail{margin-top:16px}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}.crop{display:block;position:relative;overflow:hidden;aspect-ratio:2.6;background:#05090c;border-radius:6px}.crop img{width:320%;max-width:none;position:absolute;left:-111%;top:-155%}.crop span{position:absolute;left:5px;top:5px;background:#070e18dc;color:white;padding:2px 8px;font-size:12px;border-radius:4px}#hint{font-size:14px}details{margin:16px 0}summary{cursor:pointer}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 Consolas,monospace}#sample{max-width:100%}#msg{font-size:14px}#msg strong{color:var(--mint)}@media(max-width:960px){.grid{grid-template-columns:1fr}.pair{grid-template-columns:1fr}nav{gap:4px}nav button{padding:7px;font-size:13px}nav b{font-size:14px}nav small{font-size:11px}.pad{padding:11px}}@media(max-width:500px){main{padding:12px 2vw}nav button{padding:6px 3px;text-align:center}nav b{font-size:12px}nav small{font-size:10px}.row{gap:5px}.row button{padding:5px 7px}}
+</style>
+<main><header><div><small class="mint">来自深渊　 /　 C05 实机　 /　 P1</small><h1>第一波 · 射击塔命中巨蝎</h1></div><div><small>前四次伤害　·　游戏逻辑记录</small><div class="num" id="total"></div></div></header>
+<nav id="events" aria-label="选择攻击事件"></nav>
+<div class="grid"><section class="panel"><div class="row pad"><div class="row left" id="sources"></div><a id="raw" target="_blank">打开 2K 原图 ↗</a></div>
+<div class="frame"><img id="photo" alt="C05 战斗原图"><div id="pin"><span id="pinName"></span></div></div>
+<div class="pad"><div class="row"><strong id="stamp"></strong><button id="toggle">隐藏落点</button></div>
+<p id="msg"></p></div></section>
+<aside class="panel pad"><small id="eventName"></small><div class="num" id="health"></div><p id="eventText"></p><hr>
+<h2>查看画面中的对象</h2><div class="row" id="roles" style="margin:10px 0"></div><dl id="attrs"></dl><small>圆圈标出世界坐标的地面投影。塔座和弓臂共用落点，圆圈不代表轮廓或命中区域。</small>
+<hr><label for="sample">按窗口采样查找</label><br><select id="sample"></select>
+</aside></div>
+<section id="detail" class="panel pad"><div class="row"><h2>同一次攻击，两路画面</h2><button id="counter">看第 4 击的同码反例 →</button></div><div class="pair" id="pair"></div><p id="hint"></p></section>
+<details><summary>展开逻辑记录与取证边界</summary><pre id="log"></pre><p>顶部色带编码本次运行标识的前 32 位、状态序号和校验值。每 0.1 秒记录一次状态，并在扣血后立即追加。窗口与引擎各自解码，画面时间采用色码指向的逻辑时刻。色码不能证明所有图层同时刷新。这里是离散采样，无法据此判断帧率、弹道飞行时长或视觉命中瞬间。</p>
+<p><a href="timeline.json">关联数据</a>　<a href="engine.txt">游戏日志节选</a>　<a href="window.csv">窗口记录</a>　<a href="90.session">隔离记录</a></p></details>
+<small id="footer"></small></main>
+<script>
+const D=__BATTLE__, $=id=>document.getElementById(id), roleNames={enemy:'巨蝎',bow:'弓臂',mast:'塔座',hero:'主角'};
+let i=1,src=0,role='enemy',win=0,show=true;
+function btn(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;return b}
+function active(id,n){[...$(id).children].forEach((b,j)=>b.setAttribute('aria-pressed',n===j))}
+const sec=t=>t.toFixed(4)+' 秒',state=f=>D.states[f.state-1],title=n=>n?'第 '+n+' 击':'接敌前';
+function select(n,s=0){i=n;src=s;render()}
+D.engine.forEach((f,n)=>{let b=btn('',()=>select(n));b.innerHTML='<small>'+title(n)+'</small><b>'+state(f).objects.enemy.hp+' HP</b><small>'+state(f).t.toFixed(3)+' s</small>';$('events').append(b)});
+['引擎图','同阶段最近窗口','请求后首张窗口'].forEach((s,n)=>$('sources').append(btn(s,()=>select(i,n))));
+Object.keys(roleNames).forEach(k=>$('roles').append(btn(roleNames[k],()=>{role=k;render()})));
+$('sample').add(new Option('选择已解码样本',''));
+D.windows.forEach((v,k)=>$('sample').add(new Option(v.file+' · #'+v.state+' · '+sec(state(v).t),k)));
+$('sample').onchange=()=>{if($('sample').value==='')return;win=+$('sample').value;select(state(D.windows[win]).hits,3)};
+$('counter').onclick=()=>select(4,1);$('toggle').onclick=()=>{show=!show;render()};
+$('total').textContent=D.events[0].before+' → '+D.events.at(-1).after+' HP';
+$('footer').textContent=D.states.length+' 条状态 · '+D.engine.length+' 张引擎图 · '+D.windows.length+' 张可解码窗口图 · '+D.excluded.length+' 张无可读色码，已排除。仅统计 P1BEGIN 至 P1END 之间的事件。';
+function render(){
+ let f=D.engine[i],e=D.events[i-1],k=src===3?win:src===2?f.first:f.window,w=D.windows[k],v=src===0?f:w,s=state(v),o=s.objects[role],d=Math.round((state(w).t-state(f).t)*1000);
+ active('events',i);active('sources',src);active('roles',Object.keys(roleNames).indexOf(role));$('sample').value=src===3?String(k):'';
+ $('photo').src=v.file;$('raw').href=v.file;$('pin').hidden=!show;$('toggle').textContent=show?'隐藏落点':'显示落点';$('pinName').textContent=roleNames[role];$('pin').style.left=o.px/25.6+'%';$('pin').style.top=o.py/14.4+'%';
+ $('stamp').textContent=v.file+'　·　状态 #'+s.n+'　·　'+sec(s.t);
+ $('msg').textContent='镜头 ('+s.camera.join(', ')+')　视距 4200　·　'+(src===0?'截图请求 '+sec(f.request.t):'窗口读取时已收到 '+w.request+' 次截图请求');
+ $('eventName').textContent=title(i)+(e?'　·　逻辑结算 '+sec(e.t):'　·　首次攻击前的采样');
+ $('health').textContent=(e?e.before+' → '+e.after:s.objects.enemy.hp)+' HP';
+ $('eventText').textContent=e?'弓臂 '+e.bow+' 对巨蝎 '+e.target+' 造成 '+(e.before-e.after)+' 点伤害。距离 '+e.range+'，射程 600。':'巨蝎正靠近射击塔。点击上方任一击查看伤害前后。';
+ $('attrs').innerHTML=Object.entries({'实例':o.id,'模型':o.model,'世界 XY':o.x+' , '+o.y,'屏幕坐标':o.px+' , '+o.py,'实例生命':o.hp}).map(([a,b])=>'<dt>'+a+'</dt><dd>'+b+'</dd>').join('');
+ $('pair').innerHTML=[f,w].map((a,j)=>'<a class="crop" target="_blank" href="'+a.file+'"><img alt="战斗局部" src="'+a.file+'"><span>'+(j?'窗口':'引擎')+' · '+a.file+' · #'+a.state+'</span></a>').join('');
+ $('hint').textContent=(w.state===f.state?'状态编号相同。':'窗口图所对应的逻辑时间比引擎图'+(d>0?'晚':'早')+Math.abs(d)+' 毫秒。')+(i===4&&w.state===f.state?'对照两张图的弓臂朝向。同一状态编号下，动画姿态仍可不同。':'上方对象信息按当前图片自己的编号读取。点击局部可看未标注原图。');
+ $('log').textContent='C05 / '+D.meta.tag+'\n'+(e?'结算前 #'+e.pre+'　'+sec(D.states[e.pre-1].t)+'　'+e.before+' HP\n结算后 #'+e.post+'　'+sec(D.states[e.post-1].t)+'　'+e.after+' HP\n':'')+'截图请求 #'+f.request.n+'　'+sec(f.request.t)+'　请求时状态 #'+f.request.state+'\n引擎图 #'+f.state+'　窗口图 #'+w.state+'\n对象 '+roleNames[role]+'　单位类型 '+o.key+'　实例 '+o.id+'　模型 '+o.model;
+}render()
+</script></html>

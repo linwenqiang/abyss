@@ -1,0 +1,15 @@
+{
+  "id": "v01-arch",
+  "title": "V0.1 · 采木、建墙、守三波",
+  "category": "当前试玩",
+  "design": "新架构基线",
+  "technical": "L0–L2 有通过记录",
+  "inherit": "建筑者、4200 自由镜头、底栏 03。按 F8 调试，右上角重开。",
+  "next": "保留当前可玩基线。界面纠偏在 #30 的隔离副本中进行。",
+  "source": "V0.1 试玩清单与 #27 架构质量再验证版。双击 outputs 下同名快捷方式。",
+  "files": [
+    "outputs/V0.1-新架构验证版-试玩清单.md",
+    "outputs/开始试玩-V0.1新架构版.lnk",
+    "work/v01_arch/bundle.py"
+  ]
+}

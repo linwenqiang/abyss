@@ -12,7 +12,9 @@ $path=Join-Path $root '开始试玩-V0.4调试台与自由构筑.lnk'
 $entry=$path
 if(Test-Path -LiteralPath $entry){
     if(!$PreviousBuild -or $PreviousBuild -eq $Build){throw 'Existing shortcut'}
-    $backup=Join-Path $root "V0.4/开始试玩-调试台与自由构筑-$PreviousBuild.lnk"
+    $history=Join-Path $root '历史试玩入口'
+    [void][IO.Directory]::CreateDirectory($history)
+    $backup=Join-Path $history "开始试玩-调试台与自由构筑-$PreviousBuild.lnk"
     $path=Join-Path $dir '开始试玩.lnk'
     if((Test-Path -LiteralPath $backup) -or (Test-Path -LiteralPath $path)){throw 'Existing backup or candidate'}
 }

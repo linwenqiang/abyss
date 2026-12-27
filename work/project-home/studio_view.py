@@ -234,7 +234,7 @@ def controls(img,mode,scale,hint,undo,redo,hover=''):
     for j in (5,0,-5):
         d.polygon([(43,32+j),(53,37+j),(43,42+j),(33,37+j)],fill='#ffffff' if j<0 else '#b1d1ff',outline=BLUE)
     label(d,69,38,'来自深渊',16,INK,True)
-    label(d,151,39,'0.5.2' if compact else '版本画板  0.5.2',12,MUTED)
+    label(d,151,39,'0.8' if compact else '设计全貌  0.8',12,MUTED)
     def btn(name,x,y,ww,s='',active=False,enabled=True):
         actions[name]=(x,y,ww,34)
         if active or hover==name:d.rounded_rectangle((x,y,x+ww-1,y+34),8,fill='#e8efff' if active else '#f1f4fa')
@@ -261,14 +261,15 @@ def controls(img,mode,scale,hint,undo,redo,hover=''):
     block(x,y,203,44)
     btn('minus',x+4,y+5,36);btn('percent',x+40,y+5,57,f'{scale:.0%}')
     btn('plus',x+98,y+5,36);btn('fit',x+136,y+5,62,'全貌')
-    nav=[('archive','历史'),('gallery','交付对照'),('review','待审'),('future','后续'),('studio','创作区')]
-    step=55 if compact else 71
+    nav=[('world','世界'),('systems','玩法'),('input','交互'),('art','美术'),('future','分镜'),
+         ('archive','主线'),('gallery','界面'),('review','塔' if compact else '射击塔'),('studio','创作区')]
+    step=46 if compact else 67
     nav.append(('library','成果库'))
     width=step*len(nav)+30
     block(18,h-60,width,44)
     x=25
     for key,title in nav:
-        ww=step+(16 if key=='gallery' else 0)
+        ww=step
         actions[key]=(x,h-55,ww,34)
         if hover==key:d.rounded_rectangle((x,h-55,x+ww-1,h-21),8,fill='#e8efff')
         label(d,x+ww/2,h-39,title,13 if compact else 14,BLUE if key=='studio' else '#32496a',True,'mm')

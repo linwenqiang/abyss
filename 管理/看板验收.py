@@ -11,6 +11,9 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'work/project-home'))
 import board
+import design_atlas
+from itertools import combinations
+from tempfile import TemporaryDirectory
 from PIL import Image
 
 
@@ -36,10 +39,11 @@ rows = json.loads((ROOT / '管理/成果.json').read_text(encoding='utf-8-sig'))
 html = page.read_text(encoding='utf-8')
 parser = Archive()
 parser.feed(html)
-assert rows and sorted(r['id'] for r in rows) == sorted(parser.ids)
-assert len(set(parser.ids)) == len(rows)
+assert len({r['id'] for r in rows}) == len(rows)
+assert parser.ids == ['v02-plan','v01-arch','terrain-02','v02-ui29','v02-tower31','v02-f8']
+assert set(parser.ids) <= {r['id'] for r in rows}
 assert parser.paths
-print('成果与本地引用检查通过',len(rows),len(parser.paths))
+print('成果与本地引用检查通过',len(parser.ids),len(parser.paths))
 
 for width in (760,1024,1440):
     actions = board.v.controls(Image.new('RGB',(width,620)),'pick',1,'',False,False,None)
@@ -48,6 +52,33 @@ for width in (760,1024,1440):
     assert x >= actions['studio'][0] + actions['studio'][2]
 b = board.Board()
 assert b.project
+assert {c['group'] for c in b.project} == {'主线','界面','射击塔','探索','世界','玩法','交互','美术'}
+assert len({c['key'] for c in b.project}) == len(b.project)
+assert all(c['path'] and c['path'].is_file() for c in b.project if c['style']=='picture')
+assert all(c['style']!='archive' for c in b.project)
+rules = [c for c in b.project if c['style']=='rule']
+assert {c['key'].removeprefix('rule-') for c in rules} == set(design_atlas.OVERVIEW)
+for c in b.project:
+    if c.get('source'):
+        src=(ROOT/c['source']).resolve()
+        assert c['source'] in design_atlas.SOURCES.values() and src.is_relative_to(ROOT) and src.is_file()
+    if c['style']=='rule':
+        assert all(board.v.font(25).getlength(line) <= c['w']-50 for line in c['lines'][1:4])
+        assert board.v.font(38,True).getlength(c['summary']) <= c['w']-34
+for a,c in combinations(b.project,2):
+    assert any(i[k]+i[j]<=l[k] for k,j in [('x','w'),('y','h')] for i,l in [(a,c),(c,a)]),(a['key'],c['key'])
+with TemporaryDirectory(dir=ROOT/'work') as tmp:
+    view=board.Board(base=Path(tmp),size=(1440,900))
+    for action,group in [('world','世界'),('systems','玩法'),('input','交互'),('art','美术'),('future','探索'),('archive','主线'),('gallery','界面'),('review','射击塔')]:
+        view.command(action)
+        view.interrupt()
+        for card in view.project:
+            if card['group']==group:
+                x,y,w,h=view.bounds(card)
+                assert 0<=x<x+w<=view.width and 60<=y<y+h<=view.height-60,(action,card['key'])
+    view.overview()
+    assert view.refresh()
+print('全貌规则、来源、布局和八区定位通过',len(rules))
 with patch.object(board.os,'startfile') as call:
     b.command('library')
     call.assert_called_once_with(str(page))

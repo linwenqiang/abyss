@@ -260,20 +260,46 @@ def draw(c,level):
             v.label(d,x+ww/2,y+hh/2,v.clip(blank,23,ww-20),23,SLATE,False,'mm')
     k=c['style']
     tone=c.get('tone',SLATE)
-    if k=='heading':
+    if k=='rule':
+        base=v.panel(w,h,r=16).copy()
+        card=base.crop((v.PAD,v.PAD,v.PAD+w,v.PAD+h));d=ImageDraw.Draw(card)
+        d.rounded_rectangle((0,18,7,h-18),3,fill=tone)
+        if tiny:
+            text(30,78,c['caption'],48,INK,True,w-53)
+            text(30,172,c.get('summary',c['foot']),38,tone,True)
+        else:
+            text(26,38,c['caption'],32,INK,True,w-236)
+            v.label(d,w-26,38,c['foot'],24,tone,True,'rm')
+            for i,line in enumerate(c['lines'][1:4]):
+                text(26,91+40*i,line,25,INK,False,w-50)
+            text(26,223,'依据  /  '+c['source_name'],19,SLATE)
+            v.label(d,w-25,223,'双击看细则',19,SLATE,False,'rm')
+    elif k=='scale':
+        base=v.panel(w,h,r=14).copy()
+        card=base.crop((v.PAD,v.PAD,v.PAD+w,v.PAD+h));d=ImageDraw.Draw(card)
+        text(18,32,c['caption'],31,INK,True)
+        v.label(d,w-18,32,c['foot'],22,tone,True,'rm')
+        lo,hi=map(float,c['lines'][1].split('–'))
+        d.rounded_rectangle((38,217-round(92*hi),100,217),6,fill='#d5e6f5')
+        d.rounded_rectangle((38,217-round(92*lo),100,217),6,fill=tone)
+        d.line((19,125,w-18,125),fill='#7991aa',width=2)
+        text(118,102,'建筑者  1.0',21,SLATE)
+        text(118,180,c['lines'][1],32,INK,True)
+        text(18,260,c['lines'][2],23,SLATE)
+    elif k=='heading':
         code=c.get('code','')
         start=0
         if code:
-            n=36 if far else 31
+            n=48 if tiny else 36 if far else 31
             span=round(v.font(n,True).getlength(code))+37
             if c['key']=='now':
                 d.rounded_rectangle((0,6,span,70),15,fill=BLUE)
                 text(18,37,code,n,'white',True)
             else:text(0,37,code,n,tone,True)
             start=span+14 if c['key']=='now' else span-10
-        size=29 if far else 24
+        size=35 if tiny else 29 if far else 24
         end=w-int(v.font(size,True).getlength(c['sub']))-34
-        text(start,37,c['headline'],40 if far else 35,INK,True,max(12,end-start-19))
+        text(start,37,c['headline'],54 if tiny else 40 if far else 35,INK,True,max(12,end-start-19))
         d.ellipse((end,31,end+12,43),fill=tone)
         right(37,c['sub'],size,tone)
     elif k=='archive':
@@ -290,6 +316,18 @@ def draw(c,level):
         tag=c.get('foot','')
         text(13,h-23,c['caption'],n+1,INK,True,w-37-v.font(n,True).getlength(tag))
         v.label(d,w-13,h-23,tag,n,tone,True,'rm')
+    elif k=='status':
+        base=v.panel(w,h,r=14).copy()
+        card=base.crop((v.PAD,v.PAD,v.PAD+w,v.PAD+h));d=ImageDraw.Draw(card)
+        d.rounded_rectangle((0,17,6,h-17),3,fill=tone)
+        if tiny:
+            text(24,h*.30,c['caption'],38,INK,True,w-44)
+            text(24,h*.72,c['foot'],34,tone,True,w-44)
+        else:
+            text(26,37,c['caption'],28,INK,True,w-195)
+            v.label(d,w-24,37,c['foot'],22,tone,True,'rm')
+            for i,line in enumerate(c['lines'][1:]):
+                text(26,87+39*i,line,22,SLATE,False,w-48)
     elif k=='checks':
         text(0,23,c['caption'],28,INK,True)
         flags=c['flags']

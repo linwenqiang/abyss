@@ -38,10 +38,12 @@ def card(row):
 
 def build():
     rows = json.loads((ROOT / '管理/成果.json').read_text(encoding='utf-8-sig'))
-    groups = {'当前成果与候选': [], '历史存档': []}
+    groups = {'项目进度': [], 'V0.2 · 拍板记录与开发验收': []}
+    by_id = {r['id']:r for r in rows}
+    rows = [by_id[k] for k in ('v02-plan','v01-arch','terrain-02','v02-ui29','v02-tower31','v02-f8')]
     for row in rows:
-        historical = any(w in row['category'] + row['design'] for w in ('历史','归档','淘汰','已替代','已废弃','已否决'))
-        groups['历史存档' if historical else '当前成果与候选'].append(card(row))
+        group = 'V0.2 · 拍板记录与开发验收' if row['category'] in ('美术拍板','开发验收') else '项目进度'
+        groups[group].append(card(row))
     sections = ''.join(f'<section><h2>{name}</h2><div class="grid">{"".join(parts)}</div></section>'
                        for name, parts in groups.items() if parts)
     options = ''.join(f'<option>{e(k)}</option>' for k in dict.fromkeys(r['category'] for r in rows))

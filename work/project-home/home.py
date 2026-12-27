@@ -46,12 +46,22 @@ def cells(text):
 
 
 def load_release():
+    baseline = ROOT / 'CURRENT_BASELINE.md'
+    if baseline.is_file():
+        entry = re.search(r'Native-(\d+).*?\]\(outputs/(开始试玩-V([0-9.]+)[^/]+\.lnk)\)', read(baseline))
+        if entry:
+            tag, name, version = entry.groups()
+            doc = ref(OUT / f'V{version}/验真/{tag}/试玩验收.md')
+            return dict(v=version, code='V'+version.replace('.', ''), name=name.split(version,1)[1][:-4],
+                        route=[], change='Native-'+tag, rows=[], chart='', shortcut=alias(name),
+                        doc=doc, report=doc, brief='按 F8 调试，试玩后直接口述反馈。')
     md = read(OUT / '来自深渊-版本清单.md')
     head = md.split('## 旧版本留档', 1)[0]
     ver = re.search(r'^# .+?Demo\s+([0-9.]+)', head, re.M)
-    if not ver:
+    arch = '**当前试玩 → [V0.1 新架构验证版' in head
+    if not ver and not arch:
         raise ValueError('未能识别当前版本号')
-    v = ver[1]
+    v = '0.1' if arch else ver[1]
     route = []
     for row in cells(head):
         if len(row) != 4:
@@ -59,6 +69,12 @@ def load_release():
         m = re.match(r'(\d+(?:\.\d+)*)\s+(.+)', row[1])
         if m:
             route.append(dict(v=m[1], title=m[2], status=row[0], change=row[2], test=row[3]))
+    if arch:
+        doc = ref(OUT / 'V0.1-新架构验证版-试玩清单.md')
+        return dict(v=v, code='V01', name='采木、建墙、守三波', route=route,
+                    change='新架构验证版 · 4200 自由镜头', rows=[], chart='',
+                    shortcut=alias('开始试玩-V0.1新架构版.lnk'), doc=doc, report=doc,
+                    brief='按 F8 调试，点右上角重开本局。')
     current = next((x for x in route if x['v'] == v), {})
     f7 = [a for a in cells(head) if len(a) == 3 and a[0].isdigit()]
     link = re.search(r'\]\((开始试玩-[^)]+\.lnk)\)', head)
@@ -163,8 +179,13 @@ def collect():
     v, code = release['v'], release['code']
     script = OUT / f'Y3-Abyss-Demo{code}/Abyss{code}/maps/EntryMap/script'
     reader = ROOT / f'work/demo{code}/report/read_feedback.py'
-    release['flags'], release['feedback'] = feedback(script, code, release['rows'], reader)
-    release['run'], release['runAt'] = game_trace(script, code)
+    if code.startswith('V') and code != 'V01':
+        release.update(flags=[], feedback='试玩后直接口述反馈。', run='本地验收记录见试玩包。', runAt='')
+    elif code == 'V01':
+        release.update(flags=[], feedback='试玩后直接口述反馈。', run='原清单 L0–L2 通过，L3 未跑。', runAt='')
+    else:
+        release['flags'], release['feedback'] = feedback(script, code, release['rows'], reader)
+        release['run'], release['runAt'] = game_trace(script, code)
     project = data(BASE / 'decisions.json')
     entries = project['decisions']
     assert len({t['id'] for t in entries}) == len(entries) and project['focus'] in {t['id'] for t in entries}

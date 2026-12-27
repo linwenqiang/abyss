@@ -92,3 +92,20 @@ __pycache__/
 !/work/v04/
 !/work/v04/*.md
 !/work/v04/*.ps1
+!/work/y3-vision/
+!/work/y3-vision/*.cs
+!/work/y3-vision/*.csproj
+!/work/y3-vision/README.md
+!/work/y3-vision/battle.html
+!/work/y3-vision/guard.csv
+!/work/y3-vision/guard-step.csv
+# 本地工作树、历史实物与中间产物
+/baseline-legacy-audit/
+/first-construct-switch/
+/v04-8413-independent-review/
+/v04-controller-fix/
+/archive/codex-legacy/*
+!/archive/codex-legacy/README.md
+!/archive/codex-legacy/index.tsv
+/work/v04/stage/
+/work/v04/private/

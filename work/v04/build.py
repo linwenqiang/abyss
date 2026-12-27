@@ -108,7 +108,8 @@ def build(outputs, tag, scene=None):
     sc = root / MAP / 'script'
     (sc / '.log').mkdir()
     assert not list(sc.glob('*.lua')) or {p.name for p in sc.glob('*.lua')} <= files.keys()
-    manifest = dict(source={k: check.sha(v) for k, v in files.items()}, baseline=BASE_GMP)
+    commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=W, text=True).strip()
+    manifest = dict(commit=commit, source={k: check.sha(v) for k, v in files.items()}, baseline=BASE_GMP)
     if scene:
         from private_scene import instrument
         instrument(files, scene, manifest)

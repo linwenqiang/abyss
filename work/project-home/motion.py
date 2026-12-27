@@ -221,7 +221,9 @@ class Motion:
         # in motion. Only the interpolation filter changes at idle.
         if not cv2:
             return original.resize(size,Image.Resampling.BILINEAR)
+        # One sampling buffer per card. Switching detail replaces the
+        # other level instead of evicting unrelated visible cards.
         if key not in self.samples:
+            self.samples.pop((key[0],-key[1]),None)
             self.samples[key]=np.asarray(original)
-            if len(self.samples)>72:self.samples.popitem(last=False)
         return Image.fromarray(cv2.resize(self.samples[key],size,interpolation=cv2.INTER_LINEAR))

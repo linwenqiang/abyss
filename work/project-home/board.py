@@ -5,6 +5,7 @@ from urllib.parse import unquote
 BASE=Path(__file__).resolve().parent
 sys.path.insert(0,str(BASE))
 import home
+import current_scene
 from PIL import Image,ImageTk,ImageDraw
 import importlib.util
 import hashlib
@@ -26,7 +27,7 @@ def handoff():
  path=home.ROOT/'work/handoff.py'
  return load_handoff(path,path.stat().st_mtime_ns)
 
-SAFE_EXT={'.md','.txt','.png','.jpg','.jpeg','.webp','.bmp','.gif','.pdf'}
+SAFE_EXT={'.md','.txt','.png','.jpg','.jpeg','.webp','.bmp','.gif','.pdf','.mp4'}
 def safe_asset(path,expected=None):
  try:
   p=Path(path).resolve()
@@ -239,6 +240,7 @@ from motion import Motion, background
 from tuning import Tuning
 
 class Board(Motion):
+    reader=None
     surface=None
     use_native=None
 
@@ -255,7 +257,7 @@ class Board(Motion):
         self.cursor=None;self.pending=None;self.actions={};self.paths=[]
         self.viewport=self.state.get('viewport')
         self.old_camera=self.state.get('prior_camera')
-        if self.state.get('board_version') not in ('0.4','0.5') and self.state.get('camera'):
+        if self.state.get('board_version') not in ('0.4','0.5','0.6','0.7') and self.state.get('camera'):
             if self.old_camera and self.state.get('board_version')=='0.3':
                 self.state.setdefault('camera_before_03',self.old_camera)
                 self.state.setdefault('viewport_before_03',self.state.get('prior_viewport'))
@@ -266,7 +268,7 @@ class Board(Motion):
                 all(type(a) in (float,int) and abs(a)<1e8 for a in self.old_camera)
                 and .001<=self.old_camera[0]<=16):
             self.old_camera=None
-        try:self.project=cards(home.collect())
+        try:self.project=current_scene.collect()
         except (ValueError,KeyError,TypeError,IndexError,AttributeError,AssertionError,OSError) as exc:
             self.project=[]
             self.error='项目资料不可用，个人画布已保留。请刷新  ·  '+str(exc)
@@ -287,7 +289,7 @@ class Board(Motion):
 
     def mount(self):
         root=self.root
-        root.title('来自深渊  ·  版本画板 0.5.2')
+        root.title('来自深渊  ·  游戏设计全貌 0.8')
         root.geometry('%dx%d'%(min(1540,root.winfo_screenwidth()-60),min(970,root.winfo_screenheight()-108)))
         root.minsize(760,520)
         self.cv=tk.Canvas(root,bg=v.BG,highlightthickness=0)
@@ -300,16 +302,15 @@ class Board(Motion):
         self.cv.bind('<Double-Button-1>',self.double)
         for key,action in {'n':'note','i':'image','l':'link','v':'pick','f':'fit','Home':'home','Escape':'pick',
                            'Delete':'delete','Control-z':'undo','Control-y':'redo','Control-f':'search','F5':'refresh','F8':'tuning','Return':'open'}.items():
-            root.bind('<'+key+'>',lambda e,a=action:self.command(a))
+            root.bind('<'+key+'>',lambda e,a=action:self.shortcut(e,a))
         root.protocol('WM_DELETE_WINDOW',self.close)
 
     def initial(self):
         camera=self.state.get('camera')
-        # An empty legacy view may point into the old dashboard. Keep its camera
-        # accessible, and preserve every saved position, including tiny offsets.
-        near_origin=all(k=='now' and abs(x)<32 and abs(y)<32 for k,(x,y) in self.pos.items())
-        migrate=(self.state.get('board_version') not in ('0.4','0.5') and near_origin
-                 and not self.state['edges'] and not self.state['objects'])
+        migrate=self.state.get('board_version')!='0.7' and not (self.state['objects'] or self.state['edges'])
+        if self.project and (migrate or not camera):
+            self.overview()
+            return
         if camera and not migrate:
             self.z,self.ox,self.oy=camera
             if isinstance(self.viewport,list) and len(self.viewport)==2 and all(type(n)==int and 0<n<100000 for n in self.viewport):
@@ -333,13 +334,17 @@ class Board(Motion):
         if abs(x)>80 or abs(y)>80:
             self.z,self.ox,self.oy=camera_for((x-30,y-60,x+c['w']+30,y+c['h']+30),self.width,self.height,1.2)
         else:
-            self.z,self.ox,self.oy=camera_for(scene.HOME,self.width,self.height,1.62)
+            self.z,self.ox,self.oy=camera_for(current_scene.HOME,self.width,self.height,1.62)
         self.default_camera=False
     def resize(self,e):
         if min(e.width,e.height)<10:return
+        if self.reader and self.reader.key:
+            self.reader.frame.place_configure(width=min(530,round(e.width*.46)))
         if (e.width,e.height)==(self.width,self.height) and getattr(self,'img',None):return
         self.interrupt();self.cancel_detail();self.quick=False
-        if self.default_camera:self.width,self.height=e.width,e.height;self.overview()
+        if self.default_camera:
+            self.width,self.height=e.width,e.height
+            self.overview()
         else:
             if self.viewport:
                 self.ox+=(e.width-self.width)/2;self.oy+=(e.height-self.height)/2
@@ -375,30 +380,35 @@ class Board(Motion):
             if min(distance(x,y,p,q) for p,q in zip(pts,pts[1:]))<8:return edge
     def bitmap(self,c):
         z=self.z
-        # Keep typography and positions continuous across zoom thresholds.
-        level=1
+        level=-1 if z<.33 and c.get('style') in ('rule','heading','status') else 1
         k=(c['key'],level)
+        # A cold detail level is typeset by Motion.refine after the gesture.
+        # Use the same card geometry from the warm level while moving.
+        if self.quick and k not in self.cache and (k[0],-level) in self.cache:
+            k=(k[0],-level)
         if k not in self.cache:
             self.cache[k]=v.card_image(c,level)
-            if len(self.cache)>72:self.cache.popitem(last=False)
+        # Only two levels per card, both invalidated by sync(). Evicting
+        # anything in the visible set makes the next traversal miss every tile.
         original=self.cache[k];w,h=original.size
         size=(max(1,round(w*z)),max(1,round(h*z)))
+        idx=(k,size)
         if self.quick:
+            if idx in self.scaled:return self.scaled[idx]
             if self.animation:return self.preview_tile(original,k,size)
-            idx=(k,size)
             if idx not in self.recent:
                 self.recent[idx]=self.preview_tile(original,k,size)
-                while len(self.recent)>1 and (len(self.recent)>80 or sum(t.width*t.height for t in self.recent.values())>6000000):
+                while len(self.recent)>1 and sum(t.width*t.height for t in self.recent.values())>max(6_000_000,2*self.width*self.height):
                     self.recent.popitem(last=False)
+            self.recent.move_to_end(idx)
             return self.recent[idx]
-        idx=(k,size)
         if idx not in self.scaled:
             tile=original.resize(size,Image.Resampling.LANCZOS)
             if z>=1.14 and c.get('path') and c.get('style') in ('picture','archive','stage'):
                 x,y,ww,hh=scene.image_area(c)
                 v.frame(tile,c['path'],round((v.PAD+x)*z),round((v.PAD+y)*z),round(ww*z),round(hh*z))
             self.scaled[idx]=tile
-            while len(self.scaled)>80 or sum(x.width*x.height for x in self.scaled.values())>16_000_000 and len(self.scaled)>1:
+            while len(self.scaled)>1 and sum(x.width*x.height for x in self.scaled.values())>max(16_000_000,2*self.width*self.height):
                 self.scaled.popitem(last=False)
         self.scaled.move_to_end(idx)
         return self.scaled[idx]
@@ -456,7 +466,7 @@ class Board(Motion):
         if self.error:return self.error
         if self.mode=='link':return '点选另一个对象完成连线  ·  Esc 取消' if self.start else '依次点选两个对象  ·  Esc 取消'
         if self.mode in ('note','image'):return '单击画布选择放置位置   ·   Esc 取消'
-        tips={'archive':'查看历次发布','future':'定位后续方向与讨论','gallery':'对照当前试玩与下一版交付','review':'定位本版送审稿','studio':'定位个人创作，便签与连线不会派发任务','note':'新建便签  N','image':'导入本地图片  I','link':'连接对象  L','home':'回到当前版本  Home','fit':'缩放至全貌  F',
+        tips={'world':'世界观与核心玩法循环','systems':'采集、建造、波次与战斗','art':'模型、剪影和尺寸比例','input':'界面、镜头、输入与调试台','archive':'定位当前工单与依赖','future':'定位四人分镜和最新生态','gallery':'查看本版界面基线','review':'查看射击塔与战场反馈','studio':'定位个人创作，便签与连线不会派发任务','note':'新建便签  N','image':'导入本地图片  I','link':'连接对象  L','home':'回到当前版本  Home','fit':'缩放至全貌  F',
               'library':'打开成果库 · 查看原件和采用范围','search':'查找卡片  Ctrl + F','undo':'撤销  Ctrl + Z','redo':'重做  Ctrl + Y','percent':'恢复 100%','refresh':'刷新项目资料  F5'}
         if self.hover in tips:return tips[self.hover]
         if self.edge:return '已选中连线   ·   Delete 删除   ·   Ctrl + Z 撤销'
@@ -495,7 +505,7 @@ class Board(Motion):
     def save(self,later=False):
         if self.pending and self.root:self.root.after_cancel(self.pending);self.pending=None
         self.state['camera']=[self.z,self.ox,self.oy]
-        self.state['board_version']='0.5'
+        self.state['board_version']='0.7'
         self.state['viewport']=[self.width,self.height]
         if later and self.root:
             self.pending=self.root.after(220,self.save)
@@ -510,6 +520,7 @@ class Board(Motion):
             self.dirty=True;self.draw()
             return False
     def close(self):
+        if self.reader:self.reader.close()
         if self.animation:
             self.z,self.ox,self.oy=self.animation[1]
             self.interrupt()
@@ -535,12 +546,16 @@ class Board(Motion):
             dst.append(deepcopy(self.state));self.state=src.pop();self.commit()
     def refresh(self):
         try:
-            fresh=cards(home.collect())
+            fresh=current_scene.collect()
         except (ValueError,KeyError,TypeError,IndexError,AttributeError,AssertionError,OSError) as exc:
             self.error='资料未更新，已保留当前内容  ·  '+str(exc);self.draw();return False
         self.project=fresh
         if not getattr(self,'dirty',False):self.error=self.store.warning
-        self.sync();self.draw();return True
+        self.sync()
+        if self.reader and self.reader.key:
+            if self.reader.key in self.bykey:self.reader.show(self.bykey[self.reader.key])
+            else:self.reader.close()
+        self.draw();return True
     def insert(self,kind,source,xy,color='yellow'):
         key=kind[0]+'-'+uuid4().hex
         obj=dict(key=key,kind=kind)
@@ -626,6 +641,14 @@ class Board(Motion):
         c=self.hit(e.x,e.y)
         if c:self.open_card(c)
         elif not self.edge_hit(e.x,e.y):self.create('note',self.world(e.x,e.y))
+    def shortcut(self,event,name):
+        if self.reader and self.reader.key:
+            if event.keysym=='Escape':
+                self.reader.escape()
+                return 'break'
+            if self.reader.zoom or (isinstance(event.widget,tk.Text) and name in ('delete','open','undo','redo')):
+                return 'break'
+        self.command(name)
     def command(self,name):
         if name not in ('plus','minus','percent'):self.interrupt()
         if name=='tuning':return self.tune.toggle(self.root)
@@ -638,13 +661,9 @@ class Board(Motion):
         elif name=='undo':self.step(True)
         elif name=='redo':self.step(False)
         elif name=='home':self.focus_main();self.selected=self.edge=None;self.travel_from(start)
-        elif name in ('archive','future','gallery','review'):
-            def want(c):
-                if name=='archive':return c.get('style')=='archive' or c['key']=='history'
-                if name=='future':return c['key'] in ('core','route','plan0','plan1','plan2','plan3')
-                if name=='review':return c['key'] in ('pending','reviews-empty') or c.get('group')=='review'
-                return c.get('group') in ('plan','review') or c['key'] in ('stages','progress','art0','art1','now','next','checks','pending') or c['key'].startswith(('game-','isolated-'))
-            chosen=[c for c in self.project if want(c)]
+        elif name in ('archive','future','gallery','review','world','systems','art','input'):
+            group={'archive':'主线','gallery':'界面','review':'射击塔','future':'探索','world':'世界','systems':'玩法','art':'美术','input':'交互'}[name]
+            chosen=[c for c in self.project if c.get('group')==group]
             if chosen:
                 xs=[];ys=[]
                 for c in chosen:
@@ -752,7 +771,12 @@ class Board(Motion):
                 os.startfile(str(self.store.image_path(obj['asset'])))
             except OSError as exc:messagebox.showwarning('图片暂不可用',str(exc),parent=self.root)
             return
-        self.detail(c)
+        if c.get('style') in ('heading','rule','scale','picture','status') and not c.get('ticket'):
+            if self.reader is None:
+                from reader import Reader
+                self.reader=Reader(self,lambda link:safe_asset(pathref(link)))
+            self.reader.show(c)
+        else:self.detail(c)
     def search(self):
         q=self.dialog('定位画板内容')
         ent=tk.Entry(q,width=42,font=('Microsoft YaHei UI',12),bg=v.BG,relief='flat')
@@ -790,9 +814,15 @@ class Board(Motion):
             os.startfile(str(p))
         for label,link in [('打开原资料',c['link']),('打开原图',c['img'])]:
             if link and safe_asset(pathref(link)) and not (c.get('ticket') and link==c['img']):tk.Button(q,text=label,command=lambda p=pathref(link):open_safe(p)).pack(pady=5)
+        if c.get('source'):
+            from design_atlas import SOURCES
+            src=(home.ROOT/c['source']).resolve()
+            if (c['source'] in SOURCES.values() and src.is_relative_to(home.ROOT.resolve())
+                and src.suffix in ('.md','.json') and src.is_file()):
+                tk.Button(q,text='查看依据 · '+src.name,command=lambda:os.startfile(str(src))).pack(pady=5)
         def live_card():
             try:
-                return next((card for card in cards(home.collect()) if card['key']==c['key']),{})
+                return next((card for card in current_scene.collect() if card['key']==c['key']),{})
             except (OSError,ValueError,TypeError,KeyError,IndexError,AttributeError,AssertionError):
                 return {}
         def show_preview(origin):

@@ -76,8 +76,7 @@ button.on{{
   overflow:hidden;
 }}
 #img{{
-  max-width:100%;max-height:100%;
-  width:auto;height:auto;
+  width:100%;height:100%;
   object-fit:contain;display:block;
 }}
 </style>
@@ -87,6 +86,7 @@ button.on{{
   <div class="tabs" id="tabs"></div>
   <div id="desc"></div>
   <span class="keys">1–9 切图 · ←/→ 翻页 · H 隐藏顶栏</span>
+  <button id="fullBtn" title="双击画面或按 F 全屏，Esc 退出">全屏看图</button>
   <button id="hideBtn" title="快捷键 H">隐藏顶栏</button>
 </div>
 <div id="stage">
@@ -117,7 +117,18 @@ function show(i) {{
 }}
 
 hideBtn.addEventListener('click', () => document.body.classList.toggle('hide-bar'));
+const stage = document.getElementById('stage');
+function toggleFull() {{
+  if (document.fullscreenElement) return document.exitFullscreen();
+  return stage.requestFullscreen();
+}}
+document.getElementById('fullBtn').addEventListener('click', toggleFull);
+stage.addEventListener('dblclick', toggleFull);
 document.addEventListener('keydown', e => {{
+  if (e.key.toLowerCase() === 'f' && !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) {{
+    toggleFull();
+    return;
+  }}
   if (e.key >= '1' && e.key <= '9') {{
     const n = Number(e.key) - 1;
     if (n < SLIDES.length) show(n);

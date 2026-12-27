@@ -1,0 +1,16 @@
+{
+  "id": "rain-gate-01",
+  "title": "雨隙守口 01 · 单人封口",
+  "category": "隔离试验",
+  "design": "探针收口 · 仅留档",
+  "technical": "交付版录到第二波",
+  "inherit": "Q 补墙，观察巨蝎绕行。队友定点协防，两座弩塔固定。工作副本跑完三波，未跑主线回归。",
+  "next": "制作人要求原位保留，不新增工单、不写复盘。画面和实际操作体验仍有差距。",
+  "source": "「制作 Y3 角色实机演示」收口指令。Rain28 交付版录到第二波，工作副本完成三波。",
+  "files": [
+    "outputs/RainGate01/实机.mp4",
+    "outputs/RainGate01/先读我.md",
+    "outputs/RainGate01/实机.png",
+    "outputs/开始试玩-雨隙守口01.lnk"
+  ]
+}
