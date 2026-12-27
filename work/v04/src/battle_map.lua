@@ -27,8 +27,8 @@ function M.direction(x,y)
     return names[index],arrows[index]
 end
 local function live(u) return u and u:is_exist() and u:is_alive() end
-function M.scan(hero,parts,nodes,entries,enemies,event,ended)
-    local view={points={}}
+function M.scan(hero,parts,nodes,entries,enemies,event,ended,manual)
+    local view={points={},total=0,enemyCounts={enemy=0,elite=0,boss=0}}
     if ended or not live(hero) then return view end
     local function add(kind,x,y)
         local p={kind=kind,x=x,y=y}
@@ -43,15 +43,21 @@ function M.scan(hero,parts,nodes,entries,enemies,event,ended)
     for _,w in ipairs(parts) do if w.hp>0 then add('base',w.x,w.y) end end
     local q=hero:get_point()
     local hx,hy=q:get_x(),q:get_y()
-    local closest
+    local closest,extra,extraDistance
     for _,u in ipairs(enemies) do
         if live(u) then
             local k=tide.get(u)
             local mark=point(k and k.boss and 'boss' or k and meme.count(k)>0 and 'elite' or 'enemy',u:get_point())
             local d=(mark.x-hx)^2+(mark.y-hy)^2
-            if not closest or d<closest then closest,view.enemy=d,mark end
+            view.total=view.total+1
+            view.enemyCounts[mark.kind]=view.enemyCounts[mark.kind]+1
+            -- 余敌只统计波内怪。侧翼事件独立指路，不让离人更近的游荡精英改写主波来向。
+            if manual and manual[u] then
+                if not extraDistance or d<extraDistance then extraDistance,extra=d,mark end
+            elseif not closest or d<closest then closest,view.enemy=d,mark end
         end
     end
+    if not view.enemy and not (event and event.id=='raid') then view.enemy=extra end
     view.hero=add('hero',hx,hy)
     if event and event.phase~='result' and event.x then
         view.event=add('event',event.x,event.y)
@@ -63,11 +69,30 @@ function M.scan(hero,parts,nodes,entries,enemies,event,ended)
     return view
 end
 
+-- 投影在屏内却被底栏、轮盘或地图挡住时，与真正离屏的单位共用安全边缘。
+function M.edge(x,y,width,height,margin)
+    local right=x>width-315
+    local bottom=right and 305 or x<222 and 244 or 160
+    local top=x<140 and 163 or x<520 and 76 or math.abs(x-width/2)<270 and 106 or 0
+    local panelX,panelY,panelW,panelH=require('camera_panel').bounds()
+    local covered=panelX and x>=panelX and x<=panelX+panelW and y>=panelY and y<=panelY+panelH
+    if not covered and x>=0 and x<=width and y>=bottom and y<=height-top then return end
+    local dx,dy=x-width/2,y-height/2
+    local inset=dy>0 and math.max(top,135) or math.max(bottom,222)
+    local factor=math.min((width/2-margin)/math.max(.01,math.abs(dx)),
+        (height/2-inset-margin)/math.max(.01,math.abs(dy)))
+    if panelX and dx>0 and width/2+dx*factor>panelX-margin and height/2+dy*factor>panelY-margin then
+        factor=(panelX-margin-width/2)/dx
+    end
+    return width/2+dx*factor,height/2+dy*factor,math.atan(dy,dx)
+end
 local dark,cyan,gold,red={7,24,30},{85,232,245},{255,198,73},{255,57,68}
 local styles={
     wood={5,{126,204,118},45},ore={8,gold,45},base={6,cyan},hero={8,{242,253,255},45},
     enemy={5,red},elite={7,red,45},boss={9,{255,46,74},45},gate={4,{249,128,61}},
 }
+local layers={enemy=58,elite=60,base=62,boss=64,hero=67}
+local compact={enemy=3,elite=3.5,base=5,boss=7,hero=7}
 local sprite=require 'projected_sprite'
 function M.new(root)
     local pins,previous={},0
@@ -98,20 +123,20 @@ function M.new(root)
                 local x,y=M.project(p.x,p.y)
                 local style=styles[p.kind]
                 if p.kind=='event' then
-                    local span=7+math.sin(y3.game.current_game_run_time()*5)
+                    local span=(view.total>12 and 11 or 7)+math.sin(y3.game.current_game_run_time()*5)
                     for _,side in ipairs({-1,1}) do
-                        pin(x+side*span,y,2,6,p.color,0,255,65)
-                        pin(x,y+side*span,6,2,p.color,0,255,65)
+                        pin(x+side*span,y,2,6,p.color,0,255,69)
+                        pin(x,y+side*span,6,2,p.color,0,255,69)
                     end
                 else
                     local size,color,angle=table.unpack(style)
-                    local priority=p.kind=='hero' or p.kind=='boss' or p.kind=='elite'
-                    local z=priority and 61 or 58
+                    if view.total>12 then size=compact[p.kind] or size end
+                    local z=layers[p.kind] or 58
                     local edge=p.kind=='elite' and gold or p.kind=='boss' and {255,226,213} or p.kind=='hero' and cyan or dark
                     pin(x,y,size+2,size+2,edge,angle,255,z-1)
                     pin(x,y,size,size,color,angle,255,z)
-                    if p.kind=='hero' then pin(x,y,4,4,{14,111,146},45,255,62)
-                    elseif p.kind=='boss' then pin(x,y,3,3,dark,45,255,62)
+                    if p.kind=='hero' then pin(x,y,4,4,{14,111,146},45,255,z+1)
+                    elseif p.kind=='boss' then pin(x,y,3,3,dark,45,255,z+1)
                     elseif p.kind=='gate' then pin(x-3,y,4,1,color,0,235,59) end
                 end
             end
@@ -121,13 +146,9 @@ function M.new(root)
                 local x,y=y3.game.world_pos_to_camera_pos(y3.point.create(p.x,p.y))
                 if not x or not y then return end
                 local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
-                x,y=x/w*width,y/h*height
-                if x>=0 and x<=width and y>=0 and y<=height then return end
-                local dx,dy=x-width/2,y-height/2
-                local factor=math.min((width/2-margin)/math.max(.01,math.abs(dx)),
-                    (height/2-(dy>0 and 135 or 222)-margin)/math.max(.01,math.abs(dy)))
-                x,y=width/2+dx*factor,height/2+dy*factor
-                local angle=math.atan(dy,dx)
+                local angle
+                x,y,angle=M.edge(x/w*width,y/h*height,width,height,margin)
+                if not x then return end
                 for _,sign in ipairs({1,-1}) do
                     local a=angle+sign*.63
                     local u,v=x-9*math.cos(a),y-9*math.sin(a)

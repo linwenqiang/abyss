@@ -252,3 +252,37 @@ do
     y3.game.world_pos_to_camera_pos=old
     health.hide()
 end
+
+-- 开拓者贴身维修，两座带模因的受损构筑与英雄投影近乎重合，实测控件边缘必须分离。
+do
+    local ww,hh=y3.ui.get_window_width(),y3.ui.get_window_height()
+    local geometry=require 'battle_layout'
+    local scale=geometry.scale(ww,hh)
+    local old=y3.game.world_pos_to_camera_pos
+    y3.game.world_pos_to_camera_pos=function(p)
+        return ww/2,hh/2-(p:get_x()==10 and 80*hh/1080 or 0)
+    end
+    local hero={get_point=function()return makePt(10,0)end,get_hp=function()return 315 end,get_attr=function()return 320 end}
+    local tower={x=0,y=0,hp=48,maxHp=288,socket='Z',job={action='维修',work=.8,duration=40,ticks=16}}
+    local farm={x=20,y=10,hp=77,maxHp=144,socket='G'}
+    health.draw(playerObj,{tower,farm},hero,6,.05)
+    local bars={}
+    for _,n in pairs(uiPool) do
+        if visible(n) and n.v4image and n.v4image._img==art.hp_track.id and n._w>70*scale then
+            for _,b in ipairs(bars) do
+                assert(n._x+n._w<=b._x or n._x>=b._x+b._w or n._y+n._h<=b._y or n._y>=b._y+b._h,'overlapping allied bars')
+            end
+            bars[#bars+1]=n
+        end
+    end
+    assert(#bars==3)
+    local tips=require 'tooltip'
+    local width,height=ww*1080/hh/scale,1080/scale
+    local nearX=width/2-500
+    local left,bottom=tips.anchor(nearX,width,height,144,height/2,health.layout)
+    for _,b in ipairs(bars) do
+        assert(left+tips.width<=b._x/scale or left>=(b._x+b._w)/scale or bottom+144<=b._y/scale or bottom>=(b._y+b._h)/scale,('world tooltip covers allied bar l=%.2f b=%.2f x=%.2f y=%.2f top=%.2f'):format(left,bottom,b._x/scale,b._y/scale,(b._y+b._h)/scale))
+    end
+    y3.game.world_pos_to_camera_pos=old
+    health.hide()
+end

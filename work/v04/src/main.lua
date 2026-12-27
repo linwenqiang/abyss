@@ -164,7 +164,7 @@ local function paint()
     info.slot=slot and meme.name(meme.slots(slot)[slot.activeSlot or 1].item) or '不可装入'
     info.boss,info.fraction=tide.status(now())
     info.event=events.snapshot(now())
-    info.map=battleMap.scan(explorer.hero,wall.structures(),grove.nodes,entries,enemies,info.event,stage=='win' or stage=='lose')
+    info.map=battleMap.scan(explorer.hero,wall.structures(),grove.nodes,entries,enemies,info.event,stage=='win' or stage=='lose',manual)
     info.arming=input.arming and meme.name(input.arming)
     info.inventory=meme.status()
     if meme.reward and now()<meme.untilTime then info.inventory=info.inventory..'  '..meme.reward end
@@ -337,7 +337,7 @@ local function spawnGroup(n,custom,forced,offset,origin)
             x=combat.x+((i-1)%5)*175*(combat.x>0 and -1 or 1)
             y=combat.y+math.floor((i-1)/5)*175*(combat.y>0 and -1 or 1)
         end
-        local kind=type(forced)=='string' and tide.create(forced) or forced or not custom and tide.pick(waveIndex,i+(offset or 0)) or tide.manual()
+        local kind=type(forced)=='string' and tide.create(forced) or forced or not custom and tide.pick(combat.row(waveIndex),i+(offset or 0)) or tide.manual()
         x,y=freeSpawn(x,y,kind)
         if not x then trace("SPAWN_BLOCKED index=%d",i);break end
         local yaw=y3.point.create(x,y):get_angle_with(explorer.hero:get_point())
@@ -544,7 +544,6 @@ local function command(k,index)
     if k == 'INTERNAL_CAMERA' then camera.toggle('camera'); return end
     if k == 'INTERNAL_TOGGLE_GRID' then input.grid=not input.grid; return end
     if k == 'INTERNAL_TOGGLE_BOUNDS' then input.bounds=not input.bounds; return end
-    if input.arming and k=='ESCAPE' then input.arming,input.notice=nil,nil;refresh();return end
     if k == 'F8' then
         if y3.sync.isSingleMode() then camera.toggle('tune');paint() end
         return
@@ -552,6 +551,7 @@ local function command(k,index)
     if k == 'F7' then return end -- 按制作人拍板，废弃调试台内 F7 验收勾选页
     if k == 'ESCAPE' then
         if camera.escape() then paint(); return end
+        if input.arming then input.arming,input.notice=nil,nil;refresh();return end
         if wall.quote() or input.building then cancelBuild(); return end
         if input.aim then input.aim=false;refresh();return end
         if input.selected == 'enemy' or buildingSelected(input.selected) or input.focus then input.focus, input.selected = nil, 'hero'; refresh(); return end
@@ -734,7 +734,9 @@ local function command(k,index)
         pointer.clear()
         wall.stop(explorer.hero)
         input.order, input.aim, input.dest, input.selected = 'stop', false, nil, 'hero'
+        -- stop 后物编单位受击仍可能自动逃跑，驻守确保停在玩家指定的位置。
         explorer.hero:stop()
+        if explorer.hero.hold then explorer.hero:hold(explorer.hero:get_point()) end
     end
     refresh()
 end
@@ -925,19 +927,21 @@ end
 local function inAttackRange(u,d)
     local reach=explorer.hero:get_attr('攻击范围')
     if d.is_normal_hit and d.ability==explorer.hero:get_common_attack() then
-        reach=reach+(explorer.hero:get_collision_radius() or 0)+(u:get_collision_radius() or 0)
+        reach=spacing.nativeReach(explorer.hero,u)
     end
     return dist(explorer.hero:get_point(),u:get_point())<=reach+.01
 end
 local function guardHit(_, d)
     local dst=d.target_unit or d.unit
+    if wall.authorizedHit(d.source_unit,dst) then return end
     if wall.resolve(dst) then
-        if not wall.authorizedHit(d.source_unit,dst) then d.damage_instance:set_damage(0) end
+        d.damage_instance:set_damage(0)
         return
     end
     local u, ours = pair(d)
     if not u then return end
-    if not ours and (not d.is_normal_hit or not wall.consumeMelee(u,dst,d.ability) or combat.hero.god or not combat.canAttack()) then
+    if not ours then
+        if battling() and d.is_normal_hit then wall.consumeMelee(u,dst,d.ability,d.damage_instance:get_damage()) end
         d.damage_instance:set_damage(0)
         return
     end
@@ -946,7 +950,7 @@ local function guardHit(_, d)
         d.damage_instance:set_damage(0)
         return
     end
-    if ours and input.order == 'attack' then
+    if input.order == 'attack' then
         local item = input.pending.RIGHT
         local switching = item and item.round == round and not item.blocked and not input.aim
             and pick(item, item.pointing_world_pos)
@@ -955,43 +959,40 @@ local function guardHit(_, d)
             return
         end
     end
-    if not battling() or not live(explorer.hero) or not live(u)
-        or (ours and (input.building or input.order == 'stop' or input.order == 'move' or input.order == 'gather'))
-        or (not ours and not wall.ready(u,now()))
+    if not battling() or input.building or input.order == 'stop' or input.order == 'move' or input.order == 'gather'
         or not wall.lineClear(explorer.hero:get_point(), u:get_point()) then
         d.damage_instance:set_damage(0)
-    elseif not ours and meme.effects(meme.hero).taken then
-        d.damage_instance:set_damage(meme.reduce(d.damage_instance:get_damage()))
     end
 end
 local function on_hit(_, d)
     if not battling() or not d.damage or d.damage <= 0 then return end
     local u, ours = pair(d)
-    if not u then return end
+    if not u or not ours then return end
     meme.splash(u,enemies,explorer.hero,now())
-    if ours then
-        meme.hero.lastShot=now()
-        wall.recordDamage(nil,u,now(),d.damage)
-        trace('HERO_ATTACK attr=%s actual=%.1f',tostring(explorer.hero:get_attr('物理攻击')),d.damage)
-        local kind=tide.get(u)
-        local e=kind and meme.effects(kind)
-        if e and e.reflect and wall.ready(u,now()) and not combat.hero.god and live(explorer.hero)
-            and dist(explorer.hero:get_point(),u:get_point())<=e.reflectRadius then
-            if explorer.hero:get_hp()<=e.reflect and explorer.hero.kill_by then explorer.hero:kill_by(u)
-            else explorer.hero:set_hp(math.max(0,explorer.hero:get_hp()-e.reflect)) end
-            meme.flash(meme.hero,'棘甲反伤 -'..e.reflect)
-            trace('THORNS source=%d damage=%d',u:get_id(),e.reflect)
-        end
-        input.hits = input.hits + 1
-    else
-        wall.interrupt(explorer.hero)
-        meme.hero.nextPulse=0
-        meme.reflect(meme.hero,u,explorer.hero)
-        input.counters = input.counters + 1
-        info.first = info.first or now() - arrival
-        input.received = u
-        between = 0
+    meme.hero.lastShot=now()
+    wall.recordDamage(nil,u,now(),d.damage)
+    trace('HERO_ATTACK attr=%s actual=%.1f',tostring(explorer.hero:get_attr('物理攻击')),d.damage)
+    local kind=tide.get(u)
+    local e=kind and meme.effects(kind)
+    if e and e.reflect and wall.ready(u,now()) and not combat.hero.god and live(explorer.hero)
+        and dist(explorer.hero:get_point(),u:get_point())<=e.reflectRadius then
+        if explorer.hero:get_hp()<=e.reflect and explorer.hero.kill_by then explorer.hero:kill_by(u)
+        else explorer.hero:set_hp(math.max(0,explorer.hero:get_hp()-e.reflect)) end
+        meme.flash(meme.hero,'棘甲反伤 -'..e.reflect)
+        trace('THORNS source=%d damage=%d',u:get_id(),e.reflect)
     end
+    input.hits = input.hits + 1
+    paint()
+end
+local function receiveMelee(u)
+    wall.interrupt(explorer.hero)
+    meme.splash(u,enemies,explorer.hero,now())
+    meme.hero.nextPulse=0
+    meme.reflect(meme.hero,u,explorer.hero)
+    input.counters = input.counters + 1
+    info.first = info.first or now() - arrival
+    input.received = u
+    between = 0
     paint()
 end
 
@@ -1000,7 +1001,6 @@ local function tick()
     finish()
     local t = now()
     if live(explorer.hero) and stage~='win' and stage~='lose' then grove.step(t,wall.structures()) end
-    grove.draw(t)
     if live(explorer.hero) then
         local working = (input.building == 'work' and wall.isWorking()) or grove.isHarvesting()
         local attacking = (input.order == 'attack' and live(input.beast))
@@ -1215,7 +1215,8 @@ local function start()
                 trace('RALLY count=%d',n)
             end,wall.smash)
         end
-        wall.defend(now(),battling(),nil,stage=='win' or stage=='lose')
+        wall.defend(now(),battling(),nil,stage=='win' or stage=='lose',receiveMelee)
+        grove.draw(now())
         if stage=='fight' and (info.authority or aliveCount()==0) then finish() end
     end,'Tower defense')
     y3.timer.loop(.09, tick, 'Abyss V01 training')

@@ -2,10 +2,11 @@
 import hashlib
 import uuid
 from pathlib import Path
+from scene_manifest import ALLOWED, FIXED_POINTER, HUD_PROBES, LIVE, WATCH_MOVEMENT
 
 def instrument(files, scene, manifest, queue=False):
     here=Path(__file__).resolve().parent
-    assert scene.resolve() in (here/'loop_scene.lua',here/'stress_scene.lua',here/'world_scene.lua',here/'interaction_scene.lua',here/'natural_scene.lua',here/'contact_scene.lua',here/'visual.lua',here/'feedback.lua',here/'socket_scene.lua',here/'native_probe.lua',here/'siege_probe.lua')
+    assert scene.name in ALLOWED and scene.resolve()==here/scene.name
     prefix='ab04_'+uuid.uuid4().hex+'_'
     def replace(name,old,new):
         assert files[name].count(old.encode())==1,old
@@ -32,9 +33,9 @@ def instrument(files, scene, manifest, queue=False):
             return x/y3.ui.get_window_width(),y/y3.ui.get_window_height()
         end
         if not p then return .5,.5 end''')
-    if scene.name in ('socket_scene.lua','native_probe.lua','siege_probe.lua','world_scene.lua','interaction_scene.lua','natural_scene.lua','contact_scene.lua','stress_scene.lua'):
+    if scene.name in FIXED_POINTER:
         replace('camera02.lua','if t>=20 and t<20.5','if t>=0 then return .5,.5 end\n    if t>=20 and t<20.5')
-    if scene.name in ('loop_scene.lua','natural_scene.lua'):
+    if scene.name in HUD_PROBES:
         replace('field_hud.lua','local function cursor()', '''local function cursor()
         local p=require('battle_layout').probe
         if p then return p[1],p[2] end''')
@@ -58,7 +59,7 @@ def instrument(files, scene, manifest, queue=False):
         trace('CONTACT_BODY hero=%g target=%g normal=%s common=%s',explorer.hero:get_collision_radius(),u:get_collision_radius(),tostring(d.is_normal_hit),tostring(d.ability==explorer.hero:get_common_attack()))
     end
     if ours and (not combat.vulnerable()""")
-    if scene.name in ('loop_scene.lua','world_scene.lua','natural_scene.lua','contact_scene.lua','stress_scene.lua'):
+    if scene.name in WATCH_MOVEMENT:
         replace('main.lua','        enemies[#enemies+1]=u', '''        trace('WATCH_POINT actor=%d',u:get_id())
         local turn=u.set_facing
         u.set_facing=function(self,angle,seconds)
@@ -72,6 +73,20 @@ def instrument(files, scene, manifest, queue=False):
             return original(self,...)
         end
         enemies[#enemies+1]=u''')
+    if scene.name=='lifecycle_scene.lua':
+        replace('camera_panel.lua','\nreturn M\n','''
+function M.privateAction(key,id)
+    for _,h in ipairs(hits) do
+        if h.key==key and (not id or h.d and h.d.id==id) and not h.off then
+            activate(h)
+            refresh()
+            return true
+        end
+    end
+end
+function M.privateState() return view.category,view.guide,view.first,view.max end
+return M
+''')
     if scene.name=='socket_scene.lua':
         # Inject normalized coordinates locally, never use system input.
         replace('field_hud.lua','local function blocked()', 'local function blocked(px,py)')
@@ -85,6 +100,10 @@ def instrument(files, scene, manifest, queue=False):
 end
 return M
 ''')
+    if scene.name in LIVE:
+        frame=(here/'private_frame.lua').read_bytes()
+        manifest['frame_sha256']=hashlib.sha256(frame).hexdigest()
+        files['main.lua']+=b'\n'+frame.replace(b'PREFIX',prefix.encode())
     files['main.lua']+=b'\n'+scene.read_bytes().replace(b'PREFIX',prefix.encode())
     if queue:
         assert scene.name=='siege_probe.lua'

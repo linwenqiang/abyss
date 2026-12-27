@@ -8,11 +8,44 @@ do
         end)
     end
     local function apply(id,v) assert(R.apply(id,v)) end
+    -- 在私桌原有逻辑每次结算前后取样。圆形预警的中心在目标，锁移须比较施法者起点。
+    local windup,impacts=nil,{}
+    local function inspectCast(unit)
+        local b=assert(windup)
+        local p=unit:get_point()
+        b.drift=math.max(b.drift,((p:get_x()-b.x)^2+(p:get_y()-b.y)^2)^.5)
+        b.error=math.max(b.error,math.abs((unit:get_facing()-b.yaw+180)%360-180))
+        b.samples=b.samples+1
+    end
+    local tick=tide.tick
+    function tide.tick(t,aim,summon,smash)
+        tick(t,aim,summon,function(unit,area)
+            inspectCast(unit)
+            local b=windup
+            assert(b.area==area and not impacts[area.shape])
+            local w=assert(wall.at(y3.point.create(225,125)))
+            local before=w.hp
+            smash(unit,area)
+            trace('IMPACT shape=%s samples=%d drift=%.3f error=%.3f delta=%.4f damage=%d',area.shape,
+                b.samples,b.drift,b.error,t-b.due,before-w.hp)
+            assert(b.samples>=30 and b.drift<.01 and b.error<.0005)
+            assert(t>=b.due-.00001 and t-b.due<=.067)
+            assert(before-w.hp==area.skill.structure)
+            impacts[area.shape]=true
+            windup=nil
+        end)
+        local boss=tide.boss
+        if boss and boss.area then
+            if not windup then
+                local p=boss.unit:get_point()
+                windup={x=p:get_x(),y=p:get_y(),area=boss.area,due=boss.due,yaw=boss.yaw,
+                    samples=0,drift=0,error=0}
+            end
+            inspectCast(boss.unit)
+        end
+    end
     local function capture(i)
         at(.24,function()
-            local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
-            local c=y3.point.get_by_handle(GameAPI.get_local_player_camera_focus())
-            local u=explorer.hero:get_point()
             local view=info.map
             local e=events.snapshot(now())
             local counts={}
@@ -31,9 +64,7 @@ do
                 trace('LOCK shape=%s yaw=%.3f error=%.3f x=%.2f y=%.2f',k.shape,b.yaw,
                     math.abs((b.unit:get_facing()-b.yaw+180)%360-180),p:get_x(),p:get_y())
             end
-            trace('P0SIZE %d %d %d',i,w,h)
-            trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',i,now(),explorer.hero:get_id(),u:get_x(),u:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
-            GameAPI.screenshot_func_for_lua('mcp_screenshots',string.format('PREFIX%04d',i),w,h)
+            privateFrame(i)
         end)
     end
     local function build(x,y,key)
@@ -95,7 +126,7 @@ do
     at(25.65,function() capture(9) end)
     at(27.3,function()
         prepare()
-        apply('build.invincible',true);apply('monster.god',true)
+        apply('build.baseHp',1500);apply('monster.god',true)
         apply('game.thorn');build(225,125,'Z')
     end)
     at(28.5,function() apply('game.boss') end)
@@ -109,6 +140,7 @@ do
     at(40.45,function() capture(13) end)
     at(47.55,function() capture(14) end)
     at(49.8,function()
+        assert(impacts.line and impacts.fan and impacts.circle and not windup)
         apply('game.defaults')
         assert(#grove.nodes==14 and #enemies==0 and not events.snapshot(now()) and wall.count()==0)
         capture(15)

@@ -8,9 +8,6 @@ do
     end
     local function capture(i)
         at(.18,function()
-            local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
-            local c=y3.point.get_by_handle(GameAPI.get_local_player_camera_focus())
-            local u=explorer.hero:get_point()
             trace('CROWD actors=%d logicFPS=%d',aliveCount(),GameAPI.api_get_logic_fps())
             for _,actor in ipairs(enemies) do
                 if live(actor) then
@@ -32,9 +29,7 @@ do
                     end
                 end
             end
-            trace('P0SIZE %d %d %d',i,w,h)
-            trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',i,now(),explorer.hero:get_id(),u:get_x(),u:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
-            GameAPI.screenshot_func_for_lua('mcp_screenshots',string.format('PREFIX%04d',i),w,h)
+            privateFrame(i)
         end)
     end
     local function apply(id,v) assert(r.apply(id,v)) end

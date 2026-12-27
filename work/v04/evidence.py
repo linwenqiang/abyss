@@ -9,7 +9,7 @@ import statistics
 from PIL import Image, ImageChops, ImageStat
 
 HERE=Path(__file__).resolve().parent
-SCENES={'world':16,'interaction':12,'loop':37,'natural':None,'contact':4,'stress':19}
+from scene_manifest import SCENES
 SIZE=(2560,1440)
 
 
@@ -71,6 +71,144 @@ def check_stress(data):
     assert s['nativeMedianDeltaMiB']<64 and s['handles'][-1]-s['handles'][0]<32,s
 
 
+def check_telemetry(scene,shots,count):
+    assert sorted(int(i) for i,_ in shots)==list(range(1,count+1))
+    last=0
+    for i,detail in shots:
+        n=int(i)
+        t,actor,hx,hy,cx,cy,zoom=detail.split()
+        assert float(t)>last and int(actor)>0,(i,detail)
+        last=float(t)
+        hx,hy,cx,cy=map(float,(hx,hy,cx,cy))
+        assert all(abs(v)<=3500 for v in (hx,hy,cx,cy))
+        # Y3 的整数接口截尾，例如 3299.9 cm 可以读成 32，缩放另用投影跨度验真。
+        distance=33 if scene=='interaction' and n in (10,11) else 42
+        x,y=-260,105
+        if scene=='world' and n in (4,5,6): x,y=-340,705
+        if (scene=='world' and n==16) or (scene=='lifecycle' and n==6): x=-2490
+        if scene=='lifecycle' and n==7: distance=33
+        if scene=='stress' and n<19: x=45
+        if scene=='loop' and n in (11,12):
+            assert cx>0
+            x=cx
+        if scene=='interaction' and n==10: x,y=-1175,175
+        if scene=='interaction' and n==11: x,y=hx,hy
+        assert int(zoom) in (distance-1,distance) and abs(cx-x)<1 and abs(cy-y)<1,(scene,i,detail)
+
+
+def first_samples(rows,count):
+    sample={}
+    ordinal,stamp=0,-1
+    for expected,row in enumerate(rows,1):
+        num,index,time,width,height=map(int,row.split(','))
+        assert (width,height)==SIZE and num==expected and time>stamp,row
+        assert ordinal<=index<=min(ordinal+1,count),row
+        ordinal,stamp=index,time
+        sample.setdefault(index,(num,time))
+    assert ordinal==count,(ordinal,count)
+    return sample
+
+
+def check_scene(proof,log):
+    if proof['scene']=='natural_scene.lua':
+        assert 'ISOLATED_COMPLETE NATURAL win' in log and '[error]' not in log and 'FORCED_POINT' not in log
+        assert log.count('READY round=')==1 and 'READY round=1' in log and 'wood=8 wave=1 prep=24' in log
+        rows=re.findall(r'NATURAL tag=phase t=([\d.]+) stage=(\w+) wave=(\d+)',log)
+        assert [(s,int(w)) for _,s,w in rows]==[('prep',1),('fight',1),('rest',2),('fight',2),('rest',3),
+                                                ('fight',3),('rest',4),('fight',4),('win',4)],rows
+        assert 23.9<=float(rows[1][0])<=24.4
+        assert all(9.7<=float(rows[i+1][0])-float(rows[i][0])<=10.4 for i in (2,4,6)),rows
+        for marker in ('tag=equip-farm-G','tag=equip-wood-G','farms=2 double=1','[Grove] DOUBLE +2',
+                       '成功拦截 · 链弧已入包','ore result','surge active','RALLY count=4','result=win wave=4',
+                       *(f'tag=unlock{i}-gun' for i in range(3,7))):
+            assert marker in log,marker
+        ore,auto,hand,cost,slots,left=map(int,re.search(
+            r'NATURAL_LEDGER opening=8 ore=(\d+) auto=(\d+) hand=(\d+) construction=(\d+) expansion=(\d+) balance=(\d+)',log).groups())
+        assert ore>0 and ore%2==0 and auto>0 and slots==68 and 8+ore+auto+hand-cost-slots==left
+    elif proof['scene']=='stress_scene.lua':
+        assert 'ISOLATED_COMPLETE STRESS 9' in log and '[error]' not in log
+        assert log.count('STRESS_TIMING cycle=')==log.count('STRESS_CLEAN cycle=')==9
+        assert log.count('STRESS_VIEW cycle=')==18 and 'FORCED_POINT' not in log
+        assert log.count('WATCH_POINT actor=')==20+25+30*7
+        for marker in ('[Construct] ARC hop=2','[Construct] PULSE','HEAL id=','surge active'):
+            assert marker in log,marker
+    else:
+        assert 'ISOLATED_COMPLETE F8' in log
+    if proof['scene']=='contact_scene.lua':
+        assert 'FORCED_POINT' not in log and '[error]' not in log
+        checks=[r.split('CONTACT_TEST ')[1] for r in log.splitlines() if 'CONTACT_TEST ' in r]
+        assert len(checks)==4 and all('ok=true' in r for r in checks),checks
+        assert log.count('WATCH_POINT actor=')==9
+        motion=fields(log,'MOTION ')
+        impacts=fields(log,'HERO_IMPACT ')
+        assert len(impacts)==len(motion)==5 and log.count('MELEE_TEST i=')==5
+        for i,(kind,frame,damage) in enumerate((('fin',11,11),('ram',15,19),('bell',18,13),
+                                                ('boss',25,28),('bell',18,0)),1):
+            start,row=motion[i-1],impacts[i-1]
+            assert start['kind']==row['kind']==kind and int(start['i'])==int(row['i'])==i
+            assert start['due']==row['due'] and abs(float(start['due'])-float(start['began'])-frame/24)<.002
+            assert int(row['frames'])>=4 and row['early']=='false' and -.0001<=float(row['delta'])<=.067,row
+            assert int(row['counters'])==int(i<5) and abs(float(row['damage'])-damage)<.01,row
+            assert (float(row['moved'])<.01 if i<5 else float(row['moved'])>200),row
+        assert float(impacts[-1]['gap'])>589.6
+        peaks=fields(log,'MELEE_PEAK ')
+        assert len({(p['source'],p['seq']) for p in peaks})==len(peaks)>=4
+        assert all(-.001<=float(p['t'])-float(p['due'])<=.068 and
+                   abs(float(p['before'])-float(p['actual'])-float(p['after']))<.02 for p in peaks)
+    if proof['scene']=='lifecycle_scene.lua':
+        assert [r['id'] for r in fields(log,'F8_EVENT ')]==['ore','raid','surge']
+        rows=fields(log,'PETAL_PAID ')
+        assert [(int(r['slot']),int(r['cost']),int(r['wood'])) for r in rows]==[
+            (3,6,93),(4,12,81),(5,20,61),(6,30,31)]
+        assert log.count('SIX_IN keys=567890 order=XFZCGE')==2
+        assert [(r['mode'],r['count']) for r in fields(log,'SIX_RETURN ')]==[
+            ('demolished','6'),('destroyed','6')]
+        assert int(re.search(r'GUIDE end=(\d+)',log)[1])>1
+        for marker in ('GUIDE return=对局','F8_DISTANCE current=3300 restart=4200','ESCAPE edit=cancel panel=fold preview=cancel',
+                       'lethal=true','RAID_CORPSE references=0 poses=1 loot=1','RAID_REAP poses=0 loot=1',
+                       'LIFECYCLE_CLEAN actors=0 structures=0 trees=14 marks=20 wood=8'):
+            assert marker in log,marker
+    if proof['scene']=='interaction_scene.lua':
+        widths=re.findall(r'ZOOM_PROBE shot=(\d+) command=(\d+) raw=(\d+) span=([\d.]+) measured=([\d.]+)',log)
+        assert [int(n) for n,*_ in widths]==[1,10,11,12],widths
+        for n,requested,raw,pixels,measured in widths:
+            want=3300 if int(n) in (10,11) else 4200
+            assert int(requested)==want and want//100-1<=int(raw)<=want//100
+            assert abs(4200*float(widths[0][3])/float(pixels)-want)<12 and abs(float(measured)-want)<12
+        for marker in ('MODEL_UNAVAILABLE','MODEL_RETRY','HUD_ERROR','[error]','WALL_ERROR'):
+            assert marker not in log,marker
+        for marker in ('CENTER round=','WHEEL distance=3300','UNBLOCKED cancel','RECEIPTS repair=69 refund=1','HOVER rich=48'):
+            assert marker in log,marker
+    if proof['scene']=='world_scene.lua':
+        assert '[error]' not in log and 'FORCED_POINT' not in log
+        impacts=re.findall(r'IMPACT shape=(\w+) samples=(\d+) drift=([\d.]+) error=([\d.]+) delta=(-?[\d.]+) damage=(\d+)',log)
+        assert [i[0] for i in impacts]==['line','fan','circle'] and log.count('SMASH targets=1')==3,impacts
+        for shape,samples,drift,error,delta,hp in impacts:
+            assert int(samples)>=30 and float(drift)<.01 and float(error)==0 and -.0001<=float(delta)<=.067 and int(hp)==94
+        for marker in ('ore active','raid active','surge active','skill=line','skill=fan','skill=circle',
+                       'marks=20 trees=14 gate=5','[Loot] 掠夺 · 链弧 +1','RALLY count=4'):
+            assert marker in log,marker
+    if proof['scene']=='loop_scene.lua':
+        assert '[error]' not in log and log.count('FACING frame=')==32
+        assert 'UNLOCK 3' in log and 'UNLOCK 4' in log and 'STATION 采集+链弧+感能 radius=680' in log
+        assert '[Loot] 掠夺 · 疾锋 +1' in log and '[Loot] 掠夺 · 棘甲 +1 · 感能 +1' in log
+        # 原 49 名角色与额外的一名游荡精英都要逐一受位置写入监视。
+        watched=re.findall(r'WATCH_POINT actor=(\d+)',log)
+        assert len(watched)==len(set(watched))==50 and log.count('[WorldEvent] raid active')==1
+        assert 'FORCED_POINT' not in log and 'SMASH targets=1' in log
+        angles=fields(log,'FACING ')
+        for model in ('134255819','134249948','134266583','134270756'):
+            rows=[a for a in angles if a['model']==model]
+            assert [int(a['frame']) for a in rows]==list(range(29,37)),rows
+            assert all(a['difference']=='0.000' for a in rows),rows
+        assert log.count('RALLY count=4')==2 and 'FOUR_WAVES_COMPLETE' in log and 'result=win wave=4' in log
+        assert 'RANGED source=' in log and '[Meme] 反伤' in log
+        for marker in ('[Grove] DOUBLE +2','HEAL id=','ARC hop=2','[Loot] 掠夺 · 生机 +1','[Loot] 掠夺 · 链弧 +1'):
+            assert marker in log, marker
+        assert '[Grove] HAND +2' in log and '[Grove] AUTO +1' in log
+        assert '[Construct] FIRE' in log and '自动采集' in log
+
+
 def audit(folder,export=None):
     assert __debug__, 'Run without -O'
     assert folder.parent.resolve()==(HERE/'private').resolve() and re.fullmatch('p0_[0-9a-f]{32}',folder.name)
@@ -78,6 +216,7 @@ def audit(folder,export=None):
     scene=proof['scene'].removesuffix('_scene.lua')
     assert scene in SCENES and proof['release']=='9201'
     assert sha(HERE/proof['scene'])==proof['scene_sha256']
+    assert sha(HERE/'private_frame.lua')==proof['frame_sha256']
     src={f.name:sha(f) for f in (HERE/'src').glob('*.lua')}
     assert src==proof['source']
     mp=folder/'AbyssV02_90/maps/EntryMap'
@@ -87,6 +226,7 @@ def audit(folder,export=None):
     log=raw.read_text(encoding='utf8')
     assert 'ISOLATED_COMPLETE' in log and 'FORCED_POINT' not in log
     assert not re.search(r'\[\s*error\s*\]|FRAME_ERROR|HUD_ERROR|WALL_ERROR|PANEL_ERROR|LIST_ERROR|MODEL_UNAVAILABLE|stack traceback:',log,re.I)
+    check_scene(proof,log)
     session=(folder/'90.session').read_text(encoding='utf8')
     assert re.search(r'PRIVATE Abyss30_[0-9a-f]+ input=\S+ UI=0xff job=kill-on-close',session)
     assert re.search(r'pid=[1-9]\d* input=internal-scene-only',session)
@@ -100,12 +240,8 @@ def audit(folder,export=None):
         check_stress(metrics)
     shots=re.findall(r'P0SHOT (\d+) ([^\r\n]+)',log)
     count=SCENES[scene] or int(re.search(r'ISOLATED_COMPLETE NATURAL win (\d+)',log)[1])
-    assert sorted(int(i) for i,_ in shots)==list(range(1,count+1))
-    sample={}
-    for row in (folder/'window.csv').read_text().splitlines():
-        num,index,time,width,height=map(int,row.split(','))
-        assert (width,height)==SIZE
-        sample.setdefault(index,(num,time))
+    check_telemetry(scene,shots,count)
+    sample=first_samples((folder/'window.csv').read_text().splitlines(),count)
     files=['proof.json','90.session','window.csv']
     if scene=='stress':
         files+=['memory.csv','metrics.json']

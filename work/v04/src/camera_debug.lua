@@ -14,7 +14,7 @@ return function(player,cam,p,save)
         local d=extra or {}
         d.category,d.id,d.order,d.label,d.kind='镜头与窗口','camera.'..key,order,label,kind
         d.group=order<70 and '自由镜头' or '窗口'
-        d.scope='退出保留'
+        d.scope=d.scope or '退出保留'
         d.defaultSource='camera_store.default'
         local write=set
         if write then
@@ -37,7 +37,11 @@ return function(player,cam,p,save)
         register(key,label,order,'toggle',function(t) return (t or p)[key]==1 end,
             function(v) return cam.setOption(key,v and 1 or 0) end)
     end
-    number('distance','视距',10,100,4200,10,'')
+    number('distance','重开视距',10,100,4200,10,'')
+    register('currentDistance','当前视距',15,'text',function()
+        local current=cam.zoomState()
+        return ('%d cm'):format(math.floor((current or p.distance)+.5))
+    end,nil,{scope='本局',description='实时缩放指令，滚轮仅调整本局。重开恢复上方视距。'})
     toggle('edge','边缘平移',20)
     register('speed','推边速度',30,'choice',function(t) return speeds[(t or p).speed+1] end,
         function(v) return cam.setOption('speed',index(speeds,v)-1) end,{options=speeds})

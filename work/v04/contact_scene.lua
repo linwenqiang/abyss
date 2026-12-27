@@ -6,6 +6,7 @@ do
             if not ok then trace('FRAME_ERROR %s',tostring(err)) end
         end)
     end
+    local photo=privateFrame
     for i,case in ipairs({{'bell',150},{'bell',630},{'ram',540},{'fin',410}}) do
         at(3+(i-1)*7,function()
             command('INTERNAL_RESET')
@@ -17,14 +18,10 @@ do
             trace('CONTACT_START i=%d kind=%s x=%.1f y=%.1f',i,case[1],p:get_x(),p:get_y())
             click('RIGHT',{player=explorer.player,unit=u,pointing_world_pos=p})
             at(2.35,function()
-                local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
-                local c=y3.point.get_by_handle(GameAPI.get_local_player_camera_focus())
                 local q=explorer.hero:get_point()
                 trace('CONTACT_SAMPLE i=%d t=%.2f gap=%.2f range=%g moving=%s order=%s',i,now(),live(u) and dist(q,u:get_point()) or -1,
                     explorer.hero:get_attr('攻击范围'),tostring(explorer.hero:is_moving()),input.order)
-                trace('P0SIZE %d %d %d',i,w,h)
-                trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',i,now(),explorer.hero:get_id(),q:get_x(),q:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
-                GameAPI.screenshot_func_for_lua('mcp_screenshots',string.format('PREFIX%04d',i),w,h)
+                photo(i)
             end)
             at(6,function()
                 local after=hp(u)
@@ -32,5 +29,56 @@ do
             end)
         end)
     end
-    at(30.8,function() trace('ISOLATED_COMPLETE F8') end)
+    -- 观测生产攻击动作与防御计时器，不制造伤害。捕捉 4 种怪物的峰帧和 1 次走位落空。
+    local attack,defend,probe=tide.attack,wall.defend
+    function tide.attack(u,t,interval,peak)
+        local delay=attack(u,t,interval,peak)
+        if probe and probe.u==u and not probe.start then
+            local b=probe
+            b.start,b.due,b.before=t,t+delay,explorer.hero:get_hp()
+            trace('MOTION kind=%s i=%d began=%.3f due=%.3f gap=%.1f',b.kind,b.id,t,b.due,dist(u:get_point(),explorer.hero:get_point()))
+            if b.dodge then
+                at(.05,function() click('RIGHT',{player=explorer.player,pointing_world_pos=y3.point.create(-1175,105)}) end)
+            end
+            at(delay-.1,function() photo(b.id+4) end)
+        end
+        return delay
+    end
+    function wall.defend(t,...)
+        local b=probe
+        local measuring=b and b.start and not b.done
+        if measuring and t+.00001<b.due then
+            b.seen=b.seen+1
+            if math.abs(explorer.hero:get_hp()-b.before)>.01 then b.early=true end
+        end
+        defend(t,...)
+        if measuring and t+.00001>=b.due then
+            b.done=true
+            local damage=b.before-explorer.hero:get_hp()
+            local shift=dist(b.anchor,explorer.hero:get_point())
+            trace('HERO_IMPACT i=%d kind=%s frames=%d early=%s due=%.3f delta=%.4f gap=%.1f damage=%.2f counters=%d moved=%.2f',
+                b.id,b.kind,b.seen,tostring(b.early),b.due,t-b.due,dist(b.u:get_point(),explorer.hero:get_point()),damage,input.counters,shift)
+            b.valid=not b.early and b.seen>=4 and t-b.due<=.067 and
+                ((not b.dodge and shift<.01 and damage>0 and input.counters==1) or (b.dodge and shift>200 and damage==0 and input.counters==0))
+        end
+    end
+    for i,kind in ipairs({'fin','ram','bell','boss','bell'}) do
+        at(31+(i-1)*6,function()
+            command('INTERNAL_RESET')
+            require('camera_panel').show(false)
+            arrival=now()
+            command('S')
+            local k=tide.create(kind)
+            local u=assert(spawnGroup(1,true,k,nil,{x=-260+(kind=='boss' and 225 or kind=='bell' and 440 or 105),y=105}))
+            probe={u=u,id=i,kind=kind,anchor=explorer.hero:get_point(),seen=0,dodge=i==5,early=false}
+            at(5.4,function()
+                local b=probe
+                trace('MELEE_TEST i=%d kind=%s gap=%.1f fired=%s valid=%s',i,kind,dist(u:get_point(),explorer.hero:get_point()),
+                    tostring(b.start~=nil),tostring(b.valid))
+                assert(b.valid,'melee '..kind)
+                probe=nil
+            end)
+        end)
+    end
+    at(60.8,function() trace('ISOLATED_COMPLETE F8') end)
 end

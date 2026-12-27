@@ -32,6 +32,7 @@ def offline(source,legacy,label):
     assert (legacy/gate).read_bytes()==(ROOT/gate).read_bytes()
     cases={'L0':[*PY,HERE/'build.py','9201','--outputs',source,'--check'],
            'L1-legacy':[*PY,legacy/gate],
+           'L1-evidence':[*PY,HERE/'evidence_tests.py'],
            'L1-quit':[shell(),'-NoLogo','-NonInteractive','-NoProfile','-File',HERE/'quit_test.ps1']}
     for test in ('slices_test','panel_test','edge_test','preferences','combat_tests','replay'):
         level='L2-' if test in ('combat_tests','replay') else 'L1-'
@@ -51,7 +52,8 @@ def offline(source,legacy,label):
     assert 'TOTAL 348 runs, failed 0' in history
     output=(path/'L2-combat_tests.log').read_text('utf8')
     for minimum in ('registry extension','map inverse','six slots','transient wheel','720 slot permutations',
-                    'nine resets','player IDs 1/2','projection cache','45s uninterrupted gathering','7th through 12th'):
+                    'nine resets','player IDs 1/2','projection cache','45s uninterrupted gathering','7th through 12th',
+                    'peak-gated native melee','concurrent gathering','three-source JG'):
         assert minimum in output,minimum
     summary={'commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
              'legacy':str(legacy),'source':str(source),'checks':results}

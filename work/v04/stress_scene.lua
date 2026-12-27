@@ -13,15 +13,7 @@ do
         click('LEFT',{player=explorer.player,pointing_world_pos=site})
         assert(input.building=='work',tostring(wall.status()))
     end
-    local function capture(i)
-        local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
-        local c=y3.point.get_by_handle(GameAPI.get_local_player_camera_focus())
-        local u=explorer.hero:get_point()
-        trace('P0SIZE %d %d %d',i,w,h)
-        trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',i,now(),explorer.hero:get_id(),u:get_x(),u:get_y(),
-            c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
-        GameAPI.screenshot_func_for_lua('mcp_screenshots',string.format('PREFIX%04d',i),w,h)
-    end
+    local capture=privateFrame
     local function onScreen()
         local n,models=0,{}
         local width,height=y3.ui.get_window_width(),y3.ui.get_window_height()

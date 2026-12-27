@@ -4,9 +4,11 @@ local B = require 'buildings'
 local wall = require 'wall'
 
 local M = { nodes = {} }
-local owner, hero, notify, labels = nil, nil, nil, {}
+local players=require 'players'
+local owner, labels = nil, {}
 local treeScale = B.wood.scale
 local woodCfg = B.wood
+local health = require 'structure_health'
 
 local function point(x, y) return y3.point.create(x, y) end
 local function dist(a, b)
@@ -23,6 +25,14 @@ local function drawLabel(i, p, text, dy, c, font)
         if v then v:set_visible(false) end
         return
     end
+    -- 活木名允许在拥挤处暂隐，采集收益和限时富矿优先保留。
+    local size=font or 17
+    local width=math.min(220,math.max(74,utf8.len(text)*size))
+    local cx,cy=health.label(x*1080/h,y*1080/h+dy,width,size+8,size==15 and 70 or nil)
+    if not cx then
+        if v then v:set_visible(false) end
+        return
+    end
     if not v then
         local root = y3.ui.get_ui(owner, 'CommandHUD')
         if not root then return end
@@ -34,42 +44,38 @@ local function drawLabel(i, p, text, dy, c, font)
         v:set_z_order(15)
         labels[i] = v
     end
-    v:set_pos(x * 1080 / h, y * 1080 / h + dy)
-    v:set_font_size(font or 17)
-    v:set_text_color(c[1], c[2], c[3], 255)
-    v:set_text(text)
+    if v.cx~=cx or v.cy~=cy then v:set_pos(cx,cy);v.cx,v.cy=cx,cy end
+    if v.font~=size then v:set_font_size(size);v.font=size end
+    if v.rgb~=c then v:set_text_color(c[1],c[2],c[3],255);v.rgb=c end
+    if v.caption~=text then v:set_text(text);v.caption=text end
     v:set_visible(true)
 end
 
 local green, amber, dim = { 174, 254, 159 }, { 255, 211, 120 }, { 190, 208, 220 }
 
-function M.isGathering()
-    return M.active ~= nil
+local function playerSlot(id)
+    return id and players.get(id) or players.primary
 end
-
-function M.isHarvesting()
-    return M.active ~= nil and M.active.started ~= nil
+function M.isGathering(id) return playerSlot(id).input.gather~=nil end
+function M.isHarvesting(id)
+    local hand=playerSlot(id).input.gather
+    return hand~=nil and hand.started~=nil
 end
 
 function M.stock()
     local left,capacity=0,0
     for _,n in ipairs(M.nodes) do
-        left,capacity=left+n.left,capacity+n.capacity
+        if not n.rich then left,capacity=left+n.left,capacity+n.capacity end
     end
     return left,capacity
 end
 
-function M.state()
-    local n = M.active or M.nodes[1]
-    if not n then return nil end
-    return {
-        left = n.left,
-        capacity = n.capacity,
-        active = M.active == n,
-        started = n.started,
-        empty = n.empty,
-        progress = M.progress,
-    }
+function M.state(id)
+    local hand=playerSlot(id).input.gather
+    local n=hand and hand.node or M.nodes[1]
+    if not n then return end
+    return {left=n.left,capacity=n.capacity,active=hand~=nil,empty=n.empty,
+        started=hand and hand.started,progress=hand and hand.progress}
 end
 
 function M.sources()
@@ -79,6 +85,8 @@ function M.sources()
 end
 
 function M.draw(t)
+    local hand=players.primary.input.gather
+    local active,progress=hand and hand.node,hand and hand.progress
     local index = 0
     local function show(...)
         index = index + 1
@@ -91,13 +99,13 @@ function M.draw(t)
         if n.rich then
             local seconds=math.max(0,math.ceil(n.expires-t))
             s,color,font=('富矿 ×2 · %d 份 · %ds'):format(n.left,seconds),amber,17
-            if n==M.active and M.progress then s=('富矿 ×2 · %s'):format(M.progress) end
+            if n==active and progress then s=('富矿 ×2 · %s'):format(progress) end
         elseif n.left <= 0 then
             local leftSec = math.ceil(math.max(0, (n.empty or t) + woodCfg.regen - t))
             s = ('再生 %ds'):format(leftSec)
             color = dim
-        elseif n == M.active and M.progress then
-            s = M.progress
+        elseif n==active and progress then
+            s=progress
             color = amber
             font = 18
         else
@@ -118,17 +126,14 @@ function M.hide()
     for _, v in pairs(labels) do v:set_visible(false) end
 end
 
-function M.stop(keepMovement)
-    local n = M.active
-    if n and not n.started and not keepMovement then
+function M.stop(keepMovement,id)
+    local slot=playerSlot(id)
+    local hero,hand=slot.hero,slot.input.gather
+    if hand and not hand.started and not keepMovement and live(hero) then
         wall.stop(hero)
-        if live(hero) then hero:stop() end
+        hero:stop()
     end
-    if n and n.playing and live(hero) and hero.stop_animation then
-        pcall(hero.stop_animation, hero, n.playing)
-    end
-    if n then n.playing, n.swing, n.started, n.best, n.deadline = nil, nil, nil, nil, nil end
-    M.active, M.progress = nil, nil
+    slot.input.gather=nil
 end
 
 local function makeNode(pos,stock,expires)
@@ -156,17 +161,29 @@ local function makeNode(pos,stock,expires)
     return n
 end
 
-function M.richPoint()
+local function available(p)
+    for _,slot in players.each() do
+        if live(slot.hero) and dist(slot.hero:get_point(),p)<=B.sourceHalf then return false end
+    end
+    return wall.resourceSpace(p)
+end
+function M.richPoint(preferred)
+    if preferred then
+        if available(preferred) then return preferred end
+        -- 提前赶到矿圈时优先就近避让，保持附近采集站可用。
+        for _,d in ipairs({{150,0},{-150,0},{0,150},{0,-150}}) do
+            local p=point(preferred:get_x()+d[1],preferred:get_y()+d[2])
+            if available(p) then return p end
+        end
+    end
     for _,v in ipairs({{-1175,175},{-1075,-405},{-1725,225},{-1525,975},{-1875,-575}}) do
         local p=point(v[1],v[2])
-        if wall.resourceSpace(p) and (not live(hero) or dist(hero:get_point(),p)>B.sourceHalf) then
-            return p
-        end
+        if available(p) then return p end
     end
 end
 
-function M.openMine(expires)
-    local p=M.richPoint()
+function M.openMine(expires,preferred)
+    local p=M.richPoint(preferred)
     if not p then return end
     local n=makeNode(p,48,expires)
     wall.sources(M.sources())
@@ -175,7 +192,9 @@ end
 
 function M.closeMine(n)
     if not n or not n.rich then return end
-    if M.active==n then M.stop() end
+    for _,slot in players.each() do
+        if slot.input.gather and slot.input.gather.node==n then M.stop(false,slot.player_id) end
+    end
     if n.u and n.u:is_exist() then n.u:remove() end
     for i,node in ipairs(M.nodes) do if node==n then table.remove(M.nodes,i);break end end
     for _,w in ipairs(wall.structures()) do if w.harvesting==n then w.harvesting=nil end end
@@ -184,8 +203,9 @@ function M.closeMine(n)
 end
 
 function M.reset(p, h, say)
-    M.stop()
-    owner, hero, notify = p, h, say or function() end
+    for _,slot in players.each() do M.stop(false,slot.player_id) end
+    local slot=players.bind(p)
+    owner,slot.hero,slot.notify=p,h,say
     for _, n in ipairs(M.nodes) do
         if n.u and n.u:is_exist() then n.u:remove() end
     end
@@ -224,7 +244,7 @@ end
 
 local gather
 
-local function face(p, n)
+local function face(hero,p,n)
     if hero.set_facing and p.get_angle_with and dist(p, n.p) > 1 then
         hero:set_facing(p:get_angle_with(n.p), 0)
     end
@@ -241,21 +261,22 @@ function M.devour(p,t,radius)
     end
 end
 
-local function collect(n, t, amount, w)
+local function collect(n,t,amount,w,player_id)
+    player_id=w and w.player_id or player_id
     local count = math.min(n.left, amount)
     if count <= 0 then return end
     n.left = n.left - count
     if n.left == 0 then n.empty = t end
     count=count*(n.rich and 2 or 1)
     n.total=n.total+count
-    wall.addWood(count,n.rich and '原质富矿' or w and '自动采集' or '手采',w and w.player_id)
+    wall.addWood(count,n.rich and '原质富矿' or w and '自动采集' or '手采',player_id)
     n.hitAt, n.gain = t, count
     if n.u and n.u:is_exist() then
         n.u:set_scale(n.scale * .9)
         n.restore = t + .12
     end
     if log and log.info then
-        log.info(('[Grove] %s +%d left=%d balance=%d'):format(w and 'AUTO' or 'HAND',count,n.left,wall.wood()))
+        log.info(('[Grove] %s +%d left=%d balance=%d'):format(w and 'AUTO' or 'HAND',count,n.left,wall.wood(player_id)))
     end
     return count
 end
@@ -266,30 +287,38 @@ local function automate(w,t)
         w.harvestAt,w.harvesting=nil,nil
         return
     end
-    local best=e.gatherRadius^2
-    local nearest,second,nextBest=nil,nil,best
-    for _,n in ipairs(M.nodes) do
-        if n.left>0 then
-            local d=(n.p:get_x()-w.x)^2+(n.p:get_y()-w.y)^2
-            if n.rich and d<=e.gatherRadius^2 then d=-1 end
-            if d<=best then
-                second,nextBest=nearest,best
-                best,nearest=d,n
-            elseif d<=nextBest then second,nextBest=n,d end
+    local function nearest(skip)
+        local picked,best=nil,e.gatherRadius^2
+        for _,n in ipairs(M.nodes) do
+            if n.left>0 and not (skip and skip[n]) then
+                local d=(n.p:get_x()-w.x)^2+(n.p:get_y()-w.y)^2
+                if d<=best then
+                    if n.rich then return n end
+                    best,picked=d,n
+                elseif n.rich and d<=e.gatherRadius^2 then return n end
+            end
         end
+        return picked
     end
-    w.harvesting=nearest
-    if not nearest then w.harvestAt=nil;return end
+    local first=nearest()
+    w.harvesting=first
+    if not first then w.harvestAt=nil;return end
     w.harvestAt=w.harvestAt or t+e.gatherEvery
     if t+1e-6>=w.harvestAt then
-        local gain=collect(nearest,t,1,w)
-        if second and e.loads==2 then
-            gain=gain+collect(second,t,1,w)
-            local fx=require 'tower_ring'
-            fx.arc(point(w.x,w.y),nearest.p,t)
-            fx.arc(point(w.x,w.y),second.p,t)
-            meme.flash(w,'双采 +'..gain)
-            log.info('[Grove] DOUBLE +'..gain)
+        local gain,count=collect(first,t,1,w),1
+        if e.loads>1 then
+            local skip,fx={[first]=true},require 'tower_ring'
+            for i=2,e.loads do
+                local n=nearest(skip)
+                if not n then break end
+                if i==2 then fx.arc(point(w.x,w.y),first.p,t) end
+                fx.arc(point(w.x,w.y),n.p,t)
+                gain,count,skip[n]=gain+collect(n,t,1,w),count+1,true
+            end
+        end
+        if count>1 then
+            meme.flash(w,(count==2 and '双采 +' or '多点采集 +')..gain)
+            log.info('[Grove] '..(count==2 and 'DOUBLE' or 'MULTI')..' +'..gain)
         else meme.flash(w,'自动采集 +'..gain) end
         -- 以原截止点续期，避免逐次积累轮询误差。跨过整轮则重置，不补发。
         local due=w.harvestAt+e.gatherEvery
@@ -297,74 +326,71 @@ local function automate(w,t)
     end
 end
 
-function M.begin(n, t, onAccepted)
-    if not n then return false end
-    if n.left <= 0 then
-        notify('活木已采空 · 再生中')
+function M.begin(n,t,onAccepted,id)
+    local slot=playerSlot(id)
+    local hero=slot.hero
+    if not n or not live(hero) then return false end
+    if n.left<=0 then
+        if slot.notify then slot.notify('活木已采空 · 再生中') end
         return false
     end
-    if M.active == n then return true end
+    local hand=slot.input.gather
+    if hand and hand.node==n then return true end
     local p=hero:get_point()
     local dest=wall.harvestPoint(p,n.p)
     if not dest then
-        notify('无可达采集点')
+        if slot.notify then slot.notify('无可达采集点') end
         return false
     end
     if onAccepted then onAccepted() end
-    M.stop()
+    M.stop(false,id)
     wall.stop(hero)
     hero:stop()
-    M.active, M.progress = n, '前往活木'
-    n.deadline, n.started, n.best = t + 5, nil, math.huge
+    slot.input.gather={node=n,progress=n.rich and '前往富矿' or '前往活木',deadline=t+5,best=math.huge}
     if wall.canGather(p,n.p) then
-        gather(n, t)
+        gather(slot,t)
     elseif not wall.move(hero,dest) then
         hero:move_to_pos(dest,0)
     end
     return true
 end
 
-gather = function(n, t)
-    if not live(hero) then M.stop(); return end
-    local p = hero:get_point()
-    local d = dist(p, n.p)
+gather=function(slot,t)
+    local id,hero,hand=slot.player_id,slot.hero,slot.input.gather
+    local n=hand.node
+    if not live(hero) or n.left<=0 then M.stop(false,id);return end
+    local p=hero:get_point()
     if not wall.canGather(p,n.p) then
-        if d < (n.best or math.huge) - 10 then
-            n.best, n.deadline = d, t + 4
-        end
-        if t > (n.deadline or t) or n.started then
-            notify('采集中断')
-            M.stop()
+        local d=dist(p,n.p)
+        if d<hand.best-10 then hand.best,hand.deadline=d,t+4 end
+        if t>hand.deadline or hand.started then
+            if slot.notify then slot.notify('采集中断') end
+            M.stop(false,id)
         end
         return
     end
-    if not n.started then
+    if not hand.started then
         wall.stop(hero)
         hero:stop()
-        face(p, n)
-        n.started,n.lastWork,n.work = t,t,0
+        face(hero,p,n)
+        hand.started,hand.lastWork,hand.work=t,t,0
     elseif hero:is_moving() then
-        M.stop()
+        M.stop(false,id)
         return
     end
-    local seconds = woodCfg.seconds
-    meme.hero.workAt=t
-    local e=meme.effects(meme.hero)
-    n.work=n.work+(t-n.lastWork)*meme.rate()*(e.handRate or 1)
-    n.lastWork=t
-    if n.work + 1e-6 >= seconds then
-        collect(n,t,woodCfg.yield*(e.handYield or 1))
-        n.started,n.work = t,0
-        if n.left <= 0 then
-            M.stop()
-            return
-        end
+    local seconds=woodCfg.seconds
+    local bag=meme.forPlayer(id)
+    bag.hero.workAt=t
+    local e=bag.effects(bag.hero)
+    hand.work=hand.work+(t-hand.lastWork)*bag.rate()*(e.handRate or 1)
+    hand.lastWork=t
+    if hand.work+1e-6>=seconds then
+        collect(n,t,woodCfg.yield*(e.handYield or 1),nil,id)
+        hand.started,hand.work=t,0
+        if n.left<=0 then M.stop(false,id);return end
     end
-    if M.active then
-        local elapsed = n.work
-        local pct = math.min(99, math.floor(elapsed / seconds * 100))
-        M.progress = ('手采 %d%% · 剩 %d/%d'):format(pct, n.left, n.capacity)
-    end
+    local pct=math.min(99,math.floor(hand.work/seconds*100))
+    hand.progress=('手采 %d%% · 剩 %d/%d'):format(pct,n.left,n.capacity)
 end
 
 function M.step(t,structures)
@@ -380,9 +406,11 @@ function M.step(t,structures)
             end
         end
     end
-    if M.active then gather(M.active, t) end
+    for _,slot in players.each() do if slot.input.gather then gather(slot,t) end end
     for _,w in ipairs(structures or {}) do automate(w,t) end
-    if M.active and M.active.left<=0 then M.stop() end
+    for _,slot in players.each() do
+        if slot.input.gather and slot.input.gather.node.left<=0 then M.stop(false,slot.player_id) end
+    end
 end
 
 return M

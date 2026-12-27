@@ -3,11 +3,25 @@ local M={}
 local function clamp(v,lo,hi) return math.max(lo,math.min(v,hi)) end
 function M.new(width,height)
     local boxes={}
+    local firstLabel
     local function reserve(x,y,w,h)
         boxes[#boxes+1]={l=x-2,b=y-2,r=x+w+2,t=y+h+2}
     end
-    local function place(x,y,w,h)
-        local best,X,Y
+    local function overlap(x,y,w,h)
+        local total=0
+        -- 固定 HUD 另有提示框安全区，只统计实际排入的头顶信息和飘字。
+        for i=firstLabel or #boxes+1,#boxes do
+            local q=boxes[i]
+            local dx=math.min(x+w,q.r)-math.max(x,q.l)
+            if dx>0 then
+                local dy=math.min(y+h,q.t)-math.max(y,q.b)
+                if dy>0 then total=total+dx*dy end
+            end
+        end
+        return total
+    end
+    local function place(x,y,w,h,maxOffset)
+        local best,X,Y=maxOffset
         local function column(left)
             left=clamp(left,4,width-w-4)
             local dx=math.abs(left-x)
@@ -33,9 +47,12 @@ function M.new(width,height)
             column(x+i*(w+4))
             column(x-i*(w+4))
         end
-        if X then reserve(X,Y,w,h) end
+        if X then
+            firstLabel=firstLabel or #boxes+1
+            reserve(X,Y,w,h)
+        end
         return X,Y
     end
-    return {reserve=reserve,place=place}
+    return {reserve=reserve,place=place,overlap=overlap}
 end
 return M

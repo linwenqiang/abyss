@@ -185,7 +185,7 @@ local function forPlayer(player_id)
     function M.description(w)
         local e=M.effects(w)
         if e.gatherRadius then
-            if e.loads>1 then return ('链弧双采 · %d cm · 每 %g 秒最多采 %d 份'):format(e.gatherRadius,e.gatherEvery,e.loads) end
+            if e.loads>1 then return ('%s · %d cm · 每 %g 秒最多采 %d 份'):format(e.loads==2 and '链弧双采' or '多点采集',e.gatherRadius,e.gatherEvery,e.loads) end
             return ('%s · 半径 %d cm%s'):format(w.harvesting and ('自动采集 · 每 %g 秒 1 份'):format(e.gatherEvery) or '采集待机',e.gatherRadius,
                 e.shoot and ' · 自动射击' or '')
         end

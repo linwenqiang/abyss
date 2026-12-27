@@ -2,7 +2,7 @@ local meme=require 'meme'
 local geometry=require 'battle_layout'
 local T={width=454,height=206}
 local actions={
-    [1]={'Q  ·  基础构筑','按 Q 后左键放置，T 旋转，右键或 Esc 取消。','空载可阻挡，装入模因赋予能力。'},
+    [1]={'Q  ·  基础构筑','Q 后左键放置，T 旋转，右键或 Esc 取消。','预览时右键点敌人转攻，施工后首次右键只退木。','空载可阻挡，装入模因赋予能力。'},
     [3]={'R  ·  维修','选中受损构筑后按 R，确认消耗后靠近维修。','人物装入生机可加快维修。'},
     [4]={'D  ·  拆除','选中构筑后按 D，确认返木后拆除。','已装模因自动回包。'},
 }
@@ -101,20 +101,42 @@ function T.world(p,u,t,event,entries,hero)
         end
     end
 end
-function T.anchor(x,width,height,h,y)
-    if y then
-        -- 将世界提示放在指针另一侧。顶栏、轮盘、背包和屏外始终留空。
-        local margin=T.width+58
-        local right=x<margin or x>=width/2 and x<=width-margin
-        local left=right and x+48 or x-T.width-48
-        local targetY=y-h*.5
-        if x<margin or x>width-margin then
-            if y+112+h<=height-175 then targetY=y+112
-            elseif y-60-h>=312 then targetY=y-60-h end
-        end
-        local bottom=math.max(312,math.min(targetY,height-h-175))
-        return math.max(10,math.min(left,width-T.width-10)),math.min(bottom,height-h-10)
+function T.anchor(x,width,height,h,y,occupied)
+    local px,py,pw,ph=require('camera_panel').bounds()
+    local function crosses(left,bottom)
+        return px and left<px+pw+6 and left+T.width>px-6 and bottom<py+ph+6 and bottom+h>py-6
     end
-    return math.max(10,math.min(x-T.width/2,width-T.width-10)),math.min(313,height-h-10)
+    if not y then
+        local left=math.max(10,math.min(x-T.width/2,width-T.width-10))
+        local bottom=math.min(313,height-h-10)
+        if crosses(left,bottom) then left=math.max(10,px-T.width-10) end
+        return left,bottom
+    end
+    -- 先试指针两边，再逐行找离目标近且不压血条、徽章、飘字和调试台的位置。
+    local margin=T.width+58
+    local right=x<margin or x>=width/2 and x<=width-margin
+    local first,other=x+48,x-T.width-48
+    if not right then first,other=other,first end
+    local start=y-h*.5
+    if x<margin or x>width-margin then
+        if y+112+h<=height-175 then start=y+112
+        elseif y-60-h>=312 then start=y-60-h end
+    end
+    local minY,maxY=312,height-h-175
+    start=math.max(minY,math.min(start,maxY))
+    local best,left,bottom
+    local function test(l,b)
+        if l<10 or l+T.width>width-10 or b<minY or b>maxY or crosses(l,b) then return end
+        local score=occupied and occupied.overlap(l-6,b-6,T.width+12,h+12) or 0
+        if not best or score<best then best,left,bottom=score,l,b end
+        return score==0
+    end
+    local function row(b) return test(first,b) or test(other,b) end
+    if not row(start) then
+        for i=32,maxY-minY+32,32 do
+            if row(math.min(maxY,start+i)) or row(math.max(minY,start-i)) then break end
+        end
+    end
+    return left or math.max(10,math.min(first,width-T.width-10)),bottom or start
 end
 return T

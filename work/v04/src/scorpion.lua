@@ -30,7 +30,7 @@ local ALERT,LEASH,MEMORY=1100,1300,3
 local HERO={} -- 持久键，建筑者的坐标每次决策取新值。
 local function key(w) return w.id and w or HERO end
 function S.hero(h,u)
-    return {point=h:get_point(),range=u:get_attr('攻击范围')}
+    return {point=h:get_point(),range=spacing.nativeReach(u,h)}
 end
 function S.new(nav)
     local distance=nav.distance

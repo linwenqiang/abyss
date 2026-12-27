@@ -9,6 +9,7 @@ for i,key in ipairs(variants) do
     }
 end
 table.insert(registry.reactions,{target='base',need='JE',set={healRadius=710}})
+table.insert(registry.reactions,{target='base',need='JG',set={loads=3,gatherRadius=1250}})
 assert(not pcall(registry.register,registry.byKey.J))
 assert(not pcall(registry.register,{key='Q'}))
 -- run after startup
@@ -58,6 +59,21 @@ assert(meme.healRadius(w)==710)
 meme.swap(w,'V')
 assert(w.hp==112 and w.maxHp==144 and meme.healRadius(w)==450)
 meme.retire(w)
+local grove,wall=require 'grove',require 'wall'
+local farm={x=-260,y=105,hp=144,maxHp=144}
+meme.swap(farm,'J')
+meme.swap(farm,'G',nil,2)
+assert(meme.effects(farm).loads==3 and meme.description(farm):find('3 份'))
+local initial=wall.wood()
+grove.step(nowTime,{farm})
+grove.step(nowTime+1.5,{farm})
+local sources=0
+for _,n in ipairs(grove.nodes) do
+    assert(n.total<=1)
+    if n.total==1 then sources=sources+1 end
+end
+assert(sources==3 and wall.wood()==initial+3)
+meme.retire(farm)
 assert(R.apply('game.empty') and meme.bag.U==0)
 assert(R.apply('game.defaults') and meme.bag.J==1 and meme.page==1)
-print('PASS 9201 injected 7th through 12th memes, hotkeys, help, two bag pages, F8, hero speed, enemy stats, one-time loot, JE reaction')
+print('PASS 9201 injected 7th through 12th memes, hotkeys, help, two bag pages, F8, hero speed, enemy stats, one-time loot, JE and three-source JG reactions')

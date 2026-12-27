@@ -35,6 +35,12 @@ local function hitAt(x,y)
         if x>=h.x and x<h.x+h.w and y>=h.y and y<h.y+h.h then return h end
     end
 end
+-- 与实际绘制同源的 HUD 逻辑坐标，供投影标记、指引和悬停卡片避让。
+function M.bounds()
+    if (M.open or M.collapsed) and frameH and scale then
+        return left/scale,(1080-top)/scale-frameH,534,frameH
+    end
+end
 function M.blocked(mx,my,ww,wh)
     if M.captured or now()<=blockUntil then return true end
     if not M.open and not M.collapsed then return false end

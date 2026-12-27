@@ -2,7 +2,8 @@
 local materials=require 'materials'
 local B=require 'buildings'
 local M={primary_id=1,enemy_id=31}
-local byId={}
+local byId,ordered={},{}
+function M.each() return ipairs(ordered) end
 
 local function clearInput(state)
     if state.barrierTimer then state.barrierTimer:remove() end
@@ -20,6 +21,8 @@ function M.get(player_id)
         local slot={player_id=player_id,account=materials(B.initialWood),input={}}
         clearInput(slot.input)
         byId[player_id]=slot
+        ordered[#ordered+1]=slot
+        table.sort(ordered,function(a,b) return a.player_id<b.player_id end)
     end
     return byId[player_id]
 end

@@ -46,13 +46,8 @@ do
         delayed[label]=true
         shotAt=now()
         index=index+1
-        local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
-        local c=y3.point.get_by_handle(GameAPI.get_local_player_camera_focus())
-        local u=explorer.hero:get_point()
         report('shot'..index..'-'..label)
-        trace('P0SIZE %d %d %d',index,w,h)
-        trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',index,now(),explorer.hero:get_id(),u:get_x(),u:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
-        GameAPI.screenshot_func_for_lua('mcp_screenshots',string.format('PREFIX%04d',index),w,h)
+        privateFrame(index)
         return true
     end
     local function clickAt(button,p,u) click(button,{player=explorer.player,pointing_world_pos=p,unit=u}) end

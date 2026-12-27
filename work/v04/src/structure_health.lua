@@ -22,10 +22,18 @@ function M.float(p,dy,dx,w,h)
     local x,y=y3.game.world_pos_to_camera_pos(p)
     local width,height=y3.ui.get_window_width(),y3.ui.get_window_height()
     if not x or not y or x<0 or x>width or y<0 or y>height or height<=0 then return end
-    local scale=layout.scale(width,height)
     x,y=x*1080/height,y*1080/height
-    local l,b=M.layout.place((x+dx-w/2)/scale,(y+dy-h/2)/scale,w/scale,h/scale)
-    if l then return l*scale+w/2-x,b*scale+h/2-y end
+    local cx,cy=M.label(x+dx,y+dy,w,h)
+    if cx then return cx-x,cy-y end
+end
+
+-- 资源标签已经有屏幕投影，沿用同一排布，不再读一次引擎坐标。
+function M.label(x,y,w,h,maxOffset)
+    local slots=M.layout
+    if not slots then return end
+    local s=slots.scale
+    local l,b=slots.place((x-w/2)/s,(y-h/2)/s,w/s,h/s,maxOffset and maxOffset/s)
+    if l then return l*s+w/2,b*s+h/2 end
 end
 
 function M.draw(player,parts,hero,time,step,enemies)
@@ -37,13 +45,16 @@ function M.draw(player,parts,hero,time,step,enemies)
     local used,count=0,0
     local span,high=width*1080/h/scale,1080/scale
     local placed=require('tag_layout').new(span,high)
+    placed.scale=scale
     M.layout=placed
     placed.reserve(0,0,span,160)
-    placed.reserve(0,160,211,54)
+    placed.reserve(0,160,211,enemies and #enemies>12 and 80 or 54)
     placed.reserve(span-303,160,303,145)
     placed.reserve(0,high-163,136,163)
     placed.reserve(136,high-76,380,76)
     placed.reserve(span/2-277,high-218,554,218)
+    local px,py,pw,ph=require('camera_panel').bounds()
+    if px then placed.reserve(px,py,pw,ph) end
     local function sprite(key,x,y,w,height,z,f)
         if f and f<=0 then return end
         used=used+1
@@ -106,6 +117,8 @@ function M.draw(player,parts,hero,time,step,enemies)
         local short=dense and w.enemy and not w.boss
         local bar=short and 60 or 86
         x,y=x*1080/h/scale-bar/2,(y*1080/h+offset)/scale
+        -- 世界悬浮卡与采集飘字还要给开拓者本体留出空间。
+        local heroX,heroY=x+bar/2,y-offset/scale
         local n=meme.count(w)
         local label=show and w~=meme.hero and (not w.enemy or n>0 and not short)
         local badge=w.badgeOffset or -5
@@ -120,14 +133,11 @@ function M.draw(player,parts,hero,time,step,enemies)
             end
         end
         if w.job then low,right=-24,math.max(right,134) end
-        if w.enemy then
-            local l,b=placed.place(x+left,y+low,right-left,high-low)
-            if not l then return end
-            x,y=l-left,b-low
-        else
-            -- 保持施工血条与世界锚点一致，敌方与飘字避让施工信息。
-            placed.reserve(x+left,y+low,right-left,high-low)
-        end
+        -- 建筑先占稳定位置，贴身开拓者、首领、精英和普通怪依次就近避让。
+        local l,b=placed.place(x+left,y+low,right-left,high-low)
+        if not l then return end
+        x,y=l-left,b-low
+        if w==meme.hero then placed.reserve(heroX-41,heroY-23,82,23+offset/scale) end
         if label then
             text(x+bar/2,y+12,w.enemy and (n>3 and ('精英 · %d 枚'):format(n) or meme.role(w)) or ('%g/%g'):format(hp,maxHp))
         end
@@ -158,7 +168,6 @@ function M.draw(player,parts,hero,time,step,enemies)
                 x+20,y-18,46,5,20,math.min(1,(job.work or 0)/(job.duration*step)))
         end
     end
-    if hero then draw(meme.hero,hero:get_point(),106,hero:get_hp(),hero:get_attr('最大生命'),true) end
     for _,w in ipairs(parts) do
         local show=rules.showHealth or w.hp<w.maxHp
         if w.hp>0 and (show or meme.count(w)>0 or w.job) then
@@ -168,6 +177,7 @@ function M.draw(player,parts,hero,time,step,enemies)
             history[w]={tail=1,time=time}
         end
     end
+    if hero then draw(meme.hero,hero:get_point(),106,hero:get_hp(),hero:get_attr('最大生命'),true) end
     local groups={{},{},{}}
     local tide=require 'tide'
     for _,u in ipairs(enemies or {}) do

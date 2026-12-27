@@ -12,14 +12,29 @@ do
     local function aimAt(x,y)
         layout.world=x and y3.point.create(x,y) or nil
     end
+    -- Y3 的整数距离以整米截断。用镜头焦点左右各 500 cm 的同一段投影复测实际画幅。
+    local openingWidth
+    local function checkZoom(i,c)
+        if i~=1 and i~=10 and i~=11 and i~=12 then return end
+        local function sample(delta)
+            return y3.game.world_pos_to_camera_pos(y3.point.create(c:get_x()+delta,c:get_y(),0))
+        end
+        local left,right=sample(-500),sample(500)
+        local span=math.abs(right-left)
+        assert(span>0)
+        if i==1 then openingWidth=span end
+        local applied,target=camera.zoomState()
+        local expected=(i==10 or i==11) and 3300 or 4200
+        local measured=4200*openingWidth/span
+        local raw=y3.camera.get_attr_integer('focus_distance')
+        trace('ZOOM_PROBE shot=%d command=%d raw=%d span=%.3f measured=%.2f',i,applied,raw,span,measured)
+        assert(applied==expected and target==expected)
+        assert(math.abs(measured-expected)<12,'zoom projection mismatch')
+        assert(raw==expected/100 or raw==expected/100-1)
+    end
     local function capture(i)
         at(.36,function()
-            local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
-            local c=y3.point.get_by_handle(GameAPI.get_local_player_camera_focus())
-            local u=explorer.hero:get_point()
-            trace('P0SIZE %d %d %d',i,w,h)
-            trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',i,now(),explorer.hero:get_id(),u:get_x(),u:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
-            GameAPI.screenshot_func_for_lua('mcp_screenshots',string.format('PREFIX%04d',i),w,h)
+            privateFrame(i,checkZoom)
         end)
     end
     local w

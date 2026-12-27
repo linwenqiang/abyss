@@ -19,9 +19,16 @@ end
 local recipes={
     ore={
         name='原质富矿涌现',direction='西侧',notice=4,duration=18,color={255,195,58},hint='原质双倍 · 右键或建采集站',
-        prepare=function(e) locate(e,grove.richPoint()) end,
+        prepare=function(e) e.point=grove.richPoint();locate(e,e.point) end,
+        preview=function(e,t)
+            if t>=(e.recheck or 0) then
+                e.recheck=t+.2
+                e.point=grove.richPoint(e.point)
+                locate(e,e.point)
+            end
+        end,
         start=function(e)
-            e.node=grove.openMine(e.due)
+            e.node=grove.openMine(e.due,e.point)
             if not e.node then return '矿位被占' end
             locate(e,e.node.p)
         end,
@@ -48,7 +55,8 @@ local recipes={
             return (tide.get(e.unit) or {}).looted and '成功拦截 · 链弧已入包' or '精英已撤离'
         end,
         finish=function(e,ctx)
-            if live(e.unit) then ctx.retire(e.unit) end
+            -- 死亡表现由 tide 单独回收，击杀和撤退都应即时释放寻路与敌军列表的引用。
+            if e.unit then ctx.retire(e.unit) end
             e.unit=nil
             return '精英已撤离'
         end,
@@ -115,6 +123,7 @@ function M.new(ctx)
         if e and e.phase=='result' and t>=e.due then e=nil end
         if not e and #pending>0 then trigger(table.remove(pending,1),t) end
         if not e then return end
+        if e.phase=='forecast' and e.spec.preview then e.spec.preview(e,t) end
         if e.phase=='forecast' and t>=e.due then
             e.phase,e.due='active',t+e.spec.duration
             local unavailable=e.spec.start(e,ctx)

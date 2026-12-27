@@ -110,6 +110,8 @@ return function(player, command)
     local mapPad=image(root,images.white,24,24,176,176,55).node
     mapPad:set_image_color(11,35,42,255)
     bind(mapPad)
+    local crowd=image(root,images.header,14,212,196,25,58).node
+    local setCrowd=shadow(crowd,1,1,194,22,13)
 
     -- Convert #29 top-left design coordinates once. Children inherit the
     -- existing CommandHUD scale, including narrow and ultrawide windows.
@@ -324,11 +326,14 @@ return function(player, command)
     -- 3. 顶中：极简生态潮汐条（520×44，平滑暗底 header，避免竖线切字）
     local top = panel(image(root, images.header, -260, 8, 520, 44, 52, 'center', true))
     bind(top)
-    local eventPanel=image(root,images.header,143,8,373,64,53,nil,true).node
+    local eventVisible,bossVisible=false,false
+    local eventPanel=panel(image(root,images.header,143,8,373,64,53,nil,true),function() return eventVisible end)
+    bind(eventPanel)
     local eventStripe=image(eventPanel,images.white,4,7,3,50,2).node
     local setEvent,eventLabel=shadow(eventPanel,10,30,357,28,17)
     local setEventHint=shadow(eventPanel,10,6,357,24,15)
-    local bossPanel=image(root,images.header,-260,54,520,48,75,'center',true).node
+    local bossPanel=panel(image(root,images.header,-260,54,520,48,75,'center',true),function() return bossVisible end)
+    bind(bossPanel)
     local bossFill=image(bossPanel,art.hp_fill_red.id,6,3,508,9,2).node
     local setBoss,bossLabel=shadow(bossPanel,0,13,520,32,19)
     bossLabel:set_text_color(255,198,100,255)
@@ -456,7 +461,7 @@ return function(player, command)
             if tip.affordable then lines[1]:set_text_color(113,240,219,255)
             else lines[1]:set_text_color(255,213,130,255) end
             local h=#tip*31+20
-            local left,bottom=tips.anchor(x*width,width,height,h,isWorld and y*height)
+            local left,bottom=tips.anchor(x*width,width,height,h,isWorld and y*height,require('structure_health').layout)
             card:set_pos(left*scale,bottom*scale)
             card:set_ui_size(tips.width*scale,h*scale)
             stripe:set_ui_size(3*scale,h*scale)
@@ -477,7 +482,14 @@ return function(player, command)
         stats = stats or {}
         currentStage=stage
         updateMap(scale,stats.map,width,height)
-        eventPanel:set_visible(stats.event~=nil)
+        local crowded=stats.map and stats.map.total>12
+        crowd:set_visible(not not crowded)
+        if crowded then
+            local n=stats.map.enemyCounts
+            setCrowd(('普通 %d   精英 %d   首领 %d'):format(n.enemy,n.elite,n.boss))
+        end
+        eventVisible=stats.event~=nil
+        eventPanel:set_visible(eventVisible)
         if stats.event then
             local e=stats.event
             eventStripe:set_image_color(e.color[1],e.color[2],e.color[3],255)
@@ -570,7 +582,8 @@ return function(player, command)
         hoverCarrier,hoverQuote,hoverAction,hoverArming=carrier,q,action,stats.arming
         updateTooltip()
         setSlots(showingEnemy and '只读' or carrier and (meme.count(carrier)..' / '..meme.capacityOf(carrier)..' 槽') or '不可装入')
-        bossPanel:set_visible(stats.boss~=nil and stage=='fight')
+        bossVisible=stats.boss~=nil and stage=='fight'
+        bossPanel:set_visible(bossVisible)
         if stats.boss then
             setBoss(stats.boss)
             bossFill:set_ui_size(508*scale*stats.fraction,9*scale)
@@ -606,7 +619,7 @@ return function(player, command)
         loot.node:set_visible(left>0)
         setLoot(left>0 and meme.reward or '')
         if left>0 then loot.node:set_pos(loot.left*scale,(height-(stats.boss and 210 or 162)+5*(2-left))*scale) end
-        setNotice(not stats.boss and notice and notice ~= instruction and notice or '')
+        setNotice(notice and notice ~= instruction and notice or '')
     end
 
     return paint, blocked, updateTooltip

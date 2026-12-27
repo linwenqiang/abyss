@@ -6,6 +6,10 @@ function M.profile(u)
     return require('tide').get(u) or M.profiles[u and u.get_key and u:get_key()] or M.profiles[520020]
 end
 function M.gap(a,b) return a.radius+b.radius+margin end
+-- 原生单位攻击距离从碰撞圆边缘计算，和模型半径、用于群体分离的间距互不替代。
+function M.nativeReach(source,target)
+    return source:get_attr('攻击范围')+(source:get_collision_radius() or 0)+(target:get_collision_radius() or 0)
+end
 local function at(x,y) return y3.point.create(x,y) end
 local function dist(a,b) return ((a:get_x()-b:get_x())^2+(a:get_y()-b:get_y())^2)^.5 end
 local function vacant(c,x,y,others)

@@ -802,10 +802,11 @@ prune=function()
         for i=#list,1,-1 do
             local w=list[i]
             if not M.valid(w) then
-                meme.retire(w)
+                local who=slot(w.player_id)
+                meme.forPlayer(who.player_id).retire(w)
                 instances[w.id]=nil
                 for _,u in ipairs(w.parts) do byPart[u]=nil end
-                if input.structure==w then M.select(nil) end
+                if who.input.structure==w then M.select(nil,who.player_id) end
                 table.remove(list,i)
                 dismantle(w)
                 changed=changed or w.blocks
@@ -830,8 +831,9 @@ local function commit(d)
         return false,'建造失败'
     end
     local w=d.site
-    assert(explorer.account.finish(d.orderId,true))
-    w.account,w.player_id=explorer.account,explorer.player_id
+    local who=players.get(d.player:get_id())
+    assert(who.account.finish(d.orderId,true))
+    w.account,w.player_id=who.account,who.player_id
     w.round,w.id,w.paid=round,d.orderId,d.paid
     w.owner,w.payer,w.issuer,w.builder=d.player,d.player,d.player,d.hero
     w.hp,w.maxHp,w.blocks=d.spec.maxHp,d.spec.maxHp,d.spec.blocks
@@ -1130,18 +1132,59 @@ function M.launchMelee(u,target,ability,fromDamage)
     local hit=swing(u)
     if hit and brain.canHit(wall,u:get_point(),scorpion.hero(target,u),u) then
         if tide.charging(u) then return end
-        tide.attack(u,now(),hit.interval)
+        hit.due=hit.time+tide.attack(u,hit.time,hit.interval)
         hit.ability=ability
     end
 end
--- 先取走本次凭据，再由伤害事件复核遮挡等条件。失效与被抵消均不归还冷却。
-function M.consumeMelee(u,target,ability)
+-- 原生伤害时事件已扣过护甲。只留一次数值，峰帧按当时的命中条件与英雄模因结算。
+local function inContact(u,target)
+    return live(u) and live(target) and u:is_enemy(target) and not tide.charging(u)
+        and brain.canHit(wall,u:get_point(),scorpion.hero(target,u),u)
+        and M.lineClear(target:get_point(),u:get_point())
+end
+function M.consumeMelee(u,target,ability,damage)
     M.launchMelee(u,target,ability,true)
     local hit=swings[u]
-    if target~=builder or not hit or not hit.ability or hit.ability~=ability then return false end
+    if target~=builder or not hit or not hit.ability or hit.ability~=ability then return end
     hit.ability=nil
-    return not tide.charging(u) and now()<hit.ready and live(u) and live(target) and u:is_enemy(target)
-        and brain.canHit(wall,u:get_point(),scorpion.hero(target,u),u)
+    local combat=require 'combat_debug'
+    if damage>0 and now()<hit.ready and not combat.hero.god and combat.canAttack()
+        and inContact(u,target) then
+        hit.raw=damage
+        trace('MELEE_START source=%d seq=%d t=%.3f due=%.3f hp=%.2f raw=%.2f',
+            u:get_id(),hit.seq,hit.time,hit.due,target:get_hp(),damage)
+    end
+end
+-- 仅在这次同步的 Y3 回调内允许命中指定对象。以实际血差计数，避免扣两次或空挥反伤。
+local function deal(u,target,kind,damage)
+    local before=target:get_hp()
+    active={source=u,part=target}
+    local ok,err=pcall(u.damage,u,{target=target,type=kind,damage=damage,no_miss=true})
+    active=nil
+    if not ok then error(err) end
+    local after=live(target) and target:get_hp() or 0
+    return math.max(0,before-after),before,after
+end
+local function resolveMelee(t,receive)
+    local combat=require 'combat_debug'
+    for _,u in ipairs(enemies) do
+        local hit=swings[u]
+        if hit and hit.raw then
+            local raw=hit.raw
+            if not live(builder) or not live(u) or combat.hero.god or not combat.canAttack() or tide.charging(u) then
+                hit.raw=nil
+            elseif t+.00001>=hit.due then
+                hit.raw=nil
+                local d=brain.decision(u)
+                if t<=hit.ready+.05 and (not d or d.target==0) and inContact(u,builder) then
+                    local actual,before,after=deal(u,builder,'真实',meme.reduce(raw))
+                    trace('MELEE_PEAK source=%d seq=%d t=%.3f due=%.3f before=%.2f actual=%.2f after=%.2f',
+                        u:get_id(),hit.seq,t,hit.due,before,actual,after)
+                    if receive and actual>0 then receive(u) end
+                end
+            end
+        end
+    end
 end
 function M.canStrike(p,w,u)
     return M.valid(w) and brain.canHit(wall,p,w,u)
@@ -1171,13 +1214,8 @@ local function measure(u,w)
     end
     hit.source,hit.target,hit.round=u:get_id(),w.id,round
     if rules.invincible then hit.actual=0;return hit end
-    local hp=body:get_hp()
-    active={source=u,part=body}
-    local ok,err=pcall(u.damage,u,{target=body,type='物理',damage=u:get_attr('物理攻击')*((tide.get(u) or {}).siege or 1),no_miss=true})
-    active=nil
-    if not ok then error(err) end
-    local remaining=live(body) and body:get_hp() or 0
-    hit.actual=math.max(0,hp-remaining)
+    local hp
+    hit.actual,hp=deal(u,body,'物理',u:get_attr('物理攻击')*((tide.get(u) or {}).siege or 1))
     if live(body) then body:set_hp(hp) end
     return hit
 end
@@ -1417,7 +1455,7 @@ local function aura(t,fight)
         effects.field(origin:get_x(),origin:get_y(),pulse*(t+heroStats.shockEvery-meme.hero.nextPulse)/.6)
     end
 end
-function M.defend(t,fight,attacks,ended)
+function M.defend(t,fight,attacks,ended,receive)
     prune()
     aura(t,fight)
     local pending={}
@@ -1425,6 +1463,7 @@ function M.defend(t,fight,attacks,ended)
         attacks=live(builder) and brain.pack(enemies,builder,M.hunt) or {}
     end
     resolving=true
+    if fight then resolveMelee(t,receive) end
     if fight and attacks then
         for _,a in ipairs(attacks) do
             local hit=measure(a.source,a.target)

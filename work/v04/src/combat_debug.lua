@@ -3,8 +3,9 @@ local meme=require 'meme'
 local tide=require 'tide'
 local C={total=4,start=1,index=1,prep=24,rest=10,infinite=false,counts={},
     position='默认入口',x=940,y=105,amount=1,hero={},monster={}}
+function C.row(i) return math.min(i,C.total) end
 function C.count(i)
-    i=math.min(i,C.total)
+    i=C.row(i)
     return C.counts[i] or tide.count(i)
 end
 function C.canAttack() return not C.monster.disarmed end

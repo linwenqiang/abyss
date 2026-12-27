@@ -55,8 +55,8 @@ C.reactions={
     {target='base',need='GC',set={gatherRadius=680}},
     {target='base',need='GF',set={loads=2}},
     {target='base',need='EC',set={healRadius=620}},
-    {target='base',need='XC',set={rangeBonus=240,splashRadius=265,splashDamage=.7}},
-    {target='base',need='FC',set={rangeBonus=240,chill=1.25}},
+    {target='base',need='XC',set={rangeBonus=240,pulse=false,splashRadius=265,splashDamage=.7}},
+    {target='base',need='FC',set={rangeBonus=240,pulse=false,chill=1.25}},
     {target='base',need='XFC',set={splashRadius=false,splashDamage=false}},
 }
 local low={taken=true,interval=true,gatherEvery=true,healEvery=true,cutEvery=true,pulseEvery=true,
@@ -86,6 +86,10 @@ function C.resolve(slots,target)
                 for name,value in pairs(rule.set) do e[name]=value end
             end
         end
+    end
+    if e.gatherRadius then
+        e.loads=e.loads or 1
+        assert(e.loads>=1 and e.loads%1==0 and e.gatherEvery>0,'采集参数无效')
     end
     return e
 end

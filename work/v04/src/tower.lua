@@ -94,7 +94,8 @@ function T.tick(parts,units,time,fight,record,owner,selected,preview,reason)
             if e and live(w.unit) then
                 if e.shoot then
                     if time+.00001>=(w.ready or 0) then shoot(w,units,time,record,owner,e) end
-                elseif e.pulse and time>=(w.nextPulse or 0) then
+                end
+                if e.pulse and time>=(w.nextPulse or 0) then
                     pulse(w,units,time,record,e)
                 end
             end
