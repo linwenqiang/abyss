@@ -145,6 +145,7 @@ function V.draw(view)
         end
     end
     local function row(d,opt)
+        if d.unit~=nil and type(d.unit)~='string' then error('单位必须是文字') end
         if opt then
             button(238,y+2,276,opt,'option',d,opt)
             return

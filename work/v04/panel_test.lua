@@ -220,7 +220,7 @@ rows[1].unit={}
 local layers,hits=draw{category='对局',first=1,names=R.categories()}
 local reason,neighbor=false,false
 for _,l in ipairs(layers) do
-    if l.str and l.str:find('显示失败') then reason=true end
+    if l.str and l.str:find('显示失败 · 单位必须是文字') then reason=true end
     if l.str=='无限波' then neighbor=true end
 end
 for _,l in ipairs(hits) do assert(l.d~=rows[1]) end

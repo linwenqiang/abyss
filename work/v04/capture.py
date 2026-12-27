@@ -26,6 +26,9 @@ s=(folder/'90.session').read_text()
 assert 'workWindows=0 empty=True closed=True' in s and 'input=internal-scene-only' in s
 log=(mp/'script/.log/lua_player01_test_account1.log').read_text(encoding='utf8')
 assert 'ISOLATED_COMPLETE F8' in log and 'FRAME_ERROR' not in log
+if proof['scene']=='visual.lua':
+    token='a'*32
+    assert (mp/'script'/f'abyss_quit_{token}.txt').read_text()==token
 screens=Path('E:/y3/games/2.0/game/LocalData/mcp_screenshots')
 for i in range(1,10):
     assert f'P0SIZE {i} 2560 1440' in log

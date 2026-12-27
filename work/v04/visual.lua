@@ -93,7 +93,7 @@ do
         trace('QUIT second confirmation')
     end)
     at(16,function()
-        assert(stage=='fight' and aliveCount()==0)
+        assert(stage=='rest' and aliveCount()==0)
         assert(r.apply('game.defaults'))
         assert(r.apply('game.pause',true))
         p.show(false)
