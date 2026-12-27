@@ -72,7 +72,7 @@ function M.draw(player,parts,hero,time,step,enemies)
             if math.abs(x-prev.x)<92 and math.abs(y-prev.y)<28 then crowded=crowded+1 end
         end
         if w~=meme.hero and show then placed[#placed+1]={x=x,y=y} end
-        if show and w~=meme.hero then
+        if show and w~=meme.hero and (not w.enemy or meme.count(w)>0) then
             text(x+43,y+(crowded>0 and -21* crowded or 11),w.enemy and meme.role(w) or ('%g/%g'):format(hp,maxHp))
         end
         if show then
@@ -111,8 +111,9 @@ function M.draw(player,parts,hero,time,step,enemies)
     end
     for _,u in ipairs(enemies or {}) do
         local kind=require('tide').get(u)
-        if kind and meme.count(kind)>0 and u:is_exist() and u:is_alive() then
-            draw(kind,u:get_point(),kind.boss and 116 or 50+kind.size*70,u:get_hp(),u:get_attr('最大生命'),true)
+        if kind and u:is_exist() and u:is_alive() then
+            local p=u:get_point()
+            draw(kind,y3.point.create(p:get_x(),p:get_y(),p:get_z()+kind.top),kind.boss and 54 or 27,u:get_hp(),u:get_attr('最大生命'),true)
         end
     end
     M.hide(used,count)

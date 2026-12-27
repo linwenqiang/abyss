@@ -9,14 +9,14 @@ vision=root/'work/y3-vision'
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
-src=here/'private'/('AbyssV09_'+tag)
+src=here/'private'/('AbyssV010_'+tag)
 assert proof['scene'] in ('loop_scene.lua','visual.lua','feedback.lua','socket_scene.lua','native_probe.lua','siege_probe.lua')
 assert proof['source']=={p.name:digest(p) for p in (here/'src').glob('*.lua')}
 assert all(not p.is_junction() and not p.is_symlink() for p in [src,*src.rglob('*')])
 folder=here/'private'/('p0_'+uuid.uuid4().hex)
 project=folder/'AbyssV02_90'
 shutil.copytree(src,project)
-assert all(digest(project/path)==sha for path,sha in proof['textures'].items())
+assert all(digest(project/path)==sha for path,sha in (proof['textures'] | proof['monsters']).items())
 mp=project/'maps/EntryMap'
 assert proof['scripts']=={p.name:digest(p) for p in (mp/'script').glob('*.lua')}
 assert digest(next(mp.glob('*.gmp')))==proof['gmp']

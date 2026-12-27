@@ -1,11 +1,11 @@
--- model 可替换为已注册模型，原型与战斗规则互相独立。
+-- 520020 仅提供战斗属性。原生模型、24 fps 命中帧和世界空间拾取体。
 local T={}
 local meme=require 'meme'
 local kinds={
-    fin={name='逐热镰鳍',model=0,size=.38,hp=68,power=11,speed=345,armor=0,color={255,163,66}},
-    ram={name='伏棘吞垒兽',model=0,size=.76,hp=210,power=19,speed=165,armor=8,color={175,235,88},siege=2},
-    bell={name='悬潮鸣囊',model=0,size=.55,hp=105,power=13,speed=210,armor=1,color={70,224,255},reach=505},
-    boss={name='渊潮巨饕',model=0,size=1.24,hp=780,power=28,speed=155,armor=5,color={255,52,89},siege=1.5},
+    fin={name='逐热镰鳍',model=134255819,size=.445,peak=11,top=75,rx=80,ry=106,hp=68,power=11,speed=345,armor=0,color={255,163,66}},
+    ram={name='伏棘吞垒兽',model=134249948,size=.500,peak=15,top=165,rx=96,ry=120,hp=210,power=19,speed=165,armor=8,color={175,235,88},siege=2},
+    bell={name='悬潮鸣囊',model=134266583,size=.565,peak=18,top=250,rx=82,ry=112,hp=105,power=13,speed=210,armor=1,color={70,224,255},reach=500},
+    boss={name='渊潮巨饕',model=134270756,size=1.010,peak=25,top=345,rx=225,ry=250,hp=780,power=28,speed=155,armor=5,color={255,52,89},siege=1.5},
 }
 local waves={{'fin','fin','ram'},{'ram','fin','bell','fin'},{'ram','fin','bell','fin','ram','bell'}, {'boss'}}
 local affixes={{'G','X'},{'Z','E'},{'F',[3]='C'},{'ZC'}}
@@ -15,6 +15,11 @@ local function variant(base,keys)
     for i=1,#keys do meme.slots(k)[i].item=keys:sub(i,i) end
     if meme.has(k,'Z') then k.hp=math.floor(k.hp*14/10) end
     if meme.has(k,'X') then k.speed=k.speed*1.5 end
+    return k
+end
+function T.manual()
+    local k=variant(kinds.fin,'')
+    k.hp,k.power,k.speed,k.armor=162,18,nil,nil
     return k
 end
 function T.elite(key)
@@ -31,13 +36,35 @@ function T.attach(u,k,t)
     if not k.enemy then k=variant(k,'') end
     types[u]=k
     if meme.has(k,'X') then u:set_attr('攻击速度',u:get_attr('攻击速度','基础')*2) end
-    if k.model~=0 then u:replace_model(k.model) end
-    if meme.count(k)>0 then u:set_blood_bar_type('无')
-    elseif u.set_name then u:set_name(k.name);u:set_name_show_type('单位名') end
-    u:set_attr('移动速度',k.speed)
-    u:set_attr('物理防御',k.armor)
+    u:replace_model(k.model)
+    u:set_scale(k.size)
+    u:set_blood_bar_type('无')
+    if u.set_name then u:set_name(k.name) end
+    if k.speed then u:set_attr('移动速度',k.speed) end
+    if k.armor then u:set_attr('物理防御',k.armor) end
     if k.reach then u:set_attr('攻击范围',k.reach) end
     if k.boss then T.boss={unit=u,next=t+4} end
+end
+function T.motion(u,t)
+    local k=types[u]
+    if not k or t<(k.untilTime or 0) then return end
+    local pose=u:is_moving() and 'walk' or 'idle1'
+    if pose~=k.pose then
+        k.pose=pose
+        u:play_animation(pose,1,0,-1,true,false,.08)
+    end
+end
+function T.attack(u,t,interval)
+    local k=types[u]
+    if not k then
+        u:play_animation('attack1_x',1,0,-1,false,true,.06,true)
+        return 0
+    end
+    local rate=math.max(1,(k.peak/24+.28)/interval,k.peak/24/math.max(.01,interval-.07))
+    local delay=k.peak/24/rate
+    k.pose,k.untilTime=nil,t+delay+.22/rate
+    u:play_animation('attack1_x',rate,0,-1,false,true,.06,true)
+    return delay
 end
 function T.inside(area,x,y)
     local dx,dy=x-area.x,y-area.y
@@ -54,6 +81,10 @@ function T.tick(t,target,summon,smash)
         summon(4,kinds.fin)
     end
     if b.area then
+        if not b.winding and t>=b.due-25/24 then
+            b.winding=true
+            T.attack(u,t,2)
+        end
         if t>=b.due then
             smash(u,b.area)
             b.area,b.next=nil,t+5
@@ -63,7 +94,7 @@ function T.tick(t,target,summon,smash)
         local x,y=p:get_x(),p:get_y()
         local a=math.atan(target.y-y,target.x-x)
         b.area={length=520,half=205,x=x,y=y,fx=math.cos(a),fy=math.sin(a)}
-        b.due=t+2
+        b.due,b.winding=t+2,false
         u:stop()
         u:set_facing(math.deg(a)%360,0)
     end

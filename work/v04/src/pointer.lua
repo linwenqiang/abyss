@@ -1,13 +1,11 @@
--- Demo02 · 211071 巨蝎的右键拾取与落点反馈。
+-- 三个身体截面共用同一组拾取与 F8 轮廓参数。
 local M = {}
-
--- 鼠标点落在地面，钳子却离地。单人镜头下以钳高平面的两个基向量
--- 反推点击在该平面的位置。多人时避免把本地镜头数据用于同步命令。
-local function on_claw_plane(origin, point, scale)
+local levels={.55,.25,.85}
+local function on_plane(origin,point,height)
     if not y3.sync.isSingleMode() then return end
     local project = y3.game.world_pos_to_camera_pos
     local x, y, z = origin:get_x(), origin:get_y(), origin:get_z()
-    local h, step = z + 72 * scale, 100 * scale
+    local h, step = z + height, 100
     local ox, oy = project(y3.point.create(x, y, h))
     local ax, ay = project(y3.point.create(x + step, y, h))
     local bx, by = project(y3.point.create(x, y + step, h))
@@ -22,63 +20,38 @@ local function on_claw_plane(origin, point, scale)
     return y3.point.create(x + dx, y + dy, z)
 end
 
--- Share each hit ellipse with the F8 diagnostic overlay.
-local zones={{0,0,115,96},{122,119,78,61},{180,83,51,41},{225,117,54,48},{58,133,59,52},{76,76,43,46}}
-local function shape(origin, point, facing, scale)
-    local dx,dy=point:get_x()-origin:get_x(),point:get_y()-origin:get_y()
-    local angle=math.rad(facing)
-    local front=(dx*math.cos(angle)+dy*math.sin(angle))/scale
-    local side=math.abs(dy*math.cos(angle)-dx*math.sin(angle))/scale
-    for i,z in ipairs(zones) do
-        if ((front-z[1])/z[3])^2+((side-z[2])/z[4])^2<=1 then
-            return i==1 and 'body' or 'claw'
-        end
-    end
-end
 function M.outline(target,scale,mark)
-    local origin=target:get_point()
+    local kind=require('tide').get(target)
+    if not kind then return end
+    local p=target:get_point()
     local yaw=math.rad(target:get_facing())
     local c,s=math.cos(yaw),math.sin(yaw)
     local i=10
-    local function ellipse(zone,sign,h)
-        for k=0,9 do
-            local a=k*math.pi/5
-            local x=(zone[1]+zone[3]*math.cos(a))*scale
-            local y=(zone[2]+zone[4]*math.sin(a))*sign*scale
-            local q=y3.point.create(origin:get_x()+x*c-y*s,origin:get_y()+x*s+y*c,origin:get_z()+h)
+    for _,level in ipairs(levels) do
+        for j=0,19 do
+            local a=j*math.pi/10
+            local x,y=kind.rx*math.cos(a),kind.ry*math.sin(a)
+            local q=y3.point.create(p:get_x()+x*c-y*s,p:get_y()+x*s+y*c,p:get_z()+kind.top*level)
             i=i+1
             mark(i,q,'·',16,255,177,93)
         end
     end
-    ellipse({0,0,89,89},1,0)
-    local h=y3.sync.isSingleMode() and 72*scale or 0
-    for _,z in ipairs(zones) do
-        ellipse(z,1,h)
-        if z[2]~=0 then ellipse(z,-1,h) end
-    end
 end
 
--- 普通“鼠标-按下”给 point，“鼠标-按下单位”只给 unit，可传到第五参。
-function M.hit(unit, point, player, scale, picked)
-    if not unit or not unit:is_exist() or not unit:is_alive() then return false, 'invalid' end
-    if picked then return picked:get_id() == unit:get_id(), 'native' end
-    if not point then return false, 'no-point' end
-    local origin, facing = unit:get_point(), unit:get_facing()
-    scale = scale or unit:get_scale()
-    if not scale or scale <= 0 then scale = 1 end
-    local dx, dy = point:get_x() - origin:get_x(), point:get_y() - origin:get_y()
-    local r2 = (dx*dx + dy*dy) / (scale*scale)
-    if r2 > 365^2 then return false, 'ground' end
-    if r2 <= 89^2 then return true, 'body' end
-    local ok, projected = pcall(on_claw_plane, origin, point, scale)
-    if ok and projected then
-        local part = shape(origin, projected, facing, scale)
-        if part then return true, 'projected-' .. part end
-    else
-        local part = shape(origin, point, facing, scale)
-        if part then return true, part end
+function M.hit(unit,point)
+    if not unit or not unit:is_exist() or not unit:is_alive() or not point then return false,'invalid' end
+    local kind=require('tide').get(unit)
+    if not kind then return false,'ground' end
+    local origin,angle=unit:get_point(),math.rad(unit:get_facing())
+    local a,b=math.cos(angle),math.sin(angle)
+    for _,level in ipairs(levels) do
+        local ok,projected=pcall(on_plane,origin,point,kind.top*level)
+        local q=ok and projected or point
+        local x,y=q:get_x()-origin:get_x(),q:get_y()-origin:get_y()
+        if ((x*a+y*b)/kind.rx)^2+((y*a-x*b)/kind.ry)^2<=1 then return true,'body' end
+        if q==point then break end
     end
-    return false, 'ground'
+    return false,'ground'
 end
 
 -- 移动落点：屏幕投影仅负责绘制，逻辑目标始终是已校正的可达点。

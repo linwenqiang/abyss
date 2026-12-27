@@ -188,7 +188,7 @@ function C.init(ctx)
         end
         number(key,label,min,max,step,unit,get,set,function() set(nil) end,'即时',
             settings==C.hero and key=='speed' and '基础移速，疾锋额外增加 180' or
-            settings==C.hero and '建筑者基础值，显示含增益的实值' or '现存及新生巨蝎，显示首只实值')
+            settings==C.hero and '建筑者基础值，显示含增益的实值' or '现存及新生深渊怪，显示首只实值')
     end
     local function switch(settings,key,label)
         toggle(key,label,function() return settings[key] or false end,function(v)
@@ -196,7 +196,7 @@ function C.init(ctx)
             if settings==C.monster then
                 for _,u in ipairs(ctx.monsters()) do change(u,key,v) end
             end
-        end,settings==C.hero and '当前及重开后的建筑者' or '现存及新生巨蝎')
+        end,settings==C.hero and '当前及重开后的建筑者' or '现存及新生深渊怪')
     end
     category,prefix,group,scope='英雄','hero.','建筑者','重开保留'
     local function heal()
@@ -219,7 +219,7 @@ function C.init(ctx)
     attr('regen','生命恢复',0,999,1,'点/秒',0)
     switch(C.hero,'god','无敌')
     category,prefix,group='怪物','monster.','手动生成'
-    add('type','类型','text',{get=function() return '巨蝎' end,description='手动生成基础巨蝎，波次使用独立怪型'})
+    add('type','类型','text',{get=function() return '逐热镰鳍' end,description='手动生成逐热镰鳍，波次使用独立怪型'})
     field('amount','数量',1,30,'只','下次生成')
     add('position','位置','choice',{options={'默认入口','指定坐标'},get=function() return C.position end,
         set=function(v) C.position=v end,reset=function() C.position='默认入口' end,when='下次生成'})
@@ -228,9 +228,9 @@ function C.init(ctx)
     for _,k in ipairs(meme.keys) do
         action('elite'..k,'生成精英 · '..meme.name(k),function() ctx.elite(k) end,ctx.active)
     end
-    action('spawn','生成巨蝎',ctx.spawn,ctx.active,'首只位于指定点，其余分散排列，不计入波次')
+    action('spawn','生成逐热镰鳍',ctx.spawn,ctx.active,'首只位于指定点，其余分散排列，不计入波次')
     action('clear','清除所有怪物',ctx.clear,ctx.active,'无奖励，清除后用结束本波继续')
-    group='现存及新生巨蝎'
+    group='现存及新生深渊怪'
     attr('max','最大生命',1,99999,1,'点',162)
     attr('power','攻击力',1,9999,1,'点',18)
     attr('speed','移动速度',10,1500,1,'厘米/秒',210)

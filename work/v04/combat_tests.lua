@@ -784,8 +784,12 @@ do
     apply('monster.disarmed',false)
     ram:set_point(makePt(225,-25))
     local hp=neighbor.hp
-    w.hp,w.healAt=5,nil
-    wall.defend(nowTime,true,{{source=ram,target=w}})
+    w.hp,w.healAt=5,nowTime+1
+    local blows={{source=ram,target=w}}
+    wall.defend(nowTime,true,blows)
+    assert(ram._anim=='attack1_x' and w.hp==5 and neighbor.hp==hp,table.concat({ram._anim,w.hp,neighbor.hp,hp},','))
+    nowTime=nowTime+.625
+    wall.defend(nowTime,true,blows)
     local history=wall.hits()
     local arc,primary=history[#history],history[#history-1]
     assert(not wall.valid(w) and neighbor.hp==hp-6)
@@ -831,5 +835,24 @@ do
     hero:set_hp(100)
     wall.defend(nowTime+2,false,nil,true)
     assert(hero:get_hp()==100)
+    for _,spec in ipairs({{1,1,134255819,.445},{1,3,134249948,.5},{3,3,134266583,.565},{4,1,134270756,1.01}}) do
+        local k=tide.pick(spec[1],spec[2])
+        assert(k.model==spec[3] and k.size==spec[4])
+        if k.boss then
+            local fake={play_animation=function(_,name) assert(name=='attack1_x') end}
+            local u=actors(520020)[1]
+            if u then assert(u:get_model()==tide.get(u).model) end
+            fake.replace_model=function() end
+            fake.set_scale=function() end
+            fake.set_blood_bar_type=function() end
+            fake.set_attr=function() end
+            local saved=tide.boss
+            tide.attach(fake,k,nowTime)
+            assert(tide.attack(fake,nowTime,.2)<=.131)
+            tide.boss=saved
+        end
+    end
+    assert(tide.manual().model==134255819 and tide.elite('C').reach==500)
+    print('PASS 9001 four mappings, fast boss windup, 500 cm bell, F8 default')
     print('PASS 8901 aura radius, regen, repair rate, arc, splash, dual harvest, affixes, loot and F8')
 end

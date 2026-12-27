@@ -719,7 +719,7 @@ local function build(w,d)
         -- 普通单位换模后受击仍会自行走位，建筑只允许横弩转向。
         body:add_state('禁止移动')
         body:set_attr('生命恢复',0)
-        -- 巨蝎可调至 9999 攻击，承伤部件必须能活过单次测量。
+        -- 深渊怪可调至 9999 攻击，承伤部件必须能活过单次测量。
         body:set_attr('最大生命',20000)
         body:set_hp(20000)
         body:set_blood_bar_type('无')
@@ -1106,12 +1106,21 @@ local function measure(u,w)
     if active or not live(u) or not require("combat_debug").canAttack(u) or not M.canStrike(u:get_point(),w,u) then return nil,'不可命中' end
     local body=w.unit
     if not u:is_enemy(body) then return nil,'友军' end
-    local hit=swing(u)
-    if not hit then return nil,'未就绪' end
+    local hit=swings[u]
+    if not hit or not hit.windup then
+        hit=swing(u)
+        if not hit then return nil,'未就绪' end
+        u:set_facing(u:get_point():get_angle_with(at(w.x,w.y)),0)
+        hit.windup,hit.due=w,now()+tide.attack(u,now(),hit.interval)
+    end
+    if now()+.00001<hit.due then return nil,'起手' end
+    local intended=hit.windup
+    hit.windup=nil
+    if intended~=w or now()>hit.ready+.05 or tide.charging(u) then return nil,'打断' end
     -- 建筑脚本伤害不触发施法，按出手时钟播放一次原生普攻。
     local p=u:get_point()
     u:set_facing(p:get_angle_with(at(w.x,w.y)),0)
-    u:play_animation('attack1',math.max(1,1.35/hit.interval),0,-1,false,true,.06,true)
+    hit.time=now()
     if tide.get(u) and tide.get(u).reach then
         effects.bolt(p,w,now())
         trace('RANGED source=%d target=%d gap=%.1f',u:get_id(),w.id,gap(w,p))
@@ -1201,7 +1210,7 @@ function M.front(u)
 end
 function M.smash(u,area)
     local n=0
-    u:play_animation('attack1',1.5,0,-1,false,true,.06,true)
+    -- 蓄力段已播放，峰值落击。
     for _,w in ipairs(wall.parts) do
         if M.valid(w) and not rules.invincible and tide.inside(area,w.x,w.y) then
             apply(w,{source=u:get_id(),target=w.id,seq=0,time=now(),interval=7,actual=94})
@@ -1280,6 +1289,7 @@ local function aura(t,fight)
     for _,u in ipairs(enemies) do
         if live(u) then
             local k=tide.get(u)
+            if k then tide.motion(u,t) end
             if fight and k and live(builder) then
                 local p=u:get_point()
                 if meme.has(k,'C') then

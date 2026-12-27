@@ -11,6 +11,14 @@ do
             local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
             local c=y3.point.get_by_handle(GameAPI.get_local_player_camera_focus())
             local u=hero:get_point()
+            trace('CROWD actors=%d logicFPS=%d',aliveCount(),GameAPI.api_get_logic_fps())
+            for _,actor in ipairs(enemies) do
+                if live(actor) then
+                    local k=tide.get(actor)
+                    trace('MODEL id=%d model=%s yaw=%.1f size=%.3f',actor:get_id(),tostring(actor:get_model()),actor:get_facing(),actor:get_scale())
+                    assert(tonumber(actor:get_model())==k.model)
+                end
+            end
             trace('P0SIZE %d %d %d',i,w,h)
             trace('P0SHOT %d %.3f %d %.1f %.1f %.1f %.1f %d',i,now(),hero:get_id(),u:get_x(),u:get_y(),c:get_x(),c:get_y(),y3.camera.get_attr_integer('focus_distance'))
             GameAPI.screenshot_func_for_lua('mcp_screenshots',string.format('PREFIX%04d',i),w,h)
@@ -84,7 +92,18 @@ do
         apply('game.index',3)
         apply('game.jump')
     end)
-    at(16.6,function() capture(6) end)
+    at(16.6,function()
+        local u=enemies[3]
+        click('LEFT',{player=player,unit=u,pointing_world_pos=u:get_point()})
+        assert(selected=='enemy' and meme.has(info.enemy,'C'))
+        local layout=require 'battle_layout'
+        for _,slot in ipairs(require('ui_v4').sockets) do
+            if slot.v4_index==1 then layout.probe={slot.center[1]/(1920/layout.scale(2560,1440)),(941-slot.center[2])/941} end
+        end
+        paint()
+        capture(6)
+    end)
+    at(17.7,function() require('battle_layout').probe=nil end)
     at(17.9,function()
         click('LEFT',{player=player,pointing_world_pos=y3.point.create(225,125)})
         assert(wall.selection() and meme.has(wall.selection(),'Z'))
@@ -148,7 +167,7 @@ do
         end)
         at(1.8,function() hover(1561,743);capture(15) end)
         at(2.2,function() hover(300,300) end)
-        at(3.02,function() capture(16) end)
+        at(3.25,function() capture(16) end)
         at(3.5,function() build(225,125,'E') end)
         at(4.2,function() apply('build.hp',55) end)
         at(4.85,function() capture(17) end)
@@ -156,7 +175,7 @@ do
             apply('game.arc')
             build(-75,325,'X','F')
         end)
-        at(6.4,function()
+        at(6.25,function()
             apply('monster.god',true)
             apply('monster.frozen',true)
             apply('monster.position','指定坐标')
@@ -186,22 +205,22 @@ do
             capture(19)
             at(.65,function() apply('build.damage',999) end)
         end
-        at(7.4,checkArc)
-        at(9.1,function()
+        at(7.8,checkArc)
+        at(9.65,function()
             assert(meme.bag.E==1 and meme.bag.F==1)
             capture(20)
         end)
-        at(10.4,function()
+        at(11.4,function()
             command('F1')
             command('E',1)
             assert(meme.has(meme.hero,'E'))
             hover(1426,743)
             capture(21)
         end)
-        at(11.3,function() hover(1561,743);capture(22) end)
-        at(12.2,function() hover(1495,709);capture(23) end)
-        at(13.1,function() hover(645,846);capture(24) end)
-        at(14.2,function() trace('ISOLATED_COMPLETE F8') end)
+        at(13.2,function() hover(1561,743);capture(22) end)
+        at(15,function() hover(1495,709);capture(23) end)
+        at(16.8,function() hover(645,846);capture(24) end)
+        at(18.6,function() trace('ISOLATED_COMPLETE F8') end)
     end
     local function complete()
         if stage~='win' then
@@ -212,7 +231,7 @@ do
         assert(info.authority and waveIndex==4 and aliveCount()==0)
         trace('FOUR_WAVES_COMPLETE')
         capture(13)
-        at(1,extra)
+        at(1.8,extra)
     end
     at(38,complete)
 end

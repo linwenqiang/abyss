@@ -1,4 +1,4 @@
-"""Derive an immutable V0.9 trial or a private replay from Native-6612."""
+"""Derive an immutable V0.10 trial or a private replay from Native-6612."""
 import argparse
 import json
 import re
@@ -17,6 +17,7 @@ V02 = W.parent / 'v02'
 sys.path.insert(0, str(W.parent / 'demo0322/audit'))
 import check
 import slices_v4
+import monsters
 
 BASE_GMP = 'f4dfbce016e12f09dc0b1494c80eeb24fb4e92c0cde442a1975a60b44682ea1e'
 MAP = Path('maps/EntryMap')
@@ -154,15 +155,16 @@ def build(outputs, tag, scene=None, queue=False):
         assert (base / MAP / 'script' / p.name).read_text(encoding='utf8') == p.read_text(encoding='utf8')
         assert p.name in files
     notes = files['release_notes.lua'].decode('utf8')
-    version = re.search(r"'V0\.9 · Native-([0-9]+)'", notes)
+    version = re.search(r"'V0\.10 · Native-([0-9]+)'", notes)
     assert version and (scene or version[1] == tag), 'Update release notes for this build'
     for name, data in files.items():
         check.no_qa(name, data)
-    root = W / ('private' if scene else 'stage') / ('AbyssV09_' + tag)
+    root = W / ('private' if scene else 'stage') / ('AbyssV010_' + tag)
     assert not root.exists() and not any(p.is_symlink() or p.is_junction()
                                         for p in base.rglob('*'))
     shutil.copytree(base, root, ignore=shutil.ignore_patterns('.log', '*.log', 'abyss_*.*'))
     slices_v4.register(root,base)
+    assets=monsters.register(root)
     textures={}
     for key, source in slices_v4.paths.items():
         guid=slices_v4.bundle.guid('v4_'+key+slices_v4.bundle.md5(source.read_bytes()))
@@ -171,13 +173,13 @@ def build(outputs, tag, scene=None, queue=False):
     assert len(textures)==40
     header = root / 'header.project'
     meta = json.loads(header.read_bytes())
-    meta.update(project_name='AbyssV09', project_id=211563490203674704987853668231905189133)
+    meta.update(project_name='AbyssV010', project_id=211563490203674704987853668231905189134)
     header.write_text(json.dumps(meta, ensure_ascii=False, indent=4), encoding='utf8')
     sc = root / MAP / 'script'
     (sc / '.log').mkdir()
     assert not list(sc.glob('*.lua')) or {p.name for p in sc.glob('*.lua')} <= files.keys()
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=W, text=True).strip()
-    manifest = dict(commit=commit, release=version[1], textures=textures, source={k: check.sha(v) for k, v in files.items()}, baseline=BASE_GMP)
+    manifest = dict(monsters=assets, commit=commit, release=version[1], textures=textures, source={k: check.sha(v) for k, v in files.items()}, baseline=BASE_GMP)
     if scene:
         from private_scene import instrument
         instrument(files, scene, manifest, queue)
@@ -190,6 +192,7 @@ def build(outputs, tag, scene=None, queue=False):
     repack(root, prototype)
     slices_v4.pack(root / MAP)
     manifest['gmp'] = verify(root, original, variants, isolated)
+    monsters.verify(root,base,assets)
     (root.parent / (tag + '.json')).write_text(json.dumps(manifest, indent=2), encoding='utf8')
     print('PASS L0', root, manifest['gmp'])
 

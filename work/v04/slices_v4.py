@@ -1,5 +1,6 @@
 """Compile approved V4 art, then check the complete icon delta against Native-6612."""
 import csv
+import monsters
 import hashlib
 import sys
 import xml.etree.ElementTree as ET
@@ -69,7 +70,7 @@ def register(root, base):
 
 
 def pack(mp):
-    bundle.pack_ui(ids, [], mp=mp)
+    bundle.pack_ui(ids, monsters.IDS, mp=mp)
 
 
 def unpack(section):
@@ -83,6 +84,9 @@ def verify_section(before, after):
     icons = expected['editor_icon']
     assert icons[-1] == b'\x11' and not set(icons).intersection(ids.values())
     icons[-1:-1] = ids.values()
+    models=expected['editor_model']
+    assert models[-1]==b'\x11' and not set(monsters.IDS).intersection(models)
+    models[-1:-1]=monsters.IDS
     raw = zstandard.ZstdDecompressor().decompress(after[1], allow_extra_data=False)
     assert raw == msgpack.packb(expected, use_bin_type=True), 'Unexpected GMP 116 delta'
     return icons
@@ -92,10 +96,11 @@ def verify(root, base, before, after):
     icons = verify_section(before, after)
     deps = bundle.load(base / MAP / 'cloudresdependence.json')
     deps['editor_icon']['items'] = sorted(icons[:-1])
+    deps['editor_model']['items']=sorted(deps['editor_model']['items']+monsters.IDS)
     assert bundle.load(root / MAP / 'cloudresdependence.json') == deps
     index = bundle.load(root / 'editor_table/resicon.json')
     repo = ET.parse(root / REPO / 'resource.repository').findall('.//Item')
-    assert len(repo) == len(ET.parse(base / REPO / 'resource.repository').findall('.//Item'))+40
+    assert len(repo) == len(ET.parse(base / REPO / 'resource.repository').findall('.//Item'))+40+36
     for key, i in ids.items():
         blob = paths[key].read_bytes()
         name = 'v4_'+key
@@ -112,7 +117,7 @@ def verify(root, base, before, after):
         assert ref['default_editor_id'] == entry['key'] == i and ref['name'] == entry['name'] == name
         assert entry['path'] == ref['path'] == f'ui/{i}' and entry['md5'] == bundle.md5(blob)
     assert index == bundle.load(base / 'editor_table/resicon.json')
-    print('PASS GMP 116 exact editor_icon +40, original tails and all other dependencies unchanged')
+    print('PASS GMP 116 exact editor_icon +40, editor_model +4, original tails and all other dependencies unchanged')
 
 
 if __name__ == '__main__':

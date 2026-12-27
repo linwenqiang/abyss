@@ -31,6 +31,7 @@ __pycache__/
 !/work/art0*/
 /work/*/*
 !/work/*/*.py
+!/work/v04/monsters.json
 !/work/*/*.cjs
 !/work/*/*.lua
 !/work/sboxC1/independent/

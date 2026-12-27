@@ -14,7 +14,7 @@ local arming,activeSlot=nil,1
 local meme=require 'meme'
 local round, stage, order, selected = 0, 'boot', 'idle', 'hero'
 local hunting, hits, counters, dest, allow_auto, aim, started
-local scale = .52 -- 巨蝎轮廓与拾取投影使用同一比例。
+local scale = .445 -- 调试默认逐热镰鳍。
 local camera = require 'camera02'
 local wall = require 'wall'
 local grove = require 'grove'
@@ -42,7 +42,7 @@ local spawnPaused = false
 local manual, cleared = {}, false
 
 local function trace(fmt, ...)
-    log.info('[AbyssV09] ' .. string.format(fmt, ...))
+    log.info('[AbyssV010] ' .. string.format(fmt, ...))
 end
 local function now() return y3.game.current_game_run_time() end
 
@@ -165,7 +165,7 @@ local function paint()
     if meme.reward and now()<meme.untilTime then info.inventory=info.inventory..'  '..meme.reward end
     info.targetMax = 162
     info.targetAtk = 18
-    info.targetName = '巨蝎'
+    info.targetName = '深渊怪'
     info.spawnPaused = spawnPaused
     info.woodStock,info.woodCapacity = grove.stock()
     info.heroCard = {
@@ -179,7 +179,7 @@ local function paint()
     if selected == 'enemy' and live(current) then
         info.targetMax=math.ceil(current:get_attr('最大生命'))
         info.targetAtk=math.floor(current:get_attr('物理攻击'))
-        info.targetName=tide.get(current) and tide.get(current).name or (manual[current] and '手动巨蝎' or '巨蝎')
+        info.targetName=tide.get(current) and tide.get(current).name or (manual[current] and '手动深渊怪' or '深渊怪')
         info.card = {
             info.targetName, ('生命 %d/%d'):format(hp(current),info.targetMax), ('攻击 %d'):format(info.targetAtk), spacing.profile(current).ranged and '远程干扰' or '近战追击',
             '敌方单位', '右键攻击', '按 Esc 退回', 'F1 选回主角',
@@ -238,7 +238,7 @@ local function clearEnemies(keepManual,limit)
             wall.stop(u)
             if tide.boss and tide.boss.unit==u then tide.boss=nil end
             wall.depart(u)
-            if u:is_exist() then u:remove() end
+            if u:is_exist() and not (stage~='reset' and (tide.get(u) or {}).dying) then u:remove() end
         end
     end
     if focus and not live(focus) then focus,selected=nil,'hero' end
@@ -296,8 +296,8 @@ local function reset()
 end
 
 local spawnClearance=catalog.enemyClearance
-local function freeSpawn(x,y)
-    local profile=spacing.profiles[520020]
+local function freeSpawn(x,y,kind)
+    local profile=kind.boss and spacing.boss or spacing.profiles[520020]
     local function free(a,b)
         local function near(u)
             if not live(u) then return false end
@@ -305,7 +305,7 @@ local function freeSpawn(x,y)
             return (p:get_x()-a)^2+(p:get_y()-b)^2<spacing.gap(profile,spacing.profile(u))^2
         end
         if math.abs(a)>3500 or math.abs(b)>3500 then return false end
-        if live(hero) and dist(hero:get_point(),y3.point.create(a,b))<90 then return false end
+        if live(hero) and dist(hero:get_point(),y3.point.create(a,b))<profile.radius+20 then return false end
         for _,u in ipairs(enemies) do if near(u) then return false end end
         local p=y3.point.create(a,b)
         return wall.enemySpace(p,p,math.max(spawnClearance,profile.radius))
@@ -329,11 +329,11 @@ local function spawnGroup(n,custom,forced,offset)
             x=combat.x+((i-1)%5)*175*(combat.x>0 and -1 or 1)
             y=combat.y+math.floor((i-1)/5)*175*(combat.y>0 and -1 or 1)
         end
-        x,y=freeSpawn(x,y)
+        local kind=forced or not custom and tide.pick(waveIndex,i+(offset or 0)) or tide.manual()
+        x,y=freeSpawn(x,y,kind)
         if not x then trace("SPAWN_BLOCKED index=%d",i);break end
         local yaw=y3.point.create(x,y):get_angle_with(hero:get_point())
-        local kind=forced or not custom and tide.pick(waveIndex,i+(offset or 0)) or nil
-        local u=spawn(enemy,520020,x,y,yaw,kind and kind.size or scale,kind and kind.hp or 162,kind and kind.power or 18,kind)
+        local u=spawn(enemy,520020,x,y,yaw,kind.size,kind.hp,kind.power,kind)
         enemies[#enemies+1]=u
         wall.arrive(u,now())
         if custom then manual[u]=true end
@@ -716,7 +716,7 @@ local function pick(d, p)
     if not p then return nil, 'ground' end
     local best, part, r = nil, 'ground', math.huge
     for _, u in ipairs(enemies) do
-        local hit, zone = pointer.hit(u, p, player, tide.get(u) and tide.get(u).size or scale)
+        local hit, zone = pointer.hit(u,p)
         if hit then
             local v = dist(u:get_point(), p)
             if v < r then best, part, r = u, zone, v end
@@ -1133,6 +1133,13 @@ local function start()
         local dead=d and find(d.unit)
         if dead and (manual[dead] or stage=='fight' and not cleared) then
             local kind=tide.get(dead)
+            if kind and dead:is_exist() then
+                dead:play_animation('die',1,0,-1,false,true,.05,true)
+                kind.dying=true
+                y3.timer.wait(1.7,function()
+                    if dead:is_exist() and not dead:is_alive() then dead:remove() end
+                end)
+            end
             meme.drop(kind)
             if tide.boss and dead==tide.boss.unit then info.authority=true;tide.boss.area=nil end
         end

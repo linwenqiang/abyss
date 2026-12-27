@@ -108,6 +108,11 @@ end
 local function separation(a,b)
     return ((a:get_x()-b:get_x())^2+(a:get_y()-b:get_y())^2)^.5
 end
+local function blows(u)
+    local n=0
+    for _,pose in ipairs(u._anims) do if pose=='attack1_x' then n=n+1 end end
+    return n
+end
 local record=os.getenv('ABYSS_SIEGE_TRACE')
 for _,case in ipairs({'single','corner','queue'}) do
     local n=case=='queue' and 9 or 5
@@ -153,7 +158,7 @@ for _,case in ipairs({'single','corner','queue'}) do
                     print(('SIEGE_FRAME %s,%d,%d,%.9f,%.9f,%.9f,%.9f,%.9f,%s,%d,%d'):format(
                         case,frame,u:get_id(),a:get_x(),a:get_y(),dt,prev and separation(a,prev.a) or 0,
                         dt*u:get_attr('移动速度'),d and d.slot and (d.waiting and 'wait' or 'front') or 'route',
-                        d and d.target or -1,#u._anims))
+                        d and d.target or -1,blows(u)))
                 end
                 if last[u] then
                     local delta=separation(a,last[u].a)
@@ -163,7 +168,7 @@ for _,case in ipairs({'single','corner','queue'}) do
                 last[u]={a=a,t=movedAt}
                 if frame==300 then
                     assert(d.slot and separation(a,d.slot)<11,case..u:get_id())
-                    stationary[u]={a=a,slot=d.slot,wait=d.waiting,seq=#u._anims}
+                    stationary[u]={a=a,slot=d.slot,wait=d.waiting,seq=blows(u)}
                     if d.waiting and d.target==wall.at(site).id then reserve=u end
                     if d.slot and separation(d.slot,makePt(438,125))<1 then front=u end
                 elseif frame>300 and (frame<=600 or u~=reserve) then
@@ -173,7 +178,7 @@ for _,case in ipairs({'single','corner','queue'}) do
                 if frame>600 and u==reserve and not d.waiting then
                     assert(separation(vacancy,d.slot)<.001)
                     assigned=assigned or frame
-                    if #u._anims>0 then joined=joined or frame end
+                    if blows(u)>0 then joined=joined or frame end
                 end
             end
         end
@@ -181,14 +186,14 @@ for _,case in ipairs({'single','corner','queue'}) do
     for frame=1,600 do tick(frame) end
     for _,u in ipairs(pack) do
         local d=wall.decision(u)
-        if d.waiting then assert(#u._anims==0)
+        if d.waiting then assert(blows(u)==0)
         elseif d.target~=0 then
-            assert(#u._anims-stationary[u].seq>=4 and u._anim=='attack1')
+            assert(blows(u)-stationary[u].seq>=4)
             local center=d.target==1 and site or d.target==3 and makePt(375,275) or makePt(225,275)
             assert(math.abs(u:get_facing()-u:get_point():get_angle_with(center))<.001)
             local count=0
             for _,hit in ipairs(wall.hits()) do if hit.source==u:get_id() then count=count+1 end end
-            assert(count==#u._anims,'one attack animation per strike')
+            assert(count<=blows(u) and count>=blows(u)-1,'one attack animation per strike plus pending windup')
             attacks[#attacks+1]=u
         end
     end

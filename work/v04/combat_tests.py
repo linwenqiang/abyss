@@ -32,6 +32,7 @@ adapt("    function u:get_attr(k)", """    function u:remove_state(k) self._stat
 adapt("local function step(dt)", "local movedAt=nowTime\nlocal function step(dt)")
 adapt("260 * 0.05", "u:get_attr('移动速度') * (nowTime - movedAt)")
 adapt("        best.fn()", "        movedAt=nowTime\n        best.fn()")
+adapter = adapter.replace('function p:get_x()', 'function p:get_z() return 0 end; function p:get_x()')
 with tempfile.TemporaryDirectory(dir=here) as tmp:
     case = Path(tmp) / "combat.lua"
     case.write_text(adapter + (here / "combat_tests.lua").read_text(encoding="utf8"), encoding="utf8")

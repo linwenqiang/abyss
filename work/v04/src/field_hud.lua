@@ -471,7 +471,7 @@ return function(player, command)
             local tMax = stats.targetMax or 162
             local tVal = math.max(0, math.min(bhp or 0, tMax))
             hpFraction = tMax > 0 and (tVal / tMax) or 0
-            setName(stats.targetName or '巨蝎')
+            setName(stats.targetName or '深渊怪')
             setAtk(('%d'):format(stats.targetAtk or 18))
             setHealth(('%d / %d'):format(tVal, tMax))
             fill:set_image_color(230, 92, 82, 255)
@@ -556,7 +556,7 @@ return function(player, command)
             or ''
         if stats.boss then instruction='' end
         setOrder(stats.arming and ('装'..stats.arming..' · 左键点构筑或建筑者 · 右键 / Esc 取消') or instruction)
-        local who=asset and asset.spec.name or showingEnemy and (stats.targetName or '巨蝎') or '建筑者'
+        local who=asset and asset.spec.name or showingEnemy and (stats.targetName or '深渊怪') or '建筑者'
         setWheelTitle(showingEnemy and '敌方模因 · 击杀掠夺' or who..' · '..(asset and meme.role(asset) or '模因槽'))
         if q then
             setOrder(('%s%s · %g 秒 · %s · 点击确认，右键取消'):format(q.action,q.target.spec.name,q.seconds/(q.action=='维修' and meme.rate(true) or 1),

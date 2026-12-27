@@ -219,7 +219,7 @@ do
     assert(target.maxHp==cap and target.hp==cap)
     local count=#enemy._anims
     assert(wall.strike(enemy,target).actual==18 and enemy:get_hp()==176)
-    assert(#enemy._anims==count+1 and enemy._anim=='attack1','missing building swing')
+    assert(#enemy._anims==count+1 and enemy._anim=='attack1_x','missing building swing')
     assert(enemy._yaw==enemy:get_point():get_angle_with(makePt(target.x,target.y)))
     assert(not wall.strike(enemy,target) and #enemy._anims==count+1)
     meme.swap(target,'X')
