@@ -127,12 +127,13 @@ function S.new(nav)
     end
     local function choose(layout,a,h,s,t,speed,stuck)
         local function plan(w)
+            if speed<=0 and not canHit(layout,a,w) then return end
             local stalls=s.d and s.d.primary==(w.id or 0) and stuck or 0
             local real=route(layout,a,w)
             local base=route({parts=w.id and {w} or {}},a,w)
             local d={primary=w.id or 0,speed=speed,actualLength=real and real.cost or math.huge,
                      baseLength=base and base.cost or math.huge,time=t}
-            d.extra=base and (d.actualLength-d.baseLength)/speed or 0
+            d.extra=base and (d.actualLength-d.baseLength)/math.max(speed,.001) or 0
             local block=base and first(layout,base,w)
             local locked=s.d and s.d.primary==d.primary and s.block==block
             d.reason=w.id and '反击' or block and '绕行' or '追人'
@@ -219,6 +220,7 @@ function S.new(nav)
             s.frozen,s.disarmed=combat.monster.frozen,combat.monster.disarmed
             s.sent,s.review,s.sample=nil,nil,nil
         end
+        if s.stationary~=(speed<=0) then s.stationary,s.review=speed<=0,nil end
         local changed=layout~=s.layout
         local direct=canHit(layout,a,h)
         local lock=s.engaged
@@ -249,14 +251,6 @@ function S.new(nav)
             s.review=nil
         end
         if direct~=(s.direct or false) then s.direct,s.review=direct,nil end
-        if speed<=0 and not direct then
-            s.sample,s.review=nil,nil
-            if s.target and s.target.id and nav.valid(s.target) and canHit(layout,a,s.target)
-                and (s.d.primary==0 or not changed and s.sources[s.target]) then return s.target end
-            if s.sent then u:stop() end
-            s.sent,s.leg,s.target,s.d=nil,nil,nil,nil
-            return
-        end
         if s.failed and t>=s.failed.untilTime then s.failed=nil end
         local leg=s.leg
         if leg and (distance(a,leg)<=nav.turn or not clear(layout,a,leg,pad)) then s.review=nil end
@@ -275,7 +269,7 @@ function S.new(nav)
             s.sample=nil
         end
         if not s.review or t>=s.review then
-            local d,target,path=choose(layout,a,h,s,t,speed>0 and speed or 1,s.stuck)
+            local d,target,path=choose(layout,a,h,s,t,speed,s.stuck)
             s.review=t+1
             if not d then
                 nav.trace('NO_ROUTE t=%.3f actor=%d reason=%s',t,u:get_id(),s.failed and '连续卡住' or '无路')
@@ -314,6 +308,7 @@ function S.new(nav)
             if s.sent~='hero' then u:attack_target(hero,0);s.sent='hero' end
             return
         end
+        if speed<=0 then u:stop();s.review=nil;return end
         if not s.leg then s.review=nil;return end
         local p=s.leg
         if distance(p,s.endpoint)<.01 then

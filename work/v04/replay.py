@@ -92,6 +92,10 @@ with tempfile.TemporaryDirectory(dir=here) as tmp:
         else assert(#wall.hits()>0 and wall.hits()[1].target==mid.id) end""")
     d5=adapt(d5,"assert(inspect(nowTime+.01).reason=='近战')","assert(inspect(nowTime+.01).target==a.id)")
     d5=adapt(d5,"assert(wall.decision(u).target==0 and u._target==h)","assert(wall.decision(u).target==a.id and u._target~=h)")
+    d5=adapt(d5,"assert(wall.decision(u).target==a.id and u._target~=h)",'''assert(wall.decision(u).target==a.id and u._target~=h)
+u:set_attr('移动速度',0)
+assert(wall.hunt(u,h)==a,'stationary attacker lost reachable target')
+u:set_attr('移动速度',210)''')
     run("d5.lua", adapter + inputs + d5)
     # D6 measures time across multiple timers. Advance movement once per elapsed
     # second of simulation, independently of HUD and route callback frequency.
