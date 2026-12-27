@@ -105,6 +105,8 @@ return function(player, command)
     place(ui('GameHUD.mini_map.mini_map_o'), 10, 10, 176, 176)
     place(ui('GameHUD.mini_map.mini_map_o.mini_map_1'), 0, 0, 176, 176)
 
+    local updateMap=require('battle_map').new(root)
+
     -- Convert #29 top-left design coordinates once. Children inherit the
     -- existing CommandHUD scale, including narrow and ultrawide windows.
     local ui = require 'ui29'
@@ -310,6 +312,10 @@ return function(player, command)
     -- 3. 顶中：极简生态潮汐条（520×44，平滑暗底 header，避免竖线切字）
     local top = panel(image(root, images.header, -260, 8, 520, 44, 52, 'center', true))
     bind(top)
+    local eventPanel=image(root,images.header,143,8,373,64,53,nil,true).node
+    local eventStripe=image(eventPanel,images.white,4,7,3,50,2).node
+    local setEvent,eventLabel=shadow(eventPanel,10,30,357,28,17)
+    local setEventHint=shadow(eventPanel,10,6,357,24,15)
     local bossPanel=image(root,images.header,-260,54,520,48,75,'center',true).node
     local bossFill=image(bossPanel,art.hp_fill_red.id,6,3,508,9,2).node
     local setBoss,bossLabel=shadow(bossPanel,0,13,520,32,19)
@@ -447,6 +453,15 @@ return function(player, command)
         layout()
         stats = stats or {}
         currentStage=stage
+        updateMap(scale,stats.event)
+        eventPanel:set_visible(stats.event~=nil)
+        if stats.event then
+            local e=stats.event
+            eventStripe:set_image_color(e.color[1],e.color[2],e.color[3],255)
+            eventLabel:set_text_color(e.color[1],e.color[2],e.color[3],255)
+            setEvent(e.title)
+            setEventHint(e.hint)
+        end
 
         -- 左上主角竖卡（常驻）
         local heroMax = stats.heroMax or 320

@@ -88,7 +88,11 @@ function M.draw(t)
         local s
         local color = green
         local font = 15
-        if n.left <= 0 then
+        if n.rich then
+            local seconds=math.max(0,math.ceil(n.expires-t))
+            s,color,font=('富矿 ×2 · %d 份 · %ds'):format(n.left,seconds),amber,17
+            if n==M.active and M.progress then s=('富矿 ×2 · %s'):format(M.progress) end
+        elseif n.left <= 0 then
             local leftSec = math.ceil(math.max(0, (n.empty or t) + woodCfg.regen - t))
             s = ('再生 %ds'):format(leftSec)
             color = dim
@@ -100,9 +104,9 @@ function M.draw(t)
             s = ('活木 %d'):format(n.left)
         end
         if n.devoured and t-n.devoured<.7 then s,color='噬源 -1',amber end
-        show(n.p, s, 82, color, font)
+        show(n.p, s, n.rich and 112 or 82, color, font)
         if n.hitAt and t - n.hitAt < .65 then
-            show(n.p, '+' .. (n.gain or woodCfg.yield) .. ' 建材', 114 + (t - n.hitAt) * 80, amber, 22)
+            show(n.p, '+' .. (n.gain or woodCfg.yield) .. ' 建材', (n.rich and 148 or 114) + (t - n.hitAt) * 80, amber, 22)
         end
     end
     for i, v in pairs(labels) do
@@ -127,6 +131,58 @@ function M.stop(keepMovement)
     M.active, M.progress = nil, nil
 end
 
+local function makeNode(pos,stock,expires)
+    local u=y3.unit.create_unit(owner,520020,pos,50)
+    if not u then return end
+    u:set_name_show_type('无')
+    u:set_blood_bar_type('无')
+    u:set_alert_range(0)
+    u:set_collision_radius(0)
+    for _,state in ipairs({'禁止普攻','禁止移动','无敌','无法被选中','无法被攻击','无视动态碰撞','AI无视'}) do
+        u:add_state(state)
+    end
+    u:replace_model(woodCfg.model)
+    local scale=treeScale*(expires and 1.42 or 1)
+    u:set_scale(scale)
+    if expires then u:set_outlined_color(255,198,40);u:set_outline_visible(true) end
+    if u.handle then
+        pcall(function()
+            u.handle:api_hide_head_bar(true)
+            u.handle:api_set_unit_is_mini_map_show(false)
+        end)
+    end
+    local n={p=pos,u=u,left=stock,capacity=stock,rich=expires~=nil,expires=expires,scale=scale,total=0}
+    M.nodes[#M.nodes+1]=n
+    return n
+end
+
+function M.richPoint()
+    for _,v in ipairs({{-1175,175},{-1075,-405},{-1725,225},{-1525,975},{-1875,-575}}) do
+        local p=point(v[1],v[2])
+        if wall.resourceSpace(p) and (not live(hero) or dist(hero:get_point(),p)>B.sourceHalf) then
+            return p
+        end
+    end
+end
+
+function M.openMine(expires)
+    local p=M.richPoint()
+    if not p then return end
+    local n=makeNode(p,48,expires)
+    wall.sources(M.sources())
+    return n
+end
+
+function M.closeMine(n)
+    if not n or not n.rich then return end
+    if M.active==n then M.stop() end
+    if n.u and n.u:is_exist() then n.u:remove() end
+    for i,node in ipairs(M.nodes) do if node==n then table.remove(M.nodes,i);break end end
+    for _,w in ipairs(wall.structures()) do if w.harvesting==n then w.harvesting=nil end end
+    wall.sources(M.sources())
+    M.hide()
+end
+
 function M.reset(p, h, say)
     M.stop()
     owner, hero, notify = p, h, say or function() end
@@ -142,27 +198,8 @@ function M.reset(p, h, say)
         point(1375,-650), point(-1475,-150), point(-1360,555), point(-900,890),
         point(250,850), point(950,795),
     }
-    wall.sources(points)
-    for i, pos in ipairs(points) do
-        local u = y3.unit.create_unit(owner, 520020, pos, 50)
-        if u then
-            u:set_name_show_type('无')
-            u:set_alert_range(0)
-            u:set_collision_radius(0)
-            for _, state in ipairs({ '禁止普攻', '禁止移动', '无敌', '无法被选中', '无法被攻击', '无视动态碰撞', 'AI无视' }) do
-                u:add_state(state)
-            end
-            u:replace_model(woodCfg.model)
-            u:set_scale(treeScale)
-            if u.handle then
-                pcall(function()
-                    u.handle:api_hide_head_bar(true)
-                    u.handle:api_set_unit_is_mini_map_show(false)
-                end)
-            end
-        end
-        M.nodes[i] = { p = pos, u = u, left = woodCfg.stock, capacity = woodCfg.stock }
-    end
+    for _,p in ipairs(points) do makeNode(p,woodCfg.stock) end
+    wall.sources(M.sources())
 end
 
 -- 放置建筑时仅以树干 3×3 占地截获，树冠后方仍可合法建造。
@@ -209,15 +246,18 @@ local function collect(n, t, amount, w)
     if count <= 0 then return end
     n.left = n.left - count
     if n.left == 0 then n.empty = t end
-    wall.addWood(count,w and '自动采集' or '手采')
+    count=count*(n.rich and 2 or 1)
+    n.total=n.total+count
+    wall.addWood(count,n.rich and '原质富矿' or w and '自动采集' or '手采')
     n.hitAt, n.gain = t, count
     if n.u and n.u:is_exist() then
-        n.u:set_scale(treeScale * .9)
+        n.u:set_scale(n.scale * .9)
         n.restore = t + .12
     end
     if log and log.info then
         log.info(('[Grove] %s +%d left=%d balance=%d'):format(w and 'AUTO' or 'HAND',count,n.left,wall.wood()))
     end
+    return count
 end
 
 local function automate(w,t)
@@ -230,6 +270,7 @@ local function automate(w,t)
     for _,n in ipairs(M.nodes) do
         if n.left>0 then
             local d=(n.p:get_x()-w.x)^2+(n.p:get_y()-w.y)^2
+            if n.rich and d<=meme.autoRadius(w)^2 then d=-1 end
             if d<=best then
                 second,nextBest=nearest,best
                 best,nearest=d,n
@@ -240,15 +281,15 @@ local function automate(w,t)
     if not nearest then w.harvestAt=nil;return end
     w.harvestAt=w.harvestAt or t+1.5
     if t+1e-6>=w.harvestAt then
-        collect(nearest,t,1,w)
+        local gain=collect(nearest,t,1,w)
         if second and meme.has(w,'F') then
-            collect(second,t,1,w)
+            gain=gain+collect(second,t,1,w)
             local fx=require 'tower_ring'
             fx.arc(point(w.x,w.y),nearest.p,t)
             fx.arc(point(w.x,w.y),second.p,t)
-            meme.flash(w,'双采 +2')
-            log.info('[Grove] DOUBLE +2')
-        else meme.flash(w,'自动采集 +1') end
+            meme.flash(w,'双采 +'..gain)
+            log.info('[Grove] DOUBLE +'..gain)
+        else meme.flash(w,'自动采集 +'..gain) end
         w.harvestAt=t+1.5
     end
 end
@@ -326,10 +367,10 @@ end
 function M.step(t,structures)
     for _, n in ipairs(M.nodes) do
         if n.restore and t >= n.restore then
-            if n.u and n.u:is_exist() then n.u:set_scale(treeScale) end
+            if n.u and n.u:is_exist() then n.u:set_scale(n.scale) end
             n.restore = nil
         end
-        if n.left == 0 and n.empty and t + 1e-6 >= n.empty + woodCfg.regen then
+        if not n.rich and n.left == 0 and n.empty and t + 1e-6 >= n.empty + woodCfg.regen then
             n.left, n.capacity, n.empty = woodCfg.stock, woodCfg.stock, nil
             if log and log.info then
                 log.info('[AbyssV01Grove] REGEN stock=' .. n.left)

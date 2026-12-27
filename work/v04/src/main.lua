@@ -88,7 +88,7 @@ end
 local enemies, entries, pending = {}, {}, {}
 local total, last, info = combat.count(1), {}, {}
 local beginAt, arrival, noticeUntil, nextSample, nextOrder, received, between
-local focus
+local focus,events
 
 local function feedbackContext(index)
     local w, h, sw, sh = dimensions()
@@ -160,6 +160,7 @@ local function paint()
     local slot=info.asset or selected=='hero' and meme.hero
     info.slot=slot and meme.name(meme.slots(slot)[slot.activeSlot or 1].item) or '不可装入'
     info.boss,info.fraction=tide.status(now())
+    info.event=events.snapshot(now())
     info.arming=arming and meme.name(arming)
     info.inventory=meme.status()
     if meme.reward and now()<meme.untilTime then info.inventory=info.inventory..'  '..meme.reward end
@@ -225,11 +226,11 @@ local function spawn(owner, key, x, y, yaw, size, health, atk, kind)
 end
 
 local finalKill
-local function clearEnemies(keepManual,limit)
+local function clearEnemies(keepManual,limit,specific)
     -- 原地删，保留墙和塔持有的同一张敌人表。
     for i=#enemies,1,-1 do
         local u=enemies[i]
-        if not keepManual or not manual[u] or not live(u) then
+        if (not specific or u==specific) and (not keepManual or not manual[u] or not live(u)) then
             if limit and live(u) then
                 if limit==0 then break end
                 limit=limit-1
@@ -252,6 +253,7 @@ end
 local function reset()
     finalKill,cleared=nil,false
     stage = 'reset'
+    events.reset()
     hovered = nil
     pointer.hover(player, nil)
     wall.diagnostics(player,nil)
@@ -322,11 +324,13 @@ local function freeSpawn(x,y,kind)
     end
     return nil
 end
-local function spawnGroup(n,custom,forced,offset)
+local function spawnGroup(n,custom,forced,offset,origin)
+    local lastUnit
     for i=1,n do
         local p=entries[(i-1)%#entries+1]
         local x,y=p:get_x()+math.floor((i-1)/#entries)*175,p:get_y()
-        if custom and combat.position=='指定坐标' then
+        if origin then x,y=origin.x,origin.y
+        elseif custom and combat.position=='指定坐标' then
             x=combat.x+((i-1)%5)*175*(combat.x>0 and -1 or 1)
             y=combat.y+math.floor((i-1)/5)*175*(combat.y>0 and -1 or 1)
         end
@@ -337,10 +341,20 @@ local function spawnGroup(n,custom,forced,offset)
         local u=spawn(enemy,520020,x,y,yaw,kind.size,kind.hp,kind.power,kind)
         enemies[#enemies+1]=u
         wall.arrive(u,now())
+        lastUnit=u
         if custom then manual[u]=true end
         trace('RELEASE round=%d wave=%d index=%d monster=%d x=%.1f y=%.1f',round,waveIndex,i,u:get_id(),x,y)
     end
+    return lastUnit
 end
+events=require('world_events').new{
+    units=function() return enemies end,
+    spawn=function(k,x,y)
+        if not battling() then arrival=now() end
+        return spawnGroup(1,true,k,nil,{x=x,y=y})
+    end,
+    retire=function(u) clearEnemies(false,nil,u) end,
+}
 
 -- 休整时 waveIndex 表示尚未生成的下一波，缩表后不得把它当作末行重复生成。
 local function exhausted()
@@ -366,6 +380,7 @@ local function release(t)
 end
 
 local function settle(result)
+    events.reset()
     for _,u in ipairs(enemies) do tide.depart(u) end
     arming=nil
     wall.wave(nil)
@@ -627,6 +642,7 @@ local function command(k,index)
         return
     end
     if k == 'INTERNAL_CLEAR_ENEMIES' then
+        events.clearRaid()
         cleared=stage=='fight'
         finalKill=nil
         clearEnemies()
@@ -1010,6 +1026,7 @@ local function start()
     require 'build_debug'.init()
     combat.init{
         restart=reset,now=function() launch() end,
+        event=function(id) events.trigger(id,now());paint() end,
         waiting=function() return selecting() and not exhausted(),'准备或休整时可用' end,
         fighting=function() return stage=='fight' and not finalKill,'当前无进行中的波次' end,
         active=function() return (selecting() or stage=='fight') and live(hero),'请先重开本局' end,
@@ -1108,7 +1125,7 @@ local function start()
         command = command,
         state = function()
             return {
-                stage = stage, wave = waveIndex, totalWaves = combat.total, authority=info.authority,
+                stage = stage, wave = waveIndex, totalWaves = combat.total, authority=info.authority,event=events.snapshot(now()),
                 alive = aliveCount(), wood = wall.wood(), structures = wall.count(),
                 selected=selected,category=category,
                 power=info.heroAtk,grid=grid, bounds=bounds, eta=info.eta, spawnPaused = spawnPaused, godMode = combat.hero.god or false, heroHp = hp(hero),
@@ -1164,6 +1181,10 @@ local function start()
     reset()
     y3.timer.loop(.05,function()
         tide.reap(now())
+        if live(hero) and (selecting() or stage=='fight') then
+            events.step(now(),stage,waveIndex,now()-beginAt,spawnPaused)
+        end
+        require('tower_ring').event(events.snapshot(now()))
         if stage=='fight' and live(hero) and tide.boss and combat.canAttack() then
             tide.tick(now(),wall.front,function(n,k)
                 spawnGroup(n,false,k)

@@ -20,7 +20,8 @@ for i=1,4 do
     local bag=require('meme').bag
     assert(bag.G==2 and bag.X==2)
     assert(bag.Z==({0,1,1,2})[i] and bag.E==(i>=2 and 1 or 0))
-    assert(bag.C==({0,0,1,2})[i] and bag.F==(i>=3 and 1 or 0))
+    -- 第三波清场同时击杀了第二次休整出现的链弧游荡精英。
+    assert(bag.C==({0,0,1,2})[i] and bag.F==(i>=3 and 2 or 0))
 end
 step(.2)
 assert(state().stage=='win')
@@ -1025,4 +1026,90 @@ do
     apply('game.defaults')
     assert(not boss:is_exist() and not tide.boss and tide.pendingDeaths()==0)
     print('PASS 9201 registry extension, isolated affixes, line/circle/fan boundaries, poses, 16 bearings, phase threshold and cleanup')
+end
+
+do
+    local events,grove=require 'world_events',require 'grove'
+    apply('game.defaults')
+    step(6.3)
+    assert(state().event.id=='ore' and state().event.phase=='forecast' and #grove.nodes==14)
+    step(4.1)
+    assert(state().event.phase=='active' and #grove.nodes==15)
+    local ore=grove.nodes[15]
+    assert(ore.rich and ore.left==48 and grove.pick(ore.p)==ore)
+    local h=actors(520010)[1]
+    h:set_point(makePt(ore.p:get_x()+130,ore.p:get_y()))
+    press(ore.p,'RIGHT');step(2.2)
+    assert(wall.wood()==10 and ore.left==47 and state().event.gain==2)
+    cmd('S')
+    apply('build.instant',true)
+    local farm=place('base',-925,325)
+    meme.swap(farm,'G')
+    step(1.7)
+    assert(wall.wood()==11 and ore.left==46 and state().event.gain==4)
+    apply('game.pause',true)
+    step(16.6)
+    assert(not ore.u:is_exist() and #grove.nodes==14 and farm.harvesting~=ore and not grove.pick(ore.p))
+    assert(meme.has(farm,'G') and farm.harvesting,'farm should keep harvesting normal wood')
+    apply('game.raid')
+    assert(state().event.id=='raid' and state().event.phase=='forecast')
+    step(3.1)
+    local elite=actors(520020)[1]
+    assert(elite and state().alive==0 and state().event.phase=='active')
+    assert(meme.has(require('tide').get(elite),'F'))
+    elite:set_hp(0);step(.15)
+    assert(meme.bag.F==1 and state().event.phase=='result')
+    step(2.5);assert(not state().event)
+    apply('hero.god',true)
+    apply('game.raid');step(3.1)
+    local flee=actors(520020)[1]
+    step(18.1)
+    assert(not flee:is_exist() and meme.bag.F==1,'timeout must not drop')
+    apply('game.surge');apply('monster.spawn');apply('monster.frozen',true)
+    local east=actors(520020)[1]
+    local speed=east:get_attr('移动速度')
+    step(4.2)
+    assert(east:get_attr('移动速度')==speed+70)
+    east:set_point(makePt(-350,105));step(.1)
+    assert(east:get_attr('移动速度')==speed)
+    east:set_point(makePt(940,105));step(.1)
+    assert(east:get_attr('移动速度')==speed+70)
+    apply('game.ore')
+    assert(east:get_attr('移动速度')==speed)
+    step(4.2)
+    assert(#grove.nodes==15)
+    for _,id in ipairs({'ore','raid','surge'}) do
+        apply('game.'..id);step(4.1)
+        assert(state().event.phase=='active')
+        apply('game.restart')
+        assert(not state().event and #grove.nodes==14 and #actors(520020)==0 and grove.stock()==252 and wall.wood()==8)
+    end
+    apply('game.defaults');apply('game.pause',true);apply('build.instant',true)
+    apply('game.ore')
+    local point=state().event
+    local blocker=place('base',point.x,point.y)
+    step(4.1)
+    local replacement=grove.nodes[15]
+    assert(replacement.rich and wall.valid(blocker) and replacement.p:get_x()~=point.x)
+    local h=actors(520010)[1]
+    h:set_point(makePt(replacement.p:get_x()+130,replacement.p:get_y()))
+    press(replacement.p,'RIGHT');step(.5)
+    assert(grove.isGathering())
+    apply('game.raid')
+    assert(not grove.isGathering() and not replacement.u:is_exist() and #grove.nodes==14)
+    step(3.1);apply('monster.clear');step(.1)
+    assert(not state().event and meme.bag.F==0 and #actors(520020)==0)
+    apply('game.surge');apply('monster.spawn');apply('monster.frozen',true)
+    step(4.1)
+    local boosted=actors(520020)[1]
+    apply('monster.speed',310)
+    assert(boosted:get_attr('移动速度')==380)
+    apply('game.ore')
+    assert(boosted:get_attr('移动速度')==310)
+    step(4.1);h:set_hp(0);step(.25)
+    assert(state().stage=='lose' and not state().event and #grove.nodes==14)
+    assert(not R.apply('game.ore'))
+    apply('game.defaults')
+    print('PASS 9201 occupied point fallback, interrupted hand mining, debug clear without loot, speed edit and defeat teardown')
+    print('PASS 9201 world events, natural forecast, hand +2, priority farm +2, uninterrupted fallback, interception, retreat, area exit, F8 and reset')
 end

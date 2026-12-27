@@ -523,6 +523,18 @@ function M.enemySpace(a,b,pad)
     pad=pad or 48
     return combatStand(wall,b,pad) and clear(wall,a,b,pad) and terrainClear(a,b,pad)
 end
+function M.resourceSpace(p)
+    local x,y=xy(p)
+    local function overlaps(w)
+        return math.abs(w.x-x)<w.hx+B.sourceHalf and math.abs(w.y-y)<w.hy+B.sourceHalf
+    end
+    if draft and draft.site and overlaps(draft.site) then return false end
+    for _,w in ipairs(wall.parts) do if overlaps(w) then return false end end
+    for _,q in ipairs(sourcePoints) do
+        if math.abs(q:get_x()-x)<B.sourceHalf*2 and math.abs(q:get_y()-y)<B.sourceHalf*2 then return false end
+    end
+    return M.enemySpace(p,p,B.sourceHalf)
+end
 local scorpion=require 'scorpion'
 local brain=scorpion.new{clear=clear,terrain=terrainClear,distance=distance,stand=combatStand,turn=TURN_RANGE,
     network=network,valid=M.valid,trace=trace}
@@ -1328,7 +1340,7 @@ local function aura(t,fight)
             end
             if fog or (close and t>=(meme.hero.nextPulse or 0)) then
                 if not slow then
-                    slow={speed=u:get_attr('移动速度','基础')*.48,rate=u:get_attr('攻击速度','基础')*.4}
+                    slow={speed=(u:get_attr('移动速度','基础')-(k and k.surge or 0))*.48,rate=u:get_attr('攻击速度','基础')*.4}
                     slows[u]=slow
                     u:set_attr('移动速度',u:get_attr('移动速度','基础')-slow.speed)
                     u:set_attr('攻击速度',u:get_attr('攻击速度','基础')-slow.rate)

@@ -26,6 +26,7 @@ local function change(u,key,v)
     local attr=attrs[key]
     if not attr or (not v and not r[key]) then return end
     local bonus=key=='speed' and u:get_key()==520010 and meme.rate()==2 and 180 or 0
+    if key=='speed' and tide.get(u) then bonus=tide.get(u).surge or 0 end
     local drained=key=='speed' and u:get_key()==520010 and meme.hero.drain
     if drained then meme.drain(u,false) end
     local old=u:get_attr(attr,'基础')
@@ -119,6 +120,12 @@ function C.init(ctx)
     scope='重开保留'
     toggle('pause','暂停自动出怪',ctx.paused,ctx.pause,'只冻结倒计时，重开保留')
     add('status','当前波次','text',{get=ctx.status})
+    group='特殊事件'
+    local events=require 'world_events'
+    for _,id in ipairs(events.order) do
+        local spec=events.recipes[id]
+        action(id,spec.name,function() ctx.event(id) end,ctx.active,'替换当前事件，先预告再生效 · '..spec.hint)
+    end
     scope,group='重开保留','波表'
     field('total','总波数',1,99,'波','下一波',function(v)
         C.total,C.index,C.start=v,math.min(C.index,v),math.min(C.start,v)

@@ -36,14 +36,15 @@ function M.clear()
     for _,n in ipairs(pool) do n:set_visible(false) end
     used=0
 end
-function M.reset() M.clear();arrows={} end
+local fields,event={},nil
+function M.reset() M.clear();arrows={};fields={};event=nil end
 function M.fire(player,w,p,t)
     local dx,dy=p:get_x()-w.x,p:get_y()-w.y
     local d=math.max(1,math.sqrt(dx*dx+dy*dy))
     local forward=56/d
     arrows[#arrows+1]={x=w.x+dx*forward,y=w.y+dy*forward,a=p:get_x(),b=p:get_y(),start=t}
 end
-local fields={}
+function M.event(e) event=e and e.phase~='result' and e or nil end
 function M.field(x,y,r,hostile)
     fields[#fields+1]={x=x,y=y,r=r,hostile=hostile}
 end
@@ -56,10 +57,38 @@ end
 local blue,red,dark,gold={92,238,231},{255,97,89},{3,14,22},{255,214,106}
 function M.draw(player,t,w,r,reason,preview)
     local bosses=require('tide').bosses
-    if #fields==0 and #bosses==0 and not w and #arrows==0 and (used or 0)==0 then return end
+    if not event and #fields==0 and #bosses==0 and not w and #arrows==0 and (used or 0)==0 then return end
     if not canvas(player) then fields={};return end
     local previous=used or 0
     used=0
+    if event and event.x then
+        local e=event
+        local alpha=145+math.floor(60*math.sin(t*5))
+        local function pointOnEdge(i)
+            local a=math.pi*i/12
+            if e.hx then
+                local x,y=math.cos(a),math.sin(a)
+                local scale=math.max(math.abs(x),math.abs(y))
+                return project(e.x+e.hx*x/scale,e.y+e.hy*y/scale,8)
+            end
+            local radius=(e.phase=='forecast' and 185 or 136)+10*math.sin(t*4)
+            return project(e.x+radius*math.cos(a),e.y+radius*math.sin(a),8)
+        end
+        for i=0,23 do
+            local x,y=pointOnEdge(i)
+            local a,b=pointOnEdge(i+(e.phase=='forecast' and .63 or .94))
+            line(x,y,a,b,5,dark,135,5)
+            line(x,y,a,b,2.6,e.color,alpha+40,6)
+        end
+        if e.hx then
+            for i=-4,4 do
+                local left,right=e.x-e.hx,e.x+e.hx
+                local x,y=project(left,e.y+e.hy*i/5-85,6)
+                local a,b=project(right,e.y+e.hy*i/5+85,6)
+                line(x,y,a,b,5,e.color,48,3)
+            end
+        end
+    end
     for _,f in ipairs(fields) do
         local function edge(i)
             local theta=i*math.pi/16+t*.22
