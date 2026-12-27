@@ -71,9 +71,25 @@ def check_stress(data):
     assert s['nativeMedianDeltaMiB']<64 and s['handles'][-1]-s['handles'][0]<32,s
 
 
+def scene_shots(log):
+    active=None
+    shots=[]
+    for line in log.splitlines():
+        ready=re.search(r'READY round=\d+ hero=(\d+)',line)
+        if ready: active=ready[1]
+        match=re.search(r'P0SHOT (\d+) (.+)',line)
+        if match:
+            shot,data=match.groups()
+            assert active and data.split()[1]==active,('wrong hero',active,line)
+            shots.append((shot,data))
+    assert len(shots)==log.count('P0SHOT '),'incomplete screenshot log'
+    return shots
+
+
 def check_telemetry(scene,shots,count):
     assert sorted(int(i) for i,_ in shots)==list(range(1,count+1))
     last=0
+    east=None
     for i,detail in shots:
         n=int(i)
         t,actor,hx,hy,cx,cy,zoom=detail.split()
@@ -89,8 +105,12 @@ def check_telemetry(scene,shots,count):
         if scene=='lifecycle' and n==7: distance=33
         if scene=='stress' and n<19: x=45
         if scene=='loop' and n in (11,12):
-            assert cx>0
-            x=cx
+            # 29 秒处向东推边 0.21 秒，必须到达相同落点。容差覆盖一次逻辑帧的起停量化。
+            if n==11:
+                assert abs(cx-616.5)<150,(n,cx)
+                east=cx
+            assert east is not None
+            x=east
         if scene=='interaction' and n==10: x,y=-1175,175
         if scene=='interaction' and n==11: x,y=hx,hy
         assert int(zoom) in (distance-1,distance) and abs(cx-x)<1 and abs(cy-y)<1,(scene,i,detail)
@@ -138,7 +158,11 @@ def check_scene(proof,log):
         assert 'FORCED_POINT' not in log and '[error]' not in log
         checks=[r.split('CONTACT_TEST ')[1] for r in log.splitlines() if 'CONTACT_TEST ' in r]
         assert len(checks)==4 and all('ok=true' in r for r in checks),checks
-        assert log.count('WATCH_POINT actor=')==9
+        assert log.count('WATCH_POINT actor=')==13
+        sync=fields(log,'SYNC_IMPACT ')
+        assert [r['weak'] for r in sync]==['1','2']
+        assert all(float(r['delta'])==0 and r['hero']=='298' and r['counters']=='2'
+                   and r['survivor']=='58' and r['victim']=='false' for r in sync),sync
         motion=fields(log,'MOTION ')
         impacts=fields(log,'HERO_IMPACT ')
         assert len(impacts)==len(motion)==5 and log.count('MELEE_TEST i=')==5
@@ -164,7 +188,8 @@ def check_scene(proof,log):
         assert [(r['mode'],r['count']) for r in fields(log,'SIX_RETURN ')]==[
             ('demolished','6'),('destroyed','6')]
         assert int(re.search(r'GUIDE end=(\d+)',log)[1])>1
-        for marker in ('GUIDE return=对局','F8_DISTANCE current=3300 restart=4200','ESCAPE edit=cancel panel=fold preview=cancel',
+        for marker in ('GUIDE return=对局','F8_DISTANCE current=3300 restart=4200',
+                       'ESCAPE edit=cancel panel=fold preview=cancel','ESCAPE edit=cancel panel=fold inventory=cancel',
                        'lethal=true','RAID_CORPSE references=0 poses=1 loot=1','RAID_REAP poses=0 loot=1',
                        'LIFECYCLE_CLEAN actors=0 structures=0 trees=14 marks=20 wood=8'):
             assert marker in log,marker
@@ -185,7 +210,7 @@ def check_scene(proof,log):
         assert [i[0] for i in impacts]==['line','fan','circle'] and log.count('SMASH targets=1')==3,impacts
         for shape,samples,drift,error,delta,hp in impacts:
             assert int(samples)>=30 and float(drift)<.01 and float(error)==0 and -.0001<=float(delta)<=.067 and int(hp)==94
-        for marker in ('ore active','raid active','surge active','skill=line','skill=fan','skill=circle',
+        for marker in ('ore active','raid active','surge active','skill=line','skill=fan','skill=circle','BOSS_NOTICE 请先点轮盘解锁该槽',
                        'marks=20 trees=14 gate=5','[Loot] 掠夺 · 链弧 +1','RALLY count=4'):
             assert marker in log,marker
     if proof['scene']=='loop_scene.lua':
@@ -238,7 +263,7 @@ def audit(folder,export=None):
         (folder/'metrics.json').write_text(json.dumps(metrics,indent=2),encoding='utf8')
         print('Stress',metrics['summary'])
         check_stress(metrics)
-    shots=re.findall(r'P0SHOT (\d+) ([^\r\n]+)',log)
+    shots=scene_shots(log)
     count=SCENES[scene] or int(re.search(r'ISOLATED_COMPLETE NATURAL win (\d+)',log)[1])
     check_telemetry(scene,shots,count)
     sample=first_samples((folder/'window.csv').read_text().splitlines(),count)

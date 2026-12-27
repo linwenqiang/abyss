@@ -53,7 +53,8 @@ def offline(source,legacy,label):
     output=(path/'L2-combat_tests.log').read_text('utf8')
     for minimum in ('registry extension','map inverse','six slots','transient wheel','720 slot permutations',
                     'nine resets','player IDs 1/2','projection cache','45s uninterrupted gathering','7th through 12th',
-                    'peak-gated native melee','concurrent gathering','three-source JG'):
+                    'peak-gated native melee','concurrent gathering','three-source JG','splash victim order',
+                    'simultaneous structure and hero hits','dense map readouts block'):
         assert minimum in output,minimum
     summary={'commit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
              'legacy':str(legacy),'source':str(source),'checks':results}

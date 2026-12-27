@@ -1,5 +1,5 @@
 """Reject stale or mismatched ordinal, time, camera and zoom samples before starting a private session."""
-from evidence import first_samples,check_telemetry
+from evidence import first_samples,check_telemetry,scene_shots
 
 
 def reject(fn,*args):
@@ -19,6 +19,10 @@ for row in ['4,2,123,1920,1080','4,1,123,2560,1440','4,2,111,2560,1440',
 reject(first_samples,['1,2,112,2560,1440'],2)
 
 first='1.20 1000 -50 105 -260 105 42'
+log='READY round=1 hero=1000\nP0SHOT 1 '+first
+assert scene_shots(log)==[('1',first)]
+reject(scene_shots,log+'\nREADY round=2 hero=1133\nP0SHOT 2 '+first)
+reject(scene_shots,'P0SHOT 1 '+first)
 second='2.60 1000 -30 120 -260 105 42'
 check_telemetry('loop',[(1,first),(2,second)],2)
 for row in ['2.6',second.replace('1000','0'),second.replace('-260','-30'),second.replace('42','33'),

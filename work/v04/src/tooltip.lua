@@ -40,7 +40,7 @@ function T.read(x,y,width,carrier,quote,busy,arming)
         if i==2 and meme.pages()>1 then return {'模因背包 · 点击翻页',('第 %d/%d 页'):format(meme.page,meme.pages())} end
         if i==1 then
             local wall=require 'wall'
-            return {actions[1][1],('消耗 %d 建材 · 工时 %g 秒'):format(require('buildings').cost('base'),wall.seconds()),actions[1][2],actions[1][3]}
+            return {actions[1][1],('消耗 %d 建材 · 工时 %g 秒'):format(require('buildings').cost('base'),wall.seconds()),actions[1][2],actions[1][3],actions[1][4]}
         end
         if not busy then return actions[i] end
     end

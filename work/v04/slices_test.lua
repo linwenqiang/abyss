@@ -143,7 +143,9 @@ do
     end
     for _,i in ipairs({1,3,4}) do
         local r=data.actions[i]
-        assert(tips.read(r[1]+20,941-r[2]-20,width)[1]:find(({[1]='Q',[3]='R',[4]='D'})[i]))
+        local action=tips.read(r[1]+20,941-r[2]-20,width)
+        assert(action[1]:find(({[1]='Q',[3]='R',[4]='D'})[i]))
+        if i==1 then assert(action[4]:find('转攻') and action[5]:find('空载可阻挡')) end
     end
     for _,x in ipairs({0,835,1672}) do
         local l,b=tips.anchor(x,width,941,206)

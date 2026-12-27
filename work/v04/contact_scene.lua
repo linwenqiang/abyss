@@ -80,5 +80,39 @@ do
             end)
         end)
     end
-    at(60.8,function() trace('ISOLATED_COMPLETE F8') end)
+    -- 两只同种怪同帧出手。第一个受击链弧足以杀死其中一只，两种入场顺序必须相同。
+    local R=require 'debug_registry'
+    for weak=1,2 do
+        at(61+(weak-1)*5,function()
+            assert(R.apply('game.defaults'))
+            require('camera_panel').show(false)
+            assert(R.apply('monster.frozen',true))
+            assert(R.apply('game.arc'))
+            command('F')
+            command('S')
+            arrival=now()
+            local pair={}
+            local starts={}
+            for i=1,2 do
+                local u=assert(spawnGroup(1,true,tide.create('fin'),nil,{x=i==1 and -365 or -155,y=105}))
+                pair[i]=u
+                if i==weak then u:set_hp(10) end
+            end
+            local strike=tide.attack
+            function tide.attack(u,t,...)
+                if not starts[u] then starts[u]=t end
+                return strike(u,t,...)
+            end
+            at(3.35,function()
+                tide.attack=strike
+                local delta=math.abs(assert(starts[pair[1]])-assert(starts[pair[2]]))
+                trace('SYNC_IMPACT weak=%d delta=%.4f hero=%d counters=%d survivor=%d victim=%s',weak,
+                    delta,hp(explorer.hero),input.counters,hp(pair[3-weak]),tostring(live(pair[weak])))
+                assert(delta<.0001 and hp(explorer.hero)==298 and input.counters==2)
+                assert(not live(pair[weak]) and hp(pair[3-weak])==58)
+                photo(9+weak)
+            end)
+        end)
+    end
+    at(70.5,function() trace('ISOLATED_COMPLETE F8') end)
 end

@@ -1165,8 +1165,9 @@ local function deal(u,target,kind,damage)
     local after=live(target) and target:get_hp() or 0
     return math.max(0,before-after),before,after
 end
-local function resolveMelee(t,receive)
+local function collectMelee(t)
     local combat=require 'combat_debug'
+    local pending
     for _,u in ipairs(enemies) do
         local hit=swings[u]
         if hit and hit.raw then
@@ -1177,13 +1178,21 @@ local function resolveMelee(t,receive)
                 hit.raw=nil
                 local d=brain.decision(u)
                 if t<=hit.ready+.05 and (not d or d.target==0) and inContact(u,builder) then
-                    local actual,before,after=deal(u,builder,'真实',meme.reduce(raw))
-                    trace('MELEE_PEAK source=%d seq=%d t=%.3f due=%.3f before=%.2f actual=%.2f after=%.2f',
-                        u:get_id(),hit.seq,t,hit.due,before,actual,after)
-                    if receive and actual>0 then receive(u) end
+                    pending=pending or {}
+                    pending[#pending+1]={source=u,seq=hit.seq,due=hit.due,damage=meme.reduce(raw)}
                 end
             end
         end
+    end
+    return pending
+end
+local function resolveMelee(t,pending)
+    for _,a in ipairs(pending) do
+        if not live(builder) then break end
+        local actual,before,after=deal(a.source,builder,'真实',a.damage)
+        a.received=actual>0
+        trace('MELEE_PEAK source=%d seq=%d t=%.3f due=%.3f before=%.2f actual=%.2f after=%.2f',
+            a.source:get_id(),a.seq,t,a.due,before,actual,after)
     end
 end
 function M.canStrike(p,w,u)
@@ -1463,19 +1472,23 @@ function M.defend(t,fight,attacks,ended,receive)
         attacks=live(builder) and brain.pack(enemies,builder,M.hunt) or {}
     end
     resolving=true
-    if fight then resolveMelee(t,receive) end
+    -- 先取齐同帧攻人和攻墙的有效命中。链弧、反伤和打断不得让已到峰帧的攻击失效。
+    local melee=fight and collectMelee(t)
     if fight and attacks then
         for _,a in ipairs(attacks) do
             local hit=measure(a.source,a.target)
             if hit then pending[#pending+1]={target=a.target,hit=hit,source=a.source} end
         end
     end
+    if melee then resolveMelee(t,melee) end
     local preview=M.previewing() and input.draft.preview
     tower.tick(built.base or {},enemies,t,fight,brain.record,owner,input.structure,preview,preview and input.draft.reason)
+    for _,a in ipairs(pending) do apply(a.target,a.hit) end
+    if melee and receive then
+        for _,a in ipairs(melee) do if a.received then receive(a.source) end end
+    end
     for _,a in ipairs(pending) do
-        local w=a.target
-        apply(w,a.hit)
-        if a.hit.actual>0 then afterHit(w,a.source,a.hit) end
+        if a.hit.actual>0 then afterHit(a.target,a.source,a.hit) end
     end
     if fight then
         if live(builder) then

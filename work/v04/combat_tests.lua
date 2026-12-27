@@ -397,6 +397,32 @@ assert(meme.hero.socket=='Z','missing replacement must leave armor installed')
 cmd('V')
 stock(1,0)
 print('PASS hero counter, speed stacking, armor and failed swap')
+
+-- 前一击的英雄链弧不能抹掉同一峰帧已有效的后一击。低血攻击者分别先入场、后入场。
+for weak=1,2 do
+    apply('game.defaults')
+    apply('game.pause',true)
+    apply('monster.frozen',true)
+    apply('game.arc')
+    cmd('F')
+    cmd('S')
+    apply('monster.spawn')
+    apply('monster.spawn')
+    local hero,group=actors(520010)[1],actors(520020)
+    table.sort(group,function(a,b) return a:get_id()<b:get_id() end)
+    for i,u in ipairs(group) do
+        u:set_point(makePt(i==1 and -350 or -170,105))
+        if i==weak then u:set_hp(10) end
+    end
+    step(1.12)
+    for _,u in ipairs(group) do assert(hit(u,hero)==0) end
+    step(.4)
+    assert(hero:get_hp()==320)
+    step(.16)
+    assert(hero:get_hp()==284,('same peak weak=%d hp=%g'):format(weak,hero:get_hp()))
+    assert(not group[weak]:is_alive() and group[3-weak]:get_hp()==152)
+end
+print('PASS 9201 simultaneous melee independent of splash victim order')
 apply('game.defaults');supplies()
 apply('game.pause',true)
 apply('build.remote',true)
@@ -1262,6 +1288,23 @@ do
     wheel(false);step(.85);assert(zoomed==4200)
     mouseUi.x,mouseUi.y=.052,.09
     wheel(true);step(.3);assert(zoomed==4200)
+    local function overlapsHud(x,y)
+        mouseUi.x,mouseUi.y=x/1672,y/941
+        assert(not cam.wheel(-1),'wheel passed HUD at '..x..','..y)
+        cmd('Q')
+        press(makePt(225,125))
+        assert(wall.previewing() and wall.wood()==8 and wall.count()==0,'click passed HUD')
+        cmd('ESCAPE')
+        mouseUi.x,mouseUi.y=.5,.5
+    end
+    apply('game.ore');step(.2)
+    overlapsHud(342,901)
+    apply('game.boss');step(.2)
+    overlapsHud(836,860)
+    apply('monster.frozen',true);apply('monster.amount',13);apply('monster.spawn');step(.2)
+    overlapsHud(98,224)
+    apply('game.defaults');apply('game.pause',true);apply('build.instant',true)
+    print('PASS 9201 event, boss and dense map readouts block Q placement and wheel')
     mouseUi.x,mouseUi.y=.5,.5
     for i=1,18 do wheel(true) end
     step(1);assert(zoomed==1800 and cam.snapshot().distance==4200)
@@ -1511,4 +1554,29 @@ do
     assert(ring.transients().visible==0)
     y3.game.world_pos_to_camera_pos=original
     print('PASS 9201 projection cache invalidation on pan, range, position and restart')
+end
+
+do
+    apply('game.defaults');apply('game.pause',true);apply('game.arc');cmd('F');cmd('S')
+    apply('build.instant',true);apply('build.remote',true)
+    local w=place('base',-25,125)
+    apply('monster.frozen',true);apply('monster.spawn');apply('monster.spawn')
+    step(1.12)
+    local hero,group=actors(520010)[1],actors(520020)
+    local a,b=group[1],group[2]
+    a:set_point(makePt(-290,195));b:set_point(makePt(-200,260));b:set_hp(10)
+    local strikes={{source=b,target=w}}
+    assert(hit(a,hero)==0)
+    wall.defend(nowTime,true,strikes)
+    assert(w.hp==144 and b._anim=='attack1_x')
+    nowTime=nowTime+.49
+    local count=0
+    wall.defend(nowTime,true,strikes,false,function(source)
+        count=count+1
+        meme.splash(source,group,hero,nowTime)
+    end)
+    assert(count==1 and hero:get_hp()==302 and not b:is_alive() and w.hp==126,
+        ('mixed same peak count=%d hero=%g monster=%g wall=%g'):format(count,hero:get_hp(),b:get_hp(),w.hp))
+    apply('game.defaults')
+    print('PASS 9201 simultaneous structure and hero hits precede lethal splash')
 end

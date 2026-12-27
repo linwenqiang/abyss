@@ -110,7 +110,9 @@ return function(player, command)
     local mapPad=image(root,images.white,24,24,176,176,55).node
     mapPad:set_image_color(11,35,42,255)
     bind(mapPad)
-    local crowd=image(root,images.header,14,212,196,25,58).node
+    local crowded=false
+    local crowd=panel(image(root,images.header,14,212,196,25,58),function() return crowded end)
+    bind(crowd)
     local setCrowd=shadow(crowd,1,1,194,22,13)
 
     -- Convert #29 top-left design coordinates once. Children inherit the
@@ -482,7 +484,7 @@ return function(player, command)
         stats = stats or {}
         currentStage=stage
         updateMap(scale,stats.map,width,height)
-        local crowded=stats.map and stats.map.total>12
+        crowded=stats.map and stats.map.total>12
         crowd:set_visible(not not crowded)
         if crowded then
             local n=stats.map.enemyCounts
