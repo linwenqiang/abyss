@@ -1,10 +1,11 @@
-"""Derive an immutable V0.4 trial or a private replay from Native-6612."""
+"""Derive an immutable V0.6 trial or a private replay from Native-6612."""
 import argparse
 import json
 import re
 import shutil
 import subprocess
 import sys
+import struct
 import tempfile
 from pathlib import Path
 
@@ -61,14 +62,64 @@ def check_sdk(sc):
     print('SDK references checked', len(refs), len(methods))
 
 
-def verify(root, original):
+def prototypes(root, original, probe):
+    # Keep both representations of Y3's unit table and the loose JSON in sync.
+    path=root/MAP/original.name
+    data=path.read_bytes()
+    _,parts=check.parse(data)
+    editor=json.loads(check.unpack(parts[25880]))
+    runtime=msgpack.unpackb(check.unzip(parts[25880][2]),strict_map_key=False)
+    triggers=check.unpack(parts[20])
+    variants={520021:(0.,0.)}  # tower only
+    if probe:
+        variants.update({520022:(.75,0.),520023:(0.,1.),520024:(.75,1.)})
+    for key,(radius,grid) in variants.items():
+        assert key not in runtime and str(key) not in editor
+        fields=dict(key=key,uid=str(key),_ref_=key,collision_radius_2=radius,dynamic_collision_r=grid)
+        editor[str(key)]=dict(editor['520020'],**fields)
+        runtime[key]=dict(runtime[520020],**fields)
+        triggers['trigger_dict'][key]=triggers['trigger_dict'][520020]
+        target=root/MAP/f'editor_table/editorunit/{key}.json'
+        target.write_text(json.dumps(editor[str(key)],indent=4),'utf8')
+    def encode(v):
+        return zstandard.ZstdCompressor().compress(msgpack.packb(v,use_bin_type=True))
+    parts[20]=(0,encode(triggers),None)
+    parts[25880]=(1,encode(json.dumps(editor,indent=4)),encode(runtime))
+    header=bytearray(data[:48])
+    body=bytearray()
+    for k,(flag,b,aux) in parts.items():
+        header.extend(struct.pack('>HI',k,len(b)|(flag<<31)))
+        body.extend(b)
+        if aux is not None:
+            body.extend(struct.pack('>I',len(aux))+aux)
+    struct.pack_into('>I',header,18,len(header)+len(body)-46)
+    path.write_bytes(header+body)
+    return variants
+
+
+def verify(root, original, variants):
     check_sdk(root / MAP / 'script')
     inv = check.inventory(root)
     gmp = (MAP / original.name).as_posix()
     old, before = check.parse(original.read_bytes())
     head, after = check.parse(inv[gmp])
     assert old == head and before.keys() == after.keys()
-    assert [k for k in before if before[k] != after[k]] == [88]
+    assert {k for k in before if before[k] != after[k]} == {20,88,25880}
+    for section in (20,25880):
+        if section==20:
+            tables=[check.unpack(t[20])['trigger_dict'] for t in (before,after)]
+        else:
+            tables=[msgpack.unpackb(check.unzip(t[25880][2]),strict_map_key=False) for t in (before,after)]
+            old_editor,new_editor=[json.loads(check.unpack(t[25880])) for t in (before,after)]
+        old,new=tables
+        for key,(radius,grid) in variants.items():
+            fields=dict(key=key,uid=str(key),_ref_=key,collision_radius_2=radius,dynamic_collision_r=grid)
+            assert new.pop(key)==(old[520020] if section==20 else dict(old[520020],**fields))
+            if section==25880:
+                assert new_editor.pop(str(key))==dict(old_editor['520020'],**fields)==json.loads(
+                    inv[check.ENTRY+f'editor_table/editorunit/{key}.json'])
+        assert new==old
+    assert old_editor==new_editor
     check.match_scripts(check.script_hashes(after[88][1]), inv)
     check.check_assets(inv)
     check.check_ground(after, {k[len(check.ENTRY):]: v for k, v in inv.items()
@@ -84,7 +135,8 @@ def verify(root, original):
     return check.sha(inv[gmp])
 
 
-def build(outputs, tag, scene=None):
+def build(outputs, tag, scene=None, queue=False):
+    assert not queue or (scene and scene.name=="siege_probe.lua")
     assert __debug__ and tag.isascii() and tag.isdigit()
     base = outputs / 'V0.3/Y3-Abyss-V03/Native-6612/AbyssV03_6612'
     original, = (base / MAP).glob('*.gmp')
@@ -94,7 +146,7 @@ def build(outputs, tag, scene=None):
         assert (base / MAP / 'script' / p.name).read_text(encoding='utf8') == p.read_text(encoding='utf8')
         assert p.name in files
     notes = files['release_notes.lua'].decode('utf8')
-    assert 'V0.6 · Native-' + tag + "'" in notes, 'Update release notes for this build'
+    assert 'V0.6 · Native-' + ('8601' if scene and scene.name in ('native_probe.lua','siege_probe.lua') else tag) + "'" in notes, 'Update release notes for this build'
     for name, data in files.items():
         check.no_qa(name, data)
     root = W / ('private' if scene else 'stage') / ('AbyssV06_' + tag)
@@ -116,11 +168,12 @@ def build(outputs, tag, scene=None):
     manifest = dict(commit=commit, textures=textures, source={k: check.sha(v) for k, v in files.items()}, baseline=BASE_GMP)
     if scene:
         from private_scene import instrument
-        instrument(files, scene, manifest)
+        instrument(files, scene, manifest, queue)
     for name, data in files.items():
         (sc / name).write_bytes(data)
     repack(root, original)
-    manifest['gmp'] = verify(root, original)
+    variants=prototypes(root,original,scene and scene.name=='native_probe.lua')
+    manifest['gmp'] = verify(root, original,variants)
     (root.parent / (tag + '.json')).write_text(json.dumps(manifest, indent=2), encoding='utf8')
     print('PASS L0', root, manifest['gmp'])
 
@@ -130,5 +183,6 @@ if __name__ == '__main__':
     parser.add_argument('tag')
     parser.add_argument('--outputs', type=Path, default=W.parents[1] / 'outputs')
     parser.add_argument('--scene', type=Path)
+    parser.add_argument('--queue', action='store_true', help='Run the reserved-seat replacement scene')
     args = parser.parse_args()
-    build(args.outputs.resolve(), args.tag, args.scene)
+    build(args.outputs.resolve(), args.tag, args.scene, args.queue)

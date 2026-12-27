@@ -403,36 +403,48 @@ cmd('CANCEL_ACTION')
 assert(not fence.job and not wall.quote())
 print('PASS R/D full-health guard and cancel')
 
--- A blocked normal must not leave the rear unit pinned against a corner.
-local separate=require 'spacing'
-local function actor(id,x,y)
-    local point=makePt(x,y)
-    return {
-        is_alive=function() return true end,is_exist=function() return true end,
-        get_id=function() return id end,get_point=function() return point end,
-        set_point=function(_,p) point=p end
-    }
+-- 原地切向让行、低速路点、障碍绕行、异体型与稳定 ID。测试只积分移动命令。
+local slots=require 'spacing'
+local function distance(a,b) return ((a:get_x()-b:get_x())^2+(a:get_y()-b:get_y())^2)^.5 end
+local function intent(id,x,y,goal,key)
+    return {a=makePt(x,y),leg=goal,speed=210,s={d={distance=900}},
+        u={get_id=function() return id end,get_key=function() return key or 520020 end},
+        target={id=1,x=0,y=0,hx=75,hy=75},key=1,finish=function() end,
+        clear=function() return true end,hit=function() return false end}
 end
-local lead=actor(1,500,0)
-local rear=actor(2,650,0)
-local origin=actor(0,0,0)
-local corner={
-    decision=function(u) return {distance=u:get_point():get_x(),target=1} end,
-    enemySpace=function(_,p,pad)
-        assert(pad==85)
-        return p:get_x()<=650 and p:get_y()>=0
-    end,
-}
-separate({rear,lead},origin,corner)
-assert(rear:get_point():get_y()>0 and rear:get_point():get_x()<=650)
-local pile={}
-for i=1,5 do pile[i]=actor(i,500,0) end
-corner.enemySpace=function() return true end
-separate(pile,origin,corner)
-for i,a in ipairs(pile) do
-    for j=1,i-1 do
-        local x,y=a:get_point(),pile[j]:get_point()
-        assert((x:get_x()-y:get_x())^2+(x:get_y()-y:get_y())^2>=157^2)
-    end
+local a,b=intent(1,-76,0,makePt(1000,0)),intent(2,76,0,makePt(-1000,0))
+local function advance(c)
+    if not c.next then return end
+    local p,q=c.a,c.next
+    local k=math.min(1,10.5/math.max(.001,distance(p,q)))
+    c.a=makePt(p:get_x()+(q:get_x()-p:get_x())*k,p:get_y()+(q:get_y()-p:get_y())*k)
+    c.next=nil
 end
-print('PASS exact spawn overlap and blocked-normal corner')
+for i=1,60 do
+    slots.assign({a,b})
+    advance(a)
+    advance(b)
+    assert(distance(a.a,b.a)>=151.99)
+end
+assert(a.a:get_x()>100 and b.a:get_x()<-100)
+local bypass=intent(3,350,0,makePt(350,300))
+bypass.speed,bypass.s.d.distance=10,275
+bypass.clear=function(_,q) return q:get_x()>250 end
+bypass.hit=function(q) return q:get_x()<=225 end
+slots.assign({bypass})
+assert(not bypass.wait and bypass.next:get_y()>10)
+slots.profiles[990001]={radius=100,reach=180}
+local big=intent(4,350,0,nil,990001)
+local small=intent(5,350,0,nil)
+for _,c in ipairs({big,small}) do
+    c.s.d.distance=275
+    c.hit=function() return true end
+end
+slots.assign({small,big})
+assert(big.seat:get_x()==243 and distance(big.seat,small.seat)>=182)
+slots.profiles[990001]=nil
+local x,y=intent(11,350,0,nil),intent(12,350,0,nil)
+for _,c in ipairs({x,y}) do c.hit=function() return true end;c.s.d.distance=275 end
+slots.assign({y,x})
+assert(x.seat:get_x()==213 and distance(x.seat,y.seat)>=152)
+print('PASS touching head-on, low-speed detour, mixed radius/reach and stable ID')

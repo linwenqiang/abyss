@@ -1,7 +1,7 @@
 -- 每波独立的短时反击记录。寻路与施工共用同一张可见图和净空判定。
 local B=require 'buildings'
 local combat=require 'combat_debug'
-local pad=B.enemyClearance
+local function clearance(body) return math.max(B.enemyClearance,body.radius) end
 local function at(x,y) return y3.point.create(x,y) end
 local function clamp(x,c,r) return math.max(c-r,math.min(c+r,x)) end
 local function edge(w,p)
@@ -12,6 +12,7 @@ local function along(a,b,t)
     return at(a:get_x()+(b:get_x()-a:get_x())*t,a:get_y()+(b:get_y()-a:get_y())*t)
 end
 local function live(u) return u and u:is_exist() and u:is_alive() end
+local spacing=require 'spacing'
 local S={}
 local ALERT,LEASH,MEMORY=300,360,3
 local HERO={} -- 持久键，建筑者的坐标每次决策取新值。
@@ -29,20 +30,22 @@ function S.new(nav)
         if not agents[u] then agents[u]={sources={}} end
         return agents[u]
     end
-    local function canHit(layout,p,w)
+    local function canHit(layout,p,w,body)
+        local pad=clearance(body)
         local q=edge(w,p)
-        return distance(p,q)<=(w.range or 150)+.00001 and nav.stand(layout,p,pad)
+        return distance(p,q)<=(w.range or body.reach)+.00001 and nav.stand(layout,p,pad)
             and clear(layout,p,q,0,w)
     end
     -- 从起点和每个可达拐点向脚印投影，另采四边、角点，避免贴墙目标丢失。
-    local function route(layout,a,w,avoid)
-        local range=w.range or 150
-        if canHit(layout,a,w) then return {cost=0,point=a,line={a}} end
+    local function route(layout,a,w,body,avoid)
+        local pad=clearance(body)
+        local range=w.range or body.reach
+        if canHit(layout,a,w,body) then return {cost=0,point=a,line={a}} end
         local best
         local function finish(node,p)
             local cost=node.cost+distance(node.p,p)
             if best and cost>=best.cost or avoid and distance(avoid,p)<30 then return end
-            if not canHit(layout,p,w) or not clear(layout,node.p,p,pad) then return end
+            if not canHit(layout,p,w,body) or not clear(layout,node.p,p,pad) then return end
             local line={p}
             local n=node
             while n do table.insert(line,1,n.p);n=n.parent end
@@ -105,7 +108,7 @@ function S.new(nav)
         return best
     end
     -- 二分定位净空首次不足处，末段只检查攻击线。相切和圆角完全沿用移动判定。
-    local function first(layout,path,w)
+    local function first(layout,path,w,pad)
         local line=path.line
         for i=1,#line do
             local a,b=line[i],line[i+1] or edge(w,line[i])
@@ -125,28 +128,28 @@ function S.new(nav)
             if best then return best end
         end
     end
-    local function choose(layout,a,h,s,t,speed,stuck)
+    local function choose(layout,a,h,s,t,speed,stuck,body)
         local function plan(w)
-            if speed<=0 and not canHit(layout,a,w) then return end
+            if speed<=0 and not canHit(layout,a,w,body) then return end
             local stalls=s.d and s.d.primary==(w.id or 0) and stuck or 0
-            local real=route(layout,a,w)
-            local base=route({parts=w.id and {w} or {}},a,w)
+            local real=route(layout,a,w,body)
+            local base=route({parts=w.id and {w} or {}},a,w,body)
             local d={primary=w.id or 0,speed=speed,actualLength=real and real.cost or math.huge,
                      baseLength=base and base.cost or math.huge,time=t}
             d.extra=base and (d.actualLength-d.baseLength)/math.max(speed,.001) or 0
-            local block=base and first(layout,base,w)
+            local block=base and first(layout,base,w,clearance(body))
             local locked=s.d and s.d.primary==d.primary and s.block==block
             d.reason=w.id and '反击' or block and '绕行' or '追人'
             local target=w
             if block and (locked or d.extra>=1 or stalls>=2 or not real) then
-                local approach=route(layout,a,block)
+                local approach=route(layout,a,block,body)
                 if approach then
                     d.reason=stalls>=2 and '脱困破障' or '破障'
                     real,target=approach,block
                 end
             end
             if not real then return end
-            if stalls==1 then real=route(layout,a,target,s.endpoint) or real end
+            if stalls==1 then real=route(layout,a,target,body,s.endpoint) or real end
             d.target=target.id or 0
             -- 连续两秒没有推进时只跳过刚试过的路段；在本轮继续检查其他塔和英雄。
             if real.cost>0 and d.reason~='脱困破障' then
@@ -167,10 +170,16 @@ function S.new(nav)
             return dx<dy or dx==dy and (x.id or 0)<(y.id or 0)
         end
         local lock=s.engaged
+        local lease=s.lease
+        if not lock and lease and lease.layout==layout and not next(s.sources)
+            and lease.key~=HERO and nav.valid(lease.key)
+            and gap(lease.key)<=LEASH then
+            lock=lease.key
+        end
         local attackers={}
         for k in pairs(s.sources) do
             if not lock or k~=lock and (not s.sources[lock] or
-                gap(k)<gap(lock) and canHit(layout,a,current(k))) then
+                gap(k)<gap(lock) and canHit(layout,a,current(k),body)) then
                 attackers[#attackers+1]=k
             end
         end
@@ -212,8 +221,9 @@ function S.new(nav)
         end
         return plan(h)
     end
-    local function hunt(u,hero,layout,t)
-        local s=state(u)
+    local function hunt(u,hero,layout,t,c)
+        local s,body=state(u),spacing.profile(u)
+        local pad=clearance(body)
         local a,h,speed=u:get_point(),S.hero(hero,u),u:get_attr('移动速度')
         if combat.monster.frozen then speed=0 end
         if s.frozen~=combat.monster.frozen or s.disarmed~=combat.monster.disarmed then
@@ -222,11 +232,11 @@ function S.new(nav)
         end
         if s.stationary~=(speed<=0) then s.stationary,s.review=speed<=0,nil end
         local changed=layout~=s.layout
-        local direct=canHit(layout,a,h)
+        local direct=canHit(layout,a,h,body)
         local lock=s.engaged
         if lock and (lock~=HERO and not nav.valid(lock) or
             distance(a,edge(lock==HERO and h or lock,a))>LEASH) then
-            s.engaged,s.review=nil,nil
+            s.engaged,s.review,s.lease=nil,nil,nil
         end
         if not s.engaged then
             local nearest,range=nil,ALERT
@@ -269,12 +279,12 @@ function S.new(nav)
             s.sample=nil
         end
         if not s.review or t>=s.review then
-            local d,target,path=choose(layout,a,h,s,t,speed,s.stuck)
+            local d,target,path=choose(layout,a,h,s,t,speed,s.stuck,body)
             s.review=t+1
             if not d then
                 nav.trace('NO_ROUTE t=%.3f actor=%d reason=%s',t,u:get_id(),s.failed and '连续卡住' or '无路')
                 u:stop()
-                s.d,s.sent,s.leg,s.sample,s.target,s.stuck=nil,nil,nil,nil,nil,0
+                s.d,s.sent,s.leg,s.sample,s.target,s.stuck,s.lease=nil,nil,nil,nil,nil,0,nil
                 if s.failed then s.review=s.failed.untilTime end
                 return
             end
@@ -294,38 +304,77 @@ function S.new(nav)
         if not target then return end
         if not target.id then target=h end
         s.d.distance=distance(a,edge(target,a))
-        if canHit(layout,a,target) then
-            s.engaged=key(target)
-            s.leg,s.sample,s.stuck=nil,nil,0
-            if not combat.canAttack() then
-                if s.sent~='hold' then u:stop();s.sent='hold' end
+        local function finish(order)
+            if (not order or order.hold and not order.wait or speed<=0) and canHit(layout,a,target,body) then
+                s.engaged=key(target)
+                s.leg,s.sample,s.stuck=nil,nil,0
+                if not combat.canAttack() then
+                    if s.sent~='hold' then u:stop();s.sent='hold' end
+                    return
+                end
+                if target.id then
+                    if s.sent~='hold' then u:stop();s.sent='hold' end
+                    return target
+                end
+                if s.sent~='hero' then u:attack_target(hero,0);s.sent='hero' end
                 return
             end
-            if target.id then
-                if s.sent~='hold' then u:stop();s.sent='hold' end
-                return target
+            if order then
+                if not order.seat and s.leg then
+                    if order.next and not order.detour then
+                        if not s.sample then s.sample,s.progress=t,0 end
+                        s.remaining=distance(a,s.leg)
+                    else
+                        s.sample,s.stuck=nil,0
+                    end
+                end
+                if order.next then
+                    u:move_to_pos(order.next,0)
+                    s.sent=order.next
+                elseif s.sent~='hold' then u:stop();s.sent='hold' end
+                return
             end
-            if s.sent~='hero' then u:attack_target(hero,0);s.sent='hero' end
-            return
+            if speed<=0 then u:stop();s.review=nil;return end
+            if not s.leg then s.review=nil;return end
+            local p=s.leg
+            if distance(p,s.endpoint)<.01 then
+                -- 原生移动会提前停步；终点向内留一段，仍逐段验净空。
+                local q=edge(target,p)
+                local inner=along(p,q,nav.turn/math.max(nav.turn,distance(p,q)))
+                if nav.stand(layout,inner,pad) and clear(layout,a,inner,pad) then p=inner end
+            end
+            if not s.sample then s.sample,s.progress=t,0 end
+            s.remaining=distance(a,s.leg)
+            if not s.sent or s.sent=='hold' or s.sent=='hero' or distance(s.sent,p)>1 then
+                u:move_to_pos(p,0)
+                s.sent=p
+            end
         end
-        if speed<=0 then u:stop();s.review=nil;return end
-        if not s.leg then s.review=nil;return end
-        local p=s.leg
-        if distance(p,s.endpoint)<.01 then
-            -- 原生移动会提前停步；终点向内留一段，仍逐段验净空。
-            local q=edge(target,p)
-            local inner=along(p,q,nav.turn/math.max(nav.turn,distance(p,q)))
-            if nav.stand(layout,inner,pad) and clear(layout,a,inner,pad) then p=inner end
+        if not c then s.lease=nil;return finish() end
+        c.s,c.target,c.key,c.speed,c.leg,c.finish=s,target,key(target),speed,s.leg,finish
+        c.clear=function(p,q)
+            return nav.stand(layout,q,pad) and clear(layout,p,q,pad)
         end
-        if not s.sample then s.sample,s.progress=t,0 end
-        s.remaining=distance(a,s.leg)
-        if not s.sent or s.sent=='hold' or s.sent=='hero' or distance(s.sent,p)>1 then
-            u:move_to_pos(p,0)
-            s.sent=p
+        c.hit=function(p) return canHit(layout,p,target,body) end
+    end
+    local function pack(list,hero,plan)
+        local group,attacks={},{}
+        for _,u in ipairs(list) do
+            if live(u) and u:is_enemy(hero) then group[#group+1]={u=u,a=u:get_point()} end
         end
+        table.sort(group,function(a,b) return a.u:get_id()<b.u:get_id() end)
+        for _,c in ipairs(group) do
+            c.targetHit=plan(c.u,hero,#group>1 and c or nil)
+        end
+        if #group>1 then spacing.assign(group) end
+        for _,c in ipairs(group) do
+            if c.targetHit then attacks[#attacks+1]={source=c.u,target=c.targetHit} end
+        end
+        return attacks
     end
     return {
-        hunt=hunt,canHit=canHit,
+        pack=pack,hunt=hunt,
+        canHit=function(layout,p,w,u) return canHit(layout,p,w,spacing.profile(u)) end,
         record=function(w,u,t,actual)
             if actual>0 and live(u) then
                 local s=state(u)

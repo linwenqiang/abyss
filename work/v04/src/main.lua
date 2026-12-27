@@ -286,40 +286,43 @@ local function reset()
     trace('READY round=%d hero=%d hp=%d wood=%d wave=%d prep=%d', round, hero:get_id(), hp(hero), wall.wood(), waveIndex, combat.prep)
 end
 
+local spacing=require 'spacing'
+local spawnClearance=require 'buildings'.enemyClearance
 local function freeSpawn(x,y)
+    local profile=spacing.profiles[520020]
     local function free(a,b)
         local function near(u)
             if not live(u) then return false end
             local p=u:get_point()
-            return (p:get_x()-a)^2+(p:get_y()-b)^2<105^2
+            return (p:get_x()-a)^2+(p:get_y()-b)^2<spacing.gap(profile,spacing.profile(u))^2
         end
         if math.abs(a)>3500 or math.abs(b)>3500 then return false end
         if live(hero) and dist(hero:get_point(),y3.point.create(a,b))<90 then return false end
         for _,u in ipairs(enemies) do if near(u) then return false end end
         local p=y3.point.create(a,b)
-        return wall.enemySpace(p,p)
+        return wall.enemySpace(p,p,math.max(spawnClearance,profile.radius))
     end
     if free(x,y) then return x,y end
     for r=1,12 do
         for i=-r,r do
             for _,d in ipairs({-r,r}) do
-                if free(x+d*125,y+i*125) then return x+d*125,y+i*125 end
-                if free(x+i*125,y+d*125) then return x+i*125,y+d*125 end
+                if free(x+d*175,y+i*175) then return x+d*175,y+i*175 end
+                if free(x+i*175,y+d*175) then return x+i*175,y+d*175 end
             end
         end
     end
-    return x,y
+    return nil
 end
-local separate=require 'spacing'
 local function spawnGroup(n,custom)
     for i=1,n do
         local p=entries[(i-1)%#entries+1]
-        local x,y=p:get_x()+math.floor((i-1)/#entries)*125,p:get_y()
+        local x,y=p:get_x()+math.floor((i-1)/#entries)*175,p:get_y()
         if custom and combat.position=='指定坐标' then
-            x=combat.x+((i-1)%5)*125*(combat.x>0 and -1 or 1)
-            y=combat.y+math.floor((i-1)/5)*125*(combat.y>0 and -1 or 1)
+            x=combat.x+((i-1)%5)*175*(combat.x>0 and -1 or 1)
+            y=combat.y+math.floor((i-1)/5)*175*(combat.y>0 and -1 or 1)
         end
         x,y=freeSpawn(x,y)
+        if not x then trace("SPAWN_BLOCKED index=%d",i);break end
         local yaw=y3.point.create(x,y):get_angle_with(hero:get_point())
         local u=spawn(enemy,520020,x,y,yaw,scale,162,18)
         enemies[#enemies+1]=u
@@ -1083,7 +1086,6 @@ local function start()
     end)
     reset()
     y3.timer.loop(.05,function()
-        if battling() then separate(enemies,hero,wall) end
         wall.defend(now(),battling())
         if stage=='fight' and aliveCount()==0 then finish() end
     end,'Tower defense')

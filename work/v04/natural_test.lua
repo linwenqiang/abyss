@@ -101,5 +101,108 @@ for _,kind in ipairs({'wall','tower','hero'}) do
     for _ in pairs(contact) do n=n+1 end
     for _,u in ipairs(group) do assert(advanced[u],'rear unit failed to approach '..kind) end
     print('PACK',kind,minimum,n)
-    assert(minimum>100 and n>=3,'overlap or stalled formation')
+    assert(minimum>=151.99 and n>=3,'overlap or stalled formation')
+end
+
+-- 1/30 秒采样，移动积分仍由 replay 的模拟时钟推进。
+local function separation(a,b)
+    return ((a:get_x()-b:get_x())^2+(a:get_y()-b:get_y())^2)^.5
+end
+local record=os.getenv('ABYSS_SIEGE_TRACE')
+for _,case in ipairs({'single','corner','queue'}) do
+    local n=case=='queue' and 9 or 5
+    assert(R.apply('game.defaults'))
+    assert(R.apply('game.pause',true))
+    assert(R.apply('game.first',n))
+    assert(R.apply('build.wallHp',3000))
+    assert(R.apply('build.free',true))
+    assert(R.apply('build.remote',true))
+    for _,u in pairs(units) do if u._key==520010 and u:is_alive() then hero=u end end
+    local function place(x,y)
+        assert(wall.begin(playerObj,hero,'wall') and wall.place(makePt(x,y)))
+        step(5)
+        assert(wall.at(makePt(x,y)))
+    end
+    place(225,125)
+    if case=='corner' then place(225,275);place(375,275) end
+    assert(R.apply('game.now'))
+    local pack={}
+    for _,u in pairs(units) do
+        if u._owner==enemyObj and u:is_alive() then
+            u.set_point=function() error('unexpected teleport') end
+            pack[#pack+1]=u
+        end
+    end
+    assert(#pack==n)
+    local sampling=y3.timer.loop(1/30,function() end)
+    local minimum,peak=1e6,0
+    local last,stationary,attacks={},{},{}
+    local front,reserve,vacancy,assigned,joined
+    local function tick(frame)
+        step(1/30)
+        for i,u in ipairs(pack) do
+            if u:is_alive() then
+                local a,d=u:get_point(),wall.decision(u)
+                for j=1,i-1 do
+                    local v=pack[j]
+                    if v:is_alive() then minimum=math.min(minimum,separation(a,v:get_point())) end
+                end
+                if record then
+                    local prev=last[u]
+                    local dt=prev and movedAt-prev.t or 0
+                    print(('SIEGE_FRAME %s,%d,%d,%.9f,%.9f,%.9f,%.9f,%.9f,%s,%d,%d'):format(
+                        case,frame,u:get_id(),a:get_x(),a:get_y(),dt,prev and separation(a,prev.a) or 0,
+                        dt*u:get_attr('移动速度'),d and d.slot and (d.waiting and 'wait' or 'front') or 'route',
+                        d and d.target or -1,#u._anims))
+                end
+                if last[u] then
+                    local delta=separation(a,last[u].a)
+                    peak=math.max(peak,delta)
+                    assert(delta<=u:get_attr('移动速度')*(movedAt-last[u].t)+.00001)
+                end
+                last[u]={a=a,t=movedAt}
+                if frame==300 then
+                    assert(d.slot and separation(a,d.slot)<11,case..u:get_id())
+                    stationary[u]={a=a,slot=d.slot,wait=d.waiting,seq=#u._anims}
+                    if d.waiting and d.target==wall.at(site).id then reserve=u end
+                    if d.slot and separation(d.slot,makePt(438,125))<1 then front=u end
+                elseif frame>300 and (frame<=600 or u~=reserve) then
+                    local fixed=stationary[u]
+                    assert(separation(a,fixed.a)<.001 and separation(d.slot,fixed.slot)<.001 and d.waiting==fixed.wait)
+                end
+                if frame>600 and u==reserve and not d.waiting then
+                    assert(separation(vacancy,d.slot)<.001)
+                    assigned=assigned or frame
+                    if #u._anims>0 then joined=joined or frame end
+                end
+            end
+        end
+    end
+    for frame=1,600 do tick(frame) end
+    for _,u in ipairs(pack) do
+        local d=wall.decision(u)
+        if d.waiting then assert(#u._anims==0)
+        elseif d.target~=0 then
+            assert(#u._anims-stationary[u].seq>=4 and u._anim=='attack1')
+            local center=d.target==1 and site or d.target==3 and makePt(375,275) or makePt(225,275)
+            assert(math.abs(u:get_facing()-u:get_point():get_angle_with(center))<.001)
+            local count=0
+            for _,hit in ipairs(wall.hits()) do if hit.source==u:get_id() then count=count+1 end end
+            assert(count==#u._anims,'one attack animation per strike')
+            attacks[#attacks+1]=u
+        end
+    end
+    assert(#attacks>=(case=='corner' and 4 or 5))
+    if case=='queue' then
+        assert(front and reserve)
+        vacancy=stationary[front].slot
+        front:set_hp(0)
+        for frame=601,750 do tick(frame) end
+        assert(assigned and assigned<=603 and joined and joined<=660)
+        print('QUEUE',front:get_id(),reserve:get_id(),(assigned-600)/30,(joined-600)/30)
+    end
+    sampling:remove()
+    assert(peak<=7.00001)
+    print('SIEGE',case,#attacks,minimum,peak)
+    assert(minimum>=151.99)
 end

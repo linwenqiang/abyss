@@ -9,7 +9,7 @@ local selected,preview,owner
 local function live(u) return u and u:is_exist() and u:is_alive() end
 local function part(w,key,model)
     local p=y3.point.create(w.x,w.y)
-    local u=assert(y3.unit.create_unit(owner,520020,p,0))
+    local u=assert(y3.unit.create_unit(owner,520021,p,0))
     w[key]=u
     u:set_name_show_type('无')
     u:set_blood_bar_type('无')

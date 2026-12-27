@@ -560,10 +560,10 @@ function M.ready(u,t)
     local start=arrivals[u] or arrived
     return start and t-start>=1
 end
-function M.hunt(beast,hero)
+function M.hunt(beast,hero,context)
     if not arrived then return command(beast,hero,nil,B.enemyClearance) end
     if live(beast) and live(hero) and beast:is_enemy(hero) and M.ready(beast,now()) then
-        return brain.hunt(beast,hero,wall,now())
+        return brain.hunt(beast,hero,wall,now(),context)
     end
 end
 function M.attack(hero,beast) return command(hero,beast,nil,B.heroClearance) end
@@ -1154,7 +1154,7 @@ function M.launchMelee(u,target,ability,fromDamage)
         castDriven[u]=true
     end
     local hit=swing(u)
-    if hit and brain.canHit(wall,u:get_point(),scorpion.hero(target,u)) then
+    if hit and brain.canHit(wall,u:get_point(),scorpion.hero(target,u),u) then
         hit.ability=ability
     end
 end
@@ -1165,13 +1165,13 @@ function M.consumeMelee(u,target,ability)
     if target~=builder or not hit or not hit.ability or hit.ability~=ability then return false end
     hit.ability=nil
     return now()<hit.ready and live(u) and live(target) and u:is_enemy(target)
-        and brain.canHit(wall,u:get_point(),scorpion.hero(target,u))
+        and brain.canHit(wall,u:get_point(),scorpion.hero(target,u),u)
 end
-function M.canStrike(p,w)
-    return M.valid(w) and brain.canHit(wall,p,w)
+function M.canStrike(p,w,u)
+    return M.valid(w) and brain.canHit(wall,p,w,u)
 end
 local function measure(u,w)
-    if active or not live(u) or not require("combat_debug").canAttack(u) or not M.canStrike(u:get_point(),w) then return nil,'不可命中' end
+    if active or not live(u) or not require("combat_debug").canAttack(u) or not M.canStrike(u:get_point(),w,u) then return nil,'不可命中' end
     local body=w.unit or w.mast
     if not u:is_enemy(body) then return nil,'友军' end
     local hit=swing(u)
@@ -1239,11 +1239,7 @@ function M.defend(t,fight,attacks)
     prune()
     local pending={}
     if fight and arrived and not attacks then
-        attacks={}
-        for _,u in ipairs(enemies) do
-            local target=M.hunt(u,builder)
-            if target then attacks[#attacks+1]={source=u,target=target} end
-        end
+        attacks=live(builder) and brain.pack(enemies,builder,M.hunt) or {}
     end
     resolving=true
     if fight and attacks then
