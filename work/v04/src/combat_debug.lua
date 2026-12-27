@@ -73,8 +73,8 @@ function C.init(ctx)
         end
         if id=='rest' then return (stage=='rest' and '即时 · ' or '下次休整 ')..value end
         if stage=='fight' and locked then
-            local actual=id=='total' and info.waveLimit or alive
-            return '实值 '..actual..' 下次 '..value..' · 点结束本波'
+            local actual=id=='total' and ('总波 '..info.waveLimit) or ('场上 '..alive)
+            return actual..' 下次 '..value..' · 点结束本波'
         end
         if id=='total' then return '即时 · '..value end
         local row=id=='first' and 1 or C.index
