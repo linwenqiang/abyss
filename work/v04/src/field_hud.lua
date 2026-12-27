@@ -267,7 +267,7 @@ return function(player, command)
     for i,r in ipairs(data.inventory) do
         local x,y,w,h=table.unpack(r)
         local n=sprite('slot_item_bg',54,x,y,w,h)
-        local k=({'Z','X','C','G'})[i]
+        local k=meme.keys[i]
         if k then
             local state=states(n,w,h,'PICK_'..k)
             image(n,art[badges[k]].id,5,4,28,28,6)
@@ -333,8 +333,8 @@ return function(player, command)
     -- 中部轻量操作提示（仅文字，无多余面板）
     local prompts = widget(root, '空节点', -300, 56, 600, 56, 55, 'center', true).node
     local setOrder = shadow(prompts, 0, 28, 600, 26, 18)
-    local loot=image(root,images.header,-155,124,310,36,78,'center',true)
-    local setLoot,lootLabel=shadow(loot.node,0,0,310,36,21)
+    local loot=image(root,images.header,-273,124,546,36,78,'center',true)
+    local setLoot,lootLabel=shadow(loot.node,0,0,546,36,19)
     lootLabel:set_text_color(255,211,96,255)
     local setNotice, noticeLabel = shadow(prompts, 0, 0, 600, 26, 17)
     noticeLabel:set_text_color(150, 240, 228, 255)
@@ -352,6 +352,20 @@ return function(player, command)
     local setResTip, resTipLbl = shadow(resultCard, 0, 22, 520, 28, 14)
     resTipLbl:set_text_color(255, 220, 142, 255)
 
+    local tips=require 'tooltip'
+    local card=image(root,images.white,0,0,tips.width,tips.height,79).node
+    card:set_image_color(8,20,31,248)
+    card:set_visible(false)
+    local stripe=image(card,images.white,0,0,3,tips.height,1).node
+    stripe:set_image_color(73,211,198,255)
+    local lines={}
+    for i=1,6 do
+        local n=label(card,'',17,0,tips.width-30,30,i==1 and 21 or 15,2)
+        n:set_text_alignment('左','中')
+        if i==1 then n:set_text_color(255,213,130,255)
+        elseif i==6 then n:set_text_color(113,240,219,255) end
+        lines[i]=n
+    end
     local function layout()
         local w, h = y3.ui.get_window_width(), y3.ui.get_window_height()
         if not w or not h or w <= 0 or h <= 0 then w, h = 1920, 1080 end
@@ -376,8 +390,7 @@ return function(player, command)
     end
     layout()
 
-    local function blocked()
-        if y3.game.current_game_run_time() <= untilTime then return true end
+    local function cursor()
         local x, y
         if GameAPI.get_local_role_ui_x_per and GameAPI.get_local_role_ui_y_per then
             x, y = number(GameAPI.get_local_role_ui_x_per()), number(GameAPI.get_local_role_ui_y_per())
@@ -385,7 +398,12 @@ return function(player, command)
         if (not x or not y) and player.get_mouse_ui_x_percent and y3.config.sync.mouse then
             x, y = player:get_mouse_ui_x_percent(), player:get_mouse_ui_y_percent()
         end
-        if type(x) ~= 'number' or type(y) ~= 'number' then return false end
+        if type(x)=='number' and type(y)=='number' then return x,y end
+    end
+    local function blocked()
+        if y3.game.current_game_run_time() <= untilTime then return true end
+        local x,y=cursor()
+        if not x then return false end
         layout()
         x, y = x * width, y * height
         for _, b in ipairs(regions) do
@@ -395,6 +413,29 @@ return function(player, command)
             end
         end
         return geometry.hit(x,y,width)
+    end
+
+    local hoverCarrier,hoverQuote,hoverAction
+    local function updateTooltip()
+        layout()
+        local carrier,q,action,stage=hoverCarrier,hoverQuote,hoverAction,currentStage
+        local x,y=cursor()
+        local tip=x and stage~='win' and stage~='lose' and tips.read(x*width,y*height,width,carrier,q,action)
+        card:set_visible(not not tip)
+        if tip then
+            local h=#tip*31+20
+            local left,bottom=tips.anchor(x*width,width,height,h)
+            card:set_pos(left*scale,bottom*scale)
+            card:set_ui_size(tips.width*scale,h*scale)
+            stripe:set_ui_size(3*scale,h*scale)
+            for i,n in ipairs(lines) do
+                n:set_visible(tip[i]~=nil)
+                if tip[i] then
+                    n:set_pos(17*scale,(h-10-i*31)*scale)
+                    n:set_text(tip[i])
+                end
+            end
+        end
     end
 
     local function secondsLeft(t) return math.max(0, math.ceil(t)) end
@@ -423,7 +464,7 @@ return function(player, command)
         if asset then
             hpFraction=asset.hp/asset.maxHp
             setName(asset.spec.name)
-            setAtk(meme.has(asset,'X') and tostring(asset.spec.damage) or meme.has(asset,'C') and '9' or '—')
+            setAtk((meme.has(asset,'X') or meme.has(asset,'F')) and tostring(asset.spec.damage) or meme.has(asset,'C') and '9' or '—')
             setHealth(('%d / %d'):format(math.ceil(asset.hp),asset.maxHp))
             fill:set_image_color(255,255,255,255)
         elseif showingEnemy then
@@ -480,6 +521,8 @@ return function(player, command)
         for _,update in ipairs(slots) do update(stats.arming) end
         local carrier=stats.enemy or asset or selected=='hero' and meme.hero
         for _,update in ipairs(updatePetal) do update(carrier,stats.arming) end
+        hoverCarrier,hoverQuote,hoverAction=carrier,q,action
+        updateTooltip()
         setSlots(showingEnemy and '只读' or carrier and (meme.count(carrier)..' / '..meme.open..' 槽') or '不可装入')
         bossPanel:set_visible(stats.boss~=nil and stage=='fight')
         if stats.boss then
@@ -501,11 +544,14 @@ return function(player, command)
         local instruction = action and (action..'中 · 右键改令 · Esc 取消') or q and '右键取消确认' or aim and '请选择移动落点'
             or building == 'preview' and '左键落位预扣 · T 旋转 90° · Esc 取消'
             or building == 'work' and '施工中 · 右键撤单退还实付'
+            or asset and meme.has(asset,'E') and ('生机 · 每秒修复 8 · 半径 %d cm'):format(meme.healRadius(asset))
+            or asset and meme.has(asset,'F') and meme.has(asset,'G') and '链弧双采 · 每 1.5 秒最多 +2'
+            or asset and meme.has(asset,'F') and '链弧 · 最多命中 3 个目标'
             or asset and meme.has(asset,'X') and ('自动射击 · 射程 %d · %g 秒/击'):format(meme.radius(asset,asset.spec.radius),meme.interval(asset,asset.spec.interval))
             or asset and meme.has(asset,'G') and ('%s · 半径 %d cm'):format(asset.harvesting and '自动采集 · 每 1.5 秒 +1' or '采集待机',meme.autoRadius(asset))
             or asset and meme.has(asset,'C') and '范围脉冲 · 减速场'
             or asset and meme.has(asset,'Z') and '耐久翻倍 · 受击反伤'
-            or asset and '空载 · 点击背包或按 Z / X / C / G 装入'
+            or asset and '空载 · 点击背包或按 Z / X / C / G / E / F 装入'
             or order == 'gather' and '采集中 · 右键移动打断'
             or ''
         if stats.boss then instruction='' end
@@ -523,5 +569,5 @@ return function(player, command)
         setNotice(not stats.boss and notice and notice ~= instruction and notice or '')
     end
 
-    return paint, blocked
+    return paint, blocked, updateTooltip
 end

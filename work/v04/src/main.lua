@@ -31,7 +31,7 @@ local nextHeal = 0
 local exclusive = false
 local building, notice = false, nil
 local grid, bounds = false, false
-local hudBlocked
+local hudBlocked,updateTooltip
 local function onHud() return hudBlocked and hudBlocked() or false end
 local function blocked() return camera.blocked() or onHud() end
 local lastF1 = -1
@@ -42,7 +42,7 @@ local spawnPaused = false
 local manual, cleared = {}, false
 
 local function trace(fmt, ...)
-    log.info('[AbyssV08] ' .. string.format(fmt, ...))
+    log.info('[AbyssV09] ' .. string.format(fmt, ...))
 end
 local function now() return y3.game.current_game_run_time() end
 
@@ -540,7 +540,7 @@ local function command(k,index)
     end
     if camera.typing() and not k:match('^INTERNAL_') then return end
     if k=='EARLY' or k=='SPACE' and selecting() then launch();return end
-    if selected=='enemy' and (k:match('^PICK_') or k=='KEY_5' or k=='KEY_6' or k=='V' or k=='Z' or k=='X' or k=='G' or k=='C') then
+    if selected=='enemy' and (k:match('^PICK_') or k=='KEY_5' or k=='KEY_6' or k=='V' or meme.badges[k]) then
         say('敌方模因只读 · 击杀掠夺');paint();return
     end
     if k=='Q' and not building and not wall.quote() then selected,focus='hero',nil;wall.select(nil) end
@@ -556,7 +556,7 @@ local function command(k,index)
     end
     arming=nil
     if k=='KEY_5' or k=='KEY_6' then activeSlot=k=='KEY_5' and 1 or 2;say('当前槽位 '..activeSlot);refresh();return end
-    if k=='PICK_G' or k=='PICK_C' or k=='PICK_Z' or k=='PICK_X' then
+    if k:match('^PICK_.$') and meme.badges[k:sub(-1)] then
         if not (selecting() or stage=='fight') or not live(hero) then return end
         if building or wall.quote() or aim then say('请先结束当前操作');paint();return end
         local key=k:sub(-1)
@@ -565,7 +565,7 @@ local function command(k,index)
         refresh()
         return
     end
-    if k=='G' or k=='C' or k=='Z' or k=='X' or k=='V' then
+    if meme.badges[k] or k=='V' then
         if not (selecting() or stage=='fight') or not live(hero) then return end
         local slot=selected=='hero' and meme.hero or buildingSelected(selected) and wall.selection()
         say(slot and meme.swap(slot,k,hero,index or activeSlot) or '请选建筑者或基础构筑')
@@ -726,6 +726,7 @@ local function pick(d, p)
 end
 
 local function hoverTick()
+    if hud and updateTooltip then updateTooltip() end
     local u, p
     if battling() and live(hero) and building ~= 'work' and not aim and not camera.typing() and not blocked() then
         local ok, pt = pcall(player.get_mouse_pos, player)
@@ -914,6 +915,7 @@ local function on_hit(_, d)
     if not battling() or not d.damage or d.damage <= 0 then return end
     local u, ours = pair(d)
     if not u then return end
+    meme.splash(u,enemies,hero,now())
     if ours then
         wall.recordDamage(nil,u,now(),d.damage)
         trace('HERO_ATTACK attr=%s actual=%.1f',tostring(hero:get_attr('物理攻击')),d.damage)
@@ -1065,7 +1067,7 @@ local function start()
     GameAPI.set_global_visibility_of_billboard(true)
     GameAPI.open_background_music(player.handle, false)
     GameAPI.open_battle_music(player.handle, false)
-    local ok, result, guard = xpcall(function()
+    local ok, result, guard, hover = xpcall(function()
         return panel(player, function(k)
             if camera.typing() then camera.escape() end
             command(k)
@@ -1076,7 +1078,7 @@ local function start()
             end)
         end)
     end, debug.traceback)
-    if ok then hud, hudBlocked = result, guard else trace('HUD_ERROR %s', tostring(result)) end
+    if ok then hud, hudBlocked, updateTooltip = result, guard, hover else trace('HUD_ERROR %s', tostring(result)) end
     local ready, err = pcall(checklist.init, player, feedbackContext)
     if not ready then trace('LIST_ERROR %s', tostring(err)) end
     -- 导出调试台内部控制入口（供试玩调试台按钮与离线 L2 用例调用）
@@ -1103,7 +1105,7 @@ local function start()
             end
         end)
     end
-    local keys={ 'SPACE', 'Z', 'X', 'C', 'G', 'V', 'KEY_6', 'M', 'S', 'B', 'E', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
+    local keys={ 'SPACE', 'Z', 'X', 'C', 'G', 'V', 'KEY_6', 'M', 'S', 'B', 'E', 'F', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
         'NUM_1', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5' }
     for _,a in ipairs(catalog.actions) do keys[#keys+1]=a.key end
     for _,k in ipairs(keys) do

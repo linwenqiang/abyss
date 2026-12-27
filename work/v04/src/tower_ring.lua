@@ -47,6 +47,9 @@ local fields={}
 function M.field(x,y,r,hostile)
     fields[#fields+1]={x=x,y=y,r=r,hostile=hostile}
 end
+function M.arc(p,q,t,enemy)
+    arrows[#arrows+1]={x=p:get_x(),y=p:get_y(),a=q:get_x(),b=q:get_y(),start=t,arc=true,enemy=enemy}
+end
 function M.bolt(p,w,t)
     arrows[#arrows+1]={x=p:get_x(),y=p:get_y(),a=w.x,b=w.y,start=t,bolt=true}
 end
@@ -66,7 +69,7 @@ function M.draw(player,t,w,r,reason,preview)
         for i=1,32 do
             local x,y=edge(i)
             local a,b=edge(i+.78)
-            local color=f.hostile and red or blue
+            local color=f.hostile=='heal' and {93,255,149} or f.hostile and red or blue
             line(x,y,a,b,4,color,35,3)
             line(x,y,a,b,1.4,color,165,4)
         end
@@ -117,7 +120,20 @@ function M.draw(player,t,w,r,reason,preview)
     for i=#arrows,1,-1 do
         local a=arrows[i]
         local age=t-a.start
-        if age>.18 then table.remove(arrows,i)
+        if age>(a.arc and .34 or .18) then table.remove(arrows,i)
+        elseif a.arc then
+            local x,y=project(a.x,a.y,84)
+            local u,v=project(a.a,a.b,68)
+            if x and u then
+                local px,py=x,y
+                for j=1,7 do
+                    local jitter=j==7 and 0 or math.sin(j*11+age*18)*8*scale
+                    local nx,ny=x+(u-x)*j/7+jitter,y+(v-y)*j/7-jitter
+                    line(px,py,nx,ny,5,a.enemy and red or blue,155,9)
+                    line(px,py,nx,ny,1.6,{245,255,255},245,10)
+                    px,py=nx,ny
+                end
+            end
         else
             local x,y=project(a.x,a.y,a.bolt and 85 or 113)
             local u,v=project(a.a,a.b,60)

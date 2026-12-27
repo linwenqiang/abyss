@@ -95,3 +95,49 @@ dx,dy=90,60
 health.draw(playerObj,{w},nil,2.2,.05,{mover})
 assert(math.abs(bar._x-x-90*1080/y3.ui.get_window_height())<.001)
 assert(math.abs(bar._y-y-60*1080/y3.ui.get_window_height())<.001)
+
+do
+    local tips=require 'tooltip'
+    local geometry=require 'battle_layout'
+    local width=1672
+    for i,r in ipairs(data.inventory) do
+        local k=meme.keys[i]
+        local x,y=r[1]+50,941-r[2]-17
+        local lines=assert(tips.read(x,y,width))
+        assert(#lines==6 and lines[1]:find(meme.name(k)) and lines[1]:find(k))
+        for _,j in ipairs({2,3,4,5}) do assert(lines[j]:find('【')) end
+    end
+    for _,s in ipairs(data.sockets) do
+        local function read(w) return tips.read(s.center[1]+1,941-s.center[2],width,w) end
+        local w={}
+        if s.v4_index<=2 then
+            assert(read(w)[1]=='空模因槽')
+            meme.slots(w)[s.v4_index].item='F'
+            assert(read(w)[6]:find('点击拔出'))
+            w.enemy=true
+            assert(read(w)[6]:find('精准掠夺'))
+        else assert(read(w)[1]=='未解锁槽位') end
+    end
+    for _,i in ipairs({1,3,4}) do
+        local r=data.actions[i]
+        assert(tips.read(r[1]+20,941-r[2]-20,width)[1]:find(({[1]='Q',[3]='R',[4]='D'})[i]))
+    end
+    for _,x in ipairs({0,835,1672}) do
+        local l,b=tips.anchor(x,width,941,206)
+        assert(l>=0 and l+tips.width<=width and b>294 and b+206<941)
+    end
+    assert(not tips.read(500,500,width))
+    local ww,hh=y3.ui.get_window_width(),y3.ui.get_window_height()
+    local scale=geometry.scale(ww,hh)
+    mouseUi.x=.5+(1033-835.5)*scale/(ww*1080/hh)
+    mouseUi.y=30*scale/1080
+    show()
+    local title
+    for _,n in pairs(uiPool) do
+        if visible(n) and n._text and n._text:find('生机') and n._text:find('背包') then title=n end
+    end
+    assert(title and not title._intercept and not title._parent._intercept)
+    mouseUi.x,mouseUi.y=.5,.5
+    show()
+    assert(not visible(title))
+end

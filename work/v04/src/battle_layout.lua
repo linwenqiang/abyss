@@ -31,9 +31,9 @@ function M.hit(x,y,width)
         if inside(right,y,s.polygon) then return true,s.v4_index end
     end
     x=x-width/2+data.canvas[1]/2
-    for _,group in ipairs({data.actions,data.inventory}) do
-        for _,r in ipairs(group) do
-            if x>=r[1] and x<r[1]+r[3] and y>=r[2] and y<r[2]+r[4] then return true end
+    for index,group in ipairs({data.actions,data.inventory}) do
+        for i,r in ipairs(group) do
+            if x>=r[1] and x<r[1]+r[3] and y>=r[2] and y<r[2]+r[4] then return true,nil,index,i end
         end
     end
     local frame=data.atlas.hud_bottom_frame

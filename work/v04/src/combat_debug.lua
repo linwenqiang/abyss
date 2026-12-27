@@ -167,7 +167,9 @@ function C.init(ctx)
     action('swift','发放疾锋(+1)',function() meme.grant('X') end,ctx.active)
     action('pulse','发放感能脉囊(+1)',function() meme.grant('C') end,ctx.active)
     action('gather','发放采集模因(+1)',function() meme.grant('G') end,ctx.active)
-    action('empty','清空模因',function() meme.bag={Z=0,X=0,C=0,G=0} end,ctx.active,'只清空背包，已装入的保留')
+    action('life','发放生机(+1)',function() meme.grant('E') end,ctx.active)
+    action('arc','发放链弧(+1)',function() meme.grant('F') end,ctx.active)
+    action('empty','清空模因',function() meme.bag={Z=0,X=0,C=0,G=0,E=0,F=0} end,ctx.active,'只清空背包，已装入的保留')
     local function attr(key,label,min,max,step,unit,default)
         local settings=prefix=='hero.' and C.hero or C.monster
         local list=settings==C.hero and ctx.heroes or ctx.monsters
@@ -223,7 +225,7 @@ function C.init(ctx)
         set=function(v) C.position=v end,reset=function() C.position='默认入口' end,when='下次生成'})
     field('x','指定 X',-3500,3500,'厘米','下次生成')
     field('y','指定 Y',-3500,3500,'厘米','下次生成')
-    for _,k in ipairs{'Z','X','C','G'} do
+    for _,k in ipairs(meme.keys) do
         action('elite'..k,'生成精英 · '..meme.name(k),function() ctx.elite(k) end,ctx.active)
     end
     action('spawn','生成巨蝎',ctx.spawn,ctx.active,'首只位于指定点，其余分散排列，不计入波次')

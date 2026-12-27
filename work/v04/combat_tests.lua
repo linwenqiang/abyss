@@ -663,6 +663,19 @@ do
         assert(meme.count(kind)==1 and meme.has(kind,k))
         return u,kind
     end
+    assert(meme.bag.E==1 and meme.bag.F==1)
+    for _,key in ipairs({'E','F'}) do
+        local unit,kind=elite(key)
+        if key=='E' then
+            unit:set_hp(30)
+            wall.defend(nowTime,true)
+            assert(unit:get_hp()>30)
+        end
+        unit:set_hp(0)
+        meme.drop(kind)
+        assert(meme.bag[key]==2 and meme.reward:find(meme.name(key)..' +1',1,true))
+        step(.1)
+    end
     local x,swift=elite('X')
     assert(x:get_attr('移动速度')>500 and x.handle:api_get_unit_attack_interval()<1.1)
     press(x:get_point())
@@ -723,4 +736,78 @@ do
     elite('X'):set_hp(0)
     assert(meme.bag.X==2 and state().stage=='fight')
     print('PASS 8801 early button, read-only wheel, exact loot, elite effects, double boss and reset')
+end
+
+do
+    apply('game.defaults')
+    apply('game.pause',true)
+    apply('build.instant',true)
+    local hero=actors(520010)[1]
+    cmd('E')
+    hero:set_hp(200)
+    wall.defend(nowTime,false)
+    assert(hero:get_hp()==206 and meme.rate(true)==2 and meme.rate()==1)
+    cmd('V')
+    local w=place('base',225,125)
+    local neighbor=place('base',475,125)
+    local far=place('base',775,125)
+    w.hp,neighbor.hp,far.hp=50,50,50
+    meme.swap(w,'E',hero)
+    wall.defend(nowTime,false)
+    assert(w.hp==58 and neighbor.hp==58 and far.hp==50 and hero:get_hp()==206)
+    meme.swap(w,'C',hero,2)
+    wall.defend(nowTime+1,true,{})
+    assert(far.hp==58 and hero:get_hp()==214)
+    local farm=place('base',-575,375)
+    meme.swap(farm,'G',hero)
+    meme.swap(farm,'F',hero,2)
+    local wood=wall.wood()
+    step(1.75)
+    assert(wall.wood()==wood+2)
+    assert(grove.nodes[1].left==17 and grove.nodes[4].left==17)
+    local tide=require 'tide'
+    local covered={}
+    for wave=1,3 do
+        for i=1,tide.count(wave) do
+            local k=tide.pick(wave,i)
+            if meme.count(k)>0 then covered[meme.slots(k)[1].item]=true end
+        end
+    end
+    for _,key in ipairs(meme.keys) do assert(covered[key]) end
+    apply('game.empty')
+    apply('game.life');apply('game.arc')
+    assert(meme.bag.E==1 and meme.bag.F==1)
+    apply('monster.eliteF')
+    local ram=actors(520020)[1]
+    apply('monster.frozen',true)
+    apply('monster.disarmed',true)
+    step(1.1)
+    apply('monster.disarmed',false)
+    ram:set_point(makePt(225,-25))
+    local hp=neighbor.hp
+    assert(wall.strike(ram,w))
+    assert(neighbor.hp==hp-6)
+    apply('monster.clear')
+    apply('game.defaults')
+    apply('game.pause',true)
+    apply('build.instant',true)
+    hero=actors(520010)[1]
+    local tower=place('base',225,125)
+    meme.swap(tower,'F',hero)
+    for i=1,4 do apply('monster.eliteE') end
+    local units=actors(520020)
+    for i,u in ipairs(units) do u:set_point(makePt(225+i*200,125)) end
+    wall.defend(nowTime,true,{})
+    assert(units[1]:get_hp()<68 and units[2]:get_hp()<68 and units[3]:get_hp()<68 and units[4]:get_hp()==68)
+    meme.swap(tower,'C',hero,2)
+    wall.defend(nowTime+1.01,true,{})
+    wall.defend(nowTime+1.06,true,{})
+    assert(units[3]:get_attr('移动速度')<200 and units[4]:get_attr('移动速度')==345)
+    meme.swap(tower,'V',hero)
+    meme.swap(meme.hero,'F',hero)
+    units[1]:set_point(makePt(-150,105))
+    units[2]:set_point(makePt(-150,280))
+    local before=units[2]:get_hp()
+    assert(hit(hero,units[1])>0 and units[2]:get_hp()==before-10)
+    print('PASS 8901 aura radius, regen, repair rate, arc, splash, dual harvest, affixes, loot and F8')
 end

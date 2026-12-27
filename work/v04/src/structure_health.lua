@@ -67,13 +67,13 @@ function M.draw(player,parts,hero,time,step,enemies)
         local x,y=y3.game.world_pos_to_camera_pos(p)
         if not x or not y or x<0 or x>width or y<=0 or y>=h then return end
         x,y=x*1080/h/scale-43,(y*1080/h+offset)/scale
-        local crowded=false
+        local crowded=0
         for _,prev in ipairs(placed) do
-            if math.abs(x-prev.x)<92 and math.abs(y-prev.y)<28 then crowded=true end
+            if math.abs(x-prev.x)<92 and math.abs(y-prev.y)<28 then crowded=crowded+1 end
         end
         if w~=meme.hero and show then placed[#placed+1]={x=x,y=y} end
         if show and w~=meme.hero then
-            text(x+43,y+(crowded and -21 or 11),w.enemy and meme.role(w) or ('%g/%g'):format(hp,maxHp))
+            text(x+43,y+(crowded>0 and -21* crowded or 11),w.enemy and meme.role(w) or ('%g/%g'):format(hp,maxHp))
         end
         if show then
             local f=math.max(0,math.min(1,hp/maxHp))
@@ -92,7 +92,7 @@ function M.draw(player,parts,hero,time,step,enemies)
         if job and job.action and job.ticks and job.duration>0 then
             local repair=job.action=='维修'
             local remaining=math.max(0,job.duration*step-(job.work or 0))
-            text(x+85,y-23,('%.1fs'):format(remaining/(repair and meme.rate() or 1)))
+            text(x+85,y-23,('%.1fs'):format(remaining/(repair and meme.rate(true) or 1)))
             sprite(repair and 'icon_wrench_green' or 'icon_hammer_red',x+1,y-23,16,16,21)
             sprite('hp_track',x+18,y-20,50,9,18)
             sprite(repair and 'progress_repair_fill' or 'progress_dismantle_stripe',

@@ -24,16 +24,17 @@ function M.active(w,key)
     return w.hp>0 and not (w.job and w.job.action=='拆除') and M.has(w,key)
 end
 function M.radius(w,base) return base+(M.has(w,'C') and 240 or 0) end
-M.badges={Z='meme_thorn_amber',X='meme_swift_cyan',C='wheel_vortex_core',G='icon_essence_purple'}
-local names={Z='棘甲',X='疾锋',C='感能',G='采集'}
+M.keys={'Z','X','C','G','E','F'}
+M.badges={E='icon_wrench_green',F='icon_element_cyan',Z='meme_thorn_amber',X='meme_swift_cyan',C='wheel_vortex_core',G='icon_essence_purple'}
+local names={E='生机',F='链弧',Z='棘甲',X='疾锋',C='感能',G='采集'}
 function M.reset()
     M.reward=nil
-    M.bag,M.hero={Z=1,X=1,C=1,G=1},{}
+    M.bag,M.hero={Z=1,X=1,C=1,G=1,E=1,F=1},{}
 end
 M.reset()
 function M.name(k) return names[k] or '空' end
 function M.status()
-    return ('棘甲 x%d · 疾锋 x%d · 感能 x%d · 采集 x%d'):format(M.bag.Z,M.bag.X,M.bag.C,M.bag.G)
+    return ('棘甲 x%d · 疾锋 x%d · 感能 x%d · 采集 x%d · 生机 x%d · 链弧 x%d'):format(M.bag.Z,M.bag.X,M.bag.C,M.bag.G,M.bag.E,M.bag.F)
 end
 function M.grant(k) M.bag[k]=M.bag[k]+1 end
 function M.role(w)
@@ -63,7 +64,10 @@ function M.drop(enemy)
     M.untilTime=now+2
     log.info('[Loot] 掠夺 · '..gained..' | '..M.status())
 end
-function M.rate() return M.has(M.hero,'X') and 2 or 1 end
+function M.rate(repair)
+    return (M.has(M.hero,'X') and 2 or 1)*(repair and M.has(M.hero,'E') and 2 or 1)
+end
+function M.healRadius(w) return M.has(w,'C') and 620 or 450 end
 -- 改基础移速、装卸疾锋时先撤销旧差额，再从新速度计算减速。
 function M.drain(hero,enabled)
     if enabled==(M.hero.drain~=nil) then return end
@@ -138,6 +142,19 @@ function M.cut(w,t,units,source,near)
         if u:is_exist() and u:is_alive() and near(u:get_point(),w) then
             hurt(w,u,source,12,w==M.hero and '反击' or '切割')
             w.nextCut=t+.5
+        end
+    end
+end
+function M.splash(u,units,hero,t)
+    if not M.has(M.hero,'F') then return end
+    local p=u:get_point()
+    for _,v in ipairs(units) do
+        if v~=u and v:is_exist() and v:is_alive() then
+            local q=v:get_point()
+            if (p:get_x()-q:get_x())^2+(p:get_y()-q:get_y())^2<=250^2 then
+                require('tower_ring').arc(p,q,t)
+                hurt(M.hero,v,hero,10,'链弧')
+            end
         end
     end
 end

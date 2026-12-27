@@ -8,7 +8,7 @@ local kinds={
     boss={name='渊潮巨饕',model=0,size=1.24,hp=780,power=28,speed=155,armor=5,color={255,52,89},siege=1.5},
 }
 local waves={{'fin','fin','ram'},{'ram','fin','bell','fin'},{'ram','fin','bell','fin','ram','bell'}, {'boss'}}
-local affixes={{'G','X'},{'Z'},{[3]='C'},{'ZC'}}
+local affixes={{'G','X'},{'Z','E'},{'F',[3]='C'},{'ZC'}}
 local function variant(base,keys)
     local k={enemy=true,boss=base==kinds.boss}
     for key,value in pairs(base) do k[key]=value end
@@ -18,7 +18,7 @@ local function variant(base,keys)
     return k
 end
 function T.elite(key)
-    return variant(kinds[({Z='ram',X='fin',C='bell',G='fin'})[key]],key)
+    return variant(kinds[({Z='ram',X='fin',C='bell',G='fin',E='fin',F='ram'})[key]],key)
 end
 function T.pick(wave,i)
     local row=waves[wave] or waves[3]

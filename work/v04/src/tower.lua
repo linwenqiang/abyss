@@ -4,6 +4,8 @@ local ring=require 'tower_ring'
 local meme=require 'meme'
 local combat=require 'combat_debug'
 local T={}
+local charged=setmetatable({},{__mode='k'})
+function T.chilled(u,t) return t<(charged[u] or 0) end
 local function live(u) return u and u:is_exist() and u:is_alive() end
 local function distance2(x,y,p)
     return (p:get_x()-x)^2+(p:get_y()-y)^2
@@ -32,17 +34,40 @@ local function shoot(w,units,t,record,owner)
     local impact=u:get_point()
     local spec=w.spec
     w.lastShot,w.ready=t,t+meme.interval(w,spec.interval)
-    ring.fire(owner,w,impact,t)
+    local arc=meme.has(w,'F')
+    if arc then ring.arc(y3.point.create(w.x,w.y),impact,t)
+    else ring.fire(owner,w,impact,t) end
     local actual=deal(w,u,t,spec.damage,record)
     local splash=0
-    if actual>0 and meme.has(w,'C') then
+    if actual>0 and arc then
+        local chill=meme.has(w,'C')
+        if chill then charged[u]=t+1.25 end
+        local seen={[u]=true}
+        for i=1,2 do
+            local target,r=nil,350^2
+            for _,v in ipairs(units) do
+                if not seen[v] and live(v) then
+                    local d=distance2(impact:get_x(),impact:get_y(),v:get_point())
+                    if d<=r then target,r=v,d end
+                end
+            end
+            if not target then break end
+            seen[target]=true
+            if chill then charged[target]=t+1.25 end
+            local p=target:get_point()
+            ring.arc(impact,p,t)
+            impact=p
+            splash=splash+deal(w,target,t,spec.damage*.65,record)
+            log.info('[Construct] ARC hop='..i)
+        end
+    elseif actual>0 and meme.has(w,'C') then
         for _,v in ipairs(units) do
             if v~=u and live(v) and distance2(impact:get_x(),impact:get_y(),v:get_point())<=265^2 then
                 splash=splash+deal(w,v,t,spec.damage*.7,record)
             end
         end
     end
-    meme.flash(w,splash>0 and '溅射' or '连射')
+    meme.flash(w,arc and '链弧' or splash>0 and '溅射' or '连射')
     log.info(('[Construct] FIRE id=%d actual=%g splash=%g'):format(w.id,actual,splash))
 end
 local function pulse(w,units,t,record)
@@ -62,7 +87,7 @@ function T.tick(parts,units,time,fight,record,owner,selected)
     if fight then
         for _,w in ipairs(parts) do
             if live(w.unit) then
-                if meme.active(w,'X') then
+                if meme.active(w,'X') or meme.active(w,'F') then
                     if time+.00001>=(w.ready or 0) then shoot(w,units,time,record,owner) end
                 elseif meme.active(w,'C') and time>=(w.nextPulse or 0) then
                     pulse(w,units,time,record)
@@ -72,10 +97,11 @@ function T.tick(parts,units,time,fight,record,owner,selected)
     end
     local radius
     if selected and B.rules.showRange then
-        if meme.active(selected,'X') then radius=meme.radius(selected,selected.spec.radius)
+        if meme.active(selected,'E') then radius=meme.healRadius(selected)
+        elseif meme.active(selected,'X') or meme.active(selected,'F') then radius=meme.radius(selected,selected.spec.radius)
         elseif meme.active(selected,'G') then radius=meme.autoRadius(selected) end
     end
     ring.draw(owner,time,radius and selected,radius)
 end
-function T.reset() ring.reset() end
+function T.reset() charged=setmetatable({},{__mode='k'});ring.reset() end
 return T

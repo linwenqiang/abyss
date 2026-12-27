@@ -225,11 +225,15 @@ local function automate(w,t)
         w.harvestAt,w.harvesting=nil,nil
         return
     end
-    local nearest,best=nil,meme.autoRadius(w)^2
+    local best=meme.autoRadius(w)^2
+    local nearest,second,nextBest=nil,nil,best
     for _,n in ipairs(M.nodes) do
         if n.left>0 then
             local d=(n.p:get_x()-w.x)^2+(n.p:get_y()-w.y)^2
-            if d<=best then best,nearest=d,n end
+            if d<=best then
+                second,nextBest=nearest,best
+                best,nearest=d,n
+            elseif d<=nextBest then second,nextBest=n,d end
         end
     end
     w.harvesting=nearest
@@ -237,7 +241,14 @@ local function automate(w,t)
     w.harvestAt=w.harvestAt or t+1.5
     if t+1e-6>=w.harvestAt then
         collect(nearest,t,1,w)
-        meme.flash(w,'自动采集 +1')
+        if second and meme.has(w,'F') then
+            collect(second,t,1,w)
+            local fx=require 'tower_ring'
+            fx.arc(point(w.x,w.y),nearest.p,t)
+            fx.arc(point(w.x,w.y),second.p,t)
+            meme.flash(w,'双采 +2')
+            log.info('[Grove] DOUBLE +2')
+        else meme.flash(w,'自动采集 +1') end
         w.harvestAt=t+1.5
     end
 end
