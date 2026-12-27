@@ -57,6 +57,19 @@ target:set_point(makePt(h._x+110,h._y))
 hit.damage=h:get_attr('物理攻击')
 local before=target:get_hp()''')
 tower = adapt(tower, "print('PASS builder attribute", "target:set_point(start)\nprint('PASS builder attribute")
+# V4 has direct Q/W actions. Keep the preview/selection precedence case
+# at the underlying build seam, since a selected tower now exposes R/D.
+tower = tower.replace("key('Q')", "key('W')")
+tower = adapt(tower, "visibleImage(images.deck)._parent", "visibleImage(require('ui_v4').atlas.portrait_builder.id)")
+tower = adapt(tower, "key('W')\nB.runtime.tower.radius=650", "key('W')\nassert(not wall.previewing())\nassert(wall.begin(playerObj,h,'tower'))\nstep(.1)\nB.runtime.tower.radius=650")
+tower = adapt(tower, "key('ESCAPE')\nassert(T.circle()==built", "wall.cancel()\nassert(T.circle()==built")
+d1=(here.parent / "v03/replay.lua").read_text(encoding="utf8")
+d1=adapt(d1,"key('KEY_3')\n    key('Q')","key('KEY_3')\n    key('W')")
+d1=adapt(d1,"key(tab)\n        key('Q')",'''key(tab)
+        assert(not wall.previewing())
+        key('Q')
+        assert(wall.kind()=='wall')
+        key('ESCAPE')''')
 d6 = (here.parent / 'v03/d6_test.lua').read_text(encoding='utf8')
 d6 = adapt(d6,"assert(not ok and why:find('已建满') and wall.wood()==before and wall.count(kind)==limit)",
            '''assert(ok and wall.wood()==before and wall.count(kind)==limit)
@@ -79,7 +92,7 @@ with tempfile.TemporaryDirectory(dir=here) as tmp:
             sys.exit(result.returncode)
 
     run("building.lua",adapter.split("dofile(mainPath)")[0]+(here/"build_test.lua").read_text(encoding="utf8"))
-    run("d1.lua", "local onMove\n" + tracked + inputs + (here.parent / "v03/replay.lua").read_text(encoding="utf8"))
+    run("d1.lua", "local onMove\n" + tracked + inputs + d1)
     for width, height in [(1672, 941), (1280, 720), (1920, 1080), (2560, 1080), (1024, 768)]:
         run("tower.lua", adapter + tower, width, height)
     run("d2.lua", adapter + inputs + (here.parent / "v03/d2_test.lua").read_text(encoding="utf8"))

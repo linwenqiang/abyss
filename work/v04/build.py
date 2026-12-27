@@ -15,6 +15,7 @@ W = Path(__file__).resolve().parent
 V02 = W.parent / 'v02'
 sys.path.insert(0, str(W.parent / 'demo0322/audit'))
 import check
+import slices_v4
 
 BASE_GMP = 'f4dfbce016e12f09dc0b1494c80eeb24fb4e92c0cde442a1975a60b44682ea1e'
 MAP = Path('maps/EntryMap')
@@ -67,8 +68,10 @@ def verify(root, original):
     gmp = (MAP / original.name).as_posix()
     old, before = check.parse(original.read_bytes())
     head, after = check.parse(inv[gmp])
-    assert old == head and before.keys() == after.keys()
-    assert [k for k in before if before[k] != after[k]] == [88]
+    assert old == head and list(before) == list(after)
+    assert [k for k in before if before[k] != after[k]] == [88, 116]
+    assert before[88][::2] == after[88][::2]
+    slices_v4.verify(root, original.parents[2], before[116], after[116])
     check.match_scripts(check.script_hashes(after[88][1]), inv)
     check.check_assets(inv)
     check.check_ground(after, {k[len(check.ENTRY):]: v for k, v in inv.items()
@@ -85,7 +88,9 @@ def verify(root, original):
 
 
 def build(outputs, tag, scene=None):
-    assert __debug__ and tag.isascii() and tag.isdigit()
+    if not __debug__:
+        raise RuntimeError('Build checks require Python assertions')
+    assert tag.isascii() and tag.isdigit()
     base = outputs / 'V0.3/Y3-Abyss-V03/Native-6612/AbyssV03_6612'
     original, = (base / MAP).glob('*.gmp')
     assert check.sha(original.read_bytes()) == BASE_GMP
@@ -115,7 +120,9 @@ def build(outputs, tag, scene=None):
         instrument(files, scene, manifest)
     for name, data in files.items():
         (sc / name).write_bytes(data)
+    slices_v4.register(root, base)
     repack(root, original)
+    slices_v4.pack(root / MAP)
     manifest['gmp'] = verify(root, original)
     (root.parent / (tag + '.json')).write_text(json.dumps(manifest, indent=2), encoding='utf8')
     print('PASS L0', root, manifest['gmp'])

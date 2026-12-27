@@ -1,0 +1,1400 @@
+{
+  "canvas": [
+    1671,
+    941
+  ],
+  "y3": [
+    1920,
+    1080
+  ],
+  "origin": "top_left",
+  "nine_slice_units": "1x",
+  "assets": {
+    "hud_bottom_frame": {
+      "file": "hud/hud_bottom_frame.png",
+      "width_2x": 1756,
+      "height_2x": 332,
+      "logical_w": 878,
+      "logical_h": 166,
+      "x": 366,
+      "y": 775,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 366,
+        "y": 775
+      },
+      "canvas_1920x1080": {
+        "x": 421.14772,
+        "y": 889.47928,
+        "bottom": 0.0,
+        "w": 1007.6939426142402,
+        "h": 190.52072263549417
+      },
+      "nine_slice": null,
+      "hit_type": "blocker",
+      "node": "CommandHUD.deckPics.hud_bottom_frame"
+    },
+    "portrait_builder": {
+      "file": "hud/portrait_builder.png",
+      "width_2x": 296,
+      "height_2x": 236,
+      "logical_w": 148,
+      "logical_h": 118,
+      "x": 437,
+      "y": 811,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 437,
+        "y": 811
+      },
+      "canvas_1920x1080": {
+        "x": 502.63549,
+        "y": 930.79702,
+        "bottom": 13.77258,
+        "w": 169.86184909670564,
+        "h": 135.43039319872477
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "deckPics.portrait"
+    },
+    "portrait_wall": {
+      "file": "hud/portrait_wall.png",
+      "width_2x": 296,
+      "height_2x": 236,
+      "logical_w": 148,
+      "logical_h": 118,
+      "x": 437,
+      "y": 811,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 437,
+        "y": 811
+      },
+      "canvas_1920x1080": {
+        "x": 502.63549,
+        "y": 930.79702,
+        "bottom": 13.77258,
+        "w": 169.86184909670564,
+        "h": 135.43039319872477
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "deckPics.portrait"
+    },
+    "portrait_tower": {
+      "file": "hud/portrait_tower.png",
+      "width_2x": 296,
+      "height_2x": 236,
+      "logical_w": 148,
+      "logical_h": 118,
+      "x": 437,
+      "y": 811,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 437,
+        "y": 811
+      },
+      "canvas_1920x1080": {
+        "x": 502.63549,
+        "y": 930.79702,
+        "bottom": 13.77258,
+        "w": 169.86184909670564,
+        "h": 135.43039319872477
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "deckPics.portrait"
+    },
+    "slot_item_bg": {
+      "file": "hud/slot_item_bg.png",
+      "width_2x": 202,
+      "height_2x": 72,
+      "logical_w": 101,
+      "logical_h": 36,
+      "x": 983,
+      "y": 816,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 983,
+        "y": 816
+      },
+      "canvas_1920x1080": {
+        "x": 1129.28799,
+        "y": 936.5356,
+        "bottom": 102.14665,
+        "w": 115.9192348565356,
+        "h": 41.317747077577046
+      },
+      "nine_slice": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "hit_type": "slot",
+      "node": "CommandHUD.deckPics.slot_item_bg"
+    },
+    "slot_hover_highlight": {
+      "file": "hud/slot_hover_highlight.png",
+      "width_2x": 202,
+      "height_2x": 72,
+      "logical_w": 101,
+      "logical_h": 36,
+      "x": 983,
+      "y": 816,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 983,
+        "y": 816
+      },
+      "canvas_1920x1080": {
+        "x": 1129.28799,
+        "y": 936.5356,
+        "bottom": 102.14665,
+        "w": 115.9192348565356,
+        "h": 41.317747077577046
+      },
+      "nine_slice": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "hit_type": "passthrough",
+      "node": "CommandHUD.deckPics.slot_hover_highlight"
+    },
+    "slot_selected_cyan": {
+      "file": "hud/slot_selected_cyan.png",
+      "width_2x": 202,
+      "height_2x": 72,
+      "logical_w": 101,
+      "logical_h": 36,
+      "x": 1088,
+      "y": 816,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 1088,
+        "y": 816
+      },
+      "canvas_1920x1080": {
+        "x": 1249.79809,
+        "y": 936.5356,
+        "bottom": 102.14665,
+        "w": 115.9192348565356,
+        "h": 41.317747077577046
+      },
+      "nine_slice": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "hit_type": "passthrough",
+      "node": "CommandHUD.deckPics.slot_selected_cyan"
+    },
+    "slot_disabled_mask": {
+      "file": "hud/slot_disabled_mask.png",
+      "width_2x": 202,
+      "height_2x": 72,
+      "logical_w": 101,
+      "logical_h": 36,
+      "x": 983,
+      "y": 816,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 983,
+        "y": 816
+      },
+      "canvas_1920x1080": {
+        "x": 1129.28799,
+        "y": 936.5356,
+        "bottom": 102.14665,
+        "w": 115.9192348565356,
+        "h": 41.317747077577046
+      },
+      "nine_slice": [
+        6,
+        6,
+        6,
+        6
+      ],
+      "hit_type": "passthrough",
+      "node": "CommandHUD.deckPics.slot_disabled_mask"
+    },
+    "action_build_wall": {
+      "file": "hud/action_build_wall.png",
+      "width_2x": 132,
+      "height_2x": 128,
+      "logical_w": 66,
+      "logical_h": 64,
+      "x": 612,
+      "y": 814,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 612,
+        "y": 814
+      },
+      "canvas_1920x1080": {
+        "x": 703.48565,
+        "y": 934.24017,
+        "bottom": 72.30606,
+        "w": 75.74920297555792,
+        "h": 73.45377258235919
+      },
+      "nine_slice": null,
+      "hit_type": "button",
+      "node": "bind.Q"
+    },
+    "action_build_tower": {
+      "file": "hud/action_build_tower.png",
+      "width_2x": 132,
+      "height_2x": 128,
+      "logical_w": 66,
+      "logical_h": 64,
+      "x": 709,
+      "y": 814,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 709,
+        "y": 814
+      },
+      "canvas_1920x1080": {
+        "x": 814.81403,
+        "y": 934.24017,
+        "bottom": 72.30606,
+        "w": 75.74920297555792,
+        "h": 73.45377258235919
+      },
+      "nine_slice": null,
+      "hit_type": "button",
+      "node": "bind.W"
+    },
+    "action_repair": {
+      "file": "hud/action_repair.png",
+      "width_2x": 132,
+      "height_2x": 128,
+      "logical_w": 66,
+      "logical_h": 64,
+      "x": 803,
+      "y": 814,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 803,
+        "y": 814
+      },
+      "canvas_1920x1080": {
+        "x": 922.69926,
+        "y": 934.24017,
+        "bottom": 72.30606,
+        "w": 75.74920297555792,
+        "h": 73.45377258235919
+      },
+      "nine_slice": null,
+      "hit_type": "button",
+      "node": "bind.REPAIR"
+    },
+    "action_dismantle": {
+      "file": "hud/action_dismantle.png",
+      "width_2x": 132,
+      "height_2x": 128,
+      "logical_w": 66,
+      "logical_h": 64,
+      "x": 896,
+      "y": 814,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 896,
+        "y": 814
+      },
+      "canvas_1920x1080": {
+        "x": 1029.43677,
+        "y": 934.24017,
+        "bottom": 72.30606,
+        "w": 75.74920297555792,
+        "h": 73.45377258235919
+      },
+      "nine_slice": null,
+      "hit_type": "button",
+      "node": "bind.DEMOLISH"
+    },
+    "icon_essence_purple": {
+      "file": "hud/icon_essence_purple.png",
+      "width_2x": 48,
+      "height_2x": 40,
+      "logical_w": 24,
+      "logical_h": 20,
+      "x": 635,
+      "y": 908,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 635,
+        "y": 908
+      },
+      "canvas_1920x1080": {
+        "x": 729.8831,
+        "y": 1042.1254,
+        "bottom": 14.9203,
+        "w": 27.545164718384697,
+        "h": 22.954303931987248
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "CommandHUD.deckPics.icon_essence_purple"
+    },
+    "icon_element_cyan": {
+      "file": "hud/icon_element_cyan.png",
+      "width_2x": 48,
+      "height_2x": 40,
+      "logical_w": 24,
+      "logical_h": 20,
+      "x": 811,
+      "y": 908,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 811,
+        "y": 908
+      },
+      "canvas_1920x1080": {
+        "x": 931.88098,
+        "y": 1042.1254,
+        "bottom": 14.9203,
+        "w": 27.545164718384697,
+        "h": 22.954303931987248
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "CommandHUD.deckPics.icon_element_cyan"
+    },
+    "meme_thorn_amber": {
+      "file": "meme/meme_thorn_amber.png",
+      "width_2x": 64,
+      "height_2x": 64,
+      "logical_w": 32,
+      "logical_h": 32,
+      "x": 987,
+      "y": 818,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 987,
+        "y": 818
+      },
+      "canvas_1920x1080": {
+        "x": 1133.87885,
+        "y": 938.83103,
+        "bottom": 104.44208,
+        "w": 36.726886291179596,
+        "h": 36.726886291179596
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "inventory / socket / updateBars.meme_thorn_amber"
+    },
+    "meme_swift_cyan": {
+      "file": "meme/meme_swift_cyan.png",
+      "width_2x": 64,
+      "height_2x": 64,
+      "logical_w": 32,
+      "logical_h": 32,
+      "x": 1092,
+      "y": 818,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 1092,
+        "y": 818
+      },
+      "canvas_1920x1080": {
+        "x": 1254.38895,
+        "y": 938.83103,
+        "bottom": 104.44208,
+        "w": 36.726886291179596,
+        "h": 36.726886291179596
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "inventory / socket / updateBars.meme_swift_cyan"
+    },
+    "wheel_lock_icon": {
+      "file": "wheel/wheel_lock_icon.png",
+      "width_2x": 32,
+      "height_2x": 36,
+      "logical_w": 16,
+      "logical_h": 18,
+      "x": 1487,
+      "y": 852,
+      "anchor": "bottom_right",
+      "canvas_1671x941": {
+        "x": 1487,
+        "y": 852
+      },
+      "canvas_1920x1080": {
+        "x": 1708.8204,
+        "y": 977.85335,
+        "bottom": 81.48778,
+        "w": 18.363443145589798,
+        "h": 20.658873538788523
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "socketWheel.wheel_lock_icon"
+    },
+    "wheel_outer_frame": {
+      "file": "wheel/wheel_outer_frame.png",
+      "width_2x": 452,
+      "height_2x": 440,
+      "logical_w": 226,
+      "logical_h": 220,
+      "x": 1380,
+      "y": 678,
+      "anchor": "bottom_right",
+      "canvas_1671x941": {
+        "x": 1380,
+        "y": 678
+      },
+      "canvas_1920x1080": {
+        "x": 1586.01488,
+        "y": 778.1509,
+        "bottom": 49.35175,
+        "w": 259.3836344314559,
+        "h": 252.49734325185972
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "socketWheel.wheel_outer_frame"
+    },
+    "wheel_vortex_core": {
+      "file": "wheel/wheel_vortex_core.png",
+      "width_2x": 196,
+      "height_2x": 196,
+      "logical_w": 98,
+      "logical_h": 98,
+      "x": 1446,
+      "y": 739,
+      "anchor": "bottom_right",
+      "canvas_1671x941": {
+        "x": 1446,
+        "y": 739
+      },
+      "canvas_1920x1080": {
+        "x": 1661.76408,
+        "y": 848.16153,
+        "bottom": 119.36238,
+        "w": 112.47608926673752,
+        "h": 112.47608926673752
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "socketWheel.wheel_vortex_core"
+    },
+    "wheel_energy_ring": {
+      "file": "wheel/wheel_energy_ring.png",
+      "width_2x": 196,
+      "height_2x": 196,
+      "logical_w": 98,
+      "logical_h": 98,
+      "x": 1446,
+      "y": 739,
+      "anchor": "bottom_right",
+      "canvas_1671x941": {
+        "x": 1446,
+        "y": 739
+      },
+      "canvas_1920x1080": {
+        "x": 1661.76408,
+        "y": 848.16153,
+        "bottom": 119.36238,
+        "w": 112.47608926673752,
+        "h": 112.47608926673752
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "socketWheel.wheel_energy_ring"
+    },
+    "wheel_petal_01": {
+      "file": "wheel/wheel_petal_01.png",
+      "width_2x": 128,
+      "height_2x": 102,
+      "logical_w": 64,
+      "logical_h": 51,
+      "x": 1463,
+      "y": 684,
+      "anchor": "bottom_right",
+      "canvas_1671x941": {
+        "x": 1463,
+        "y": 684
+      },
+      "canvas_1920x1080": {
+        "x": 1681.27524,
+        "y": 785.03719,
+        "bottom": 236.42933,
+        "w": 73.45377258235919,
+        "h": 58.53347502656748
+      },
+      "nine_slice": null,
+      "hit_type": "slot",
+      "node": "socketWheel.wheel_petal_01"
+    },
+    "wheel_petal_02": {
+      "file": "wheel/wheel_petal_02.png",
+      "width_2x": 128,
+      "height_2x": 102,
+      "logical_w": 64,
+      "logical_h": 51,
+      "x": 1529,
+      "y": 718,
+      "anchor": "bottom_right",
+      "canvas_1671x941": {
+        "x": 1529,
+        "y": 718
+      },
+      "canvas_1920x1080": {
+        "x": 1757.02444,
+        "y": 824.05951,
+        "bottom": 197.40701,
+        "w": 73.45377258235919,
+        "h": 58.53347502656748
+      },
+      "nine_slice": null,
+      "hit_type": "slot",
+      "node": "socketWheel.wheel_petal_02"
+    },
+    "wheel_petal_03": {
+      "file": "wheel/wheel_petal_03.png",
+      "width_2x": 128,
+      "height_2x": 102,
+      "logical_w": 64,
+      "logical_h": 51,
+      "x": 1536,
+      "y": 793,
+      "anchor": "bottom_right",
+      "canvas_1671x941": {
+        "x": 1536,
+        "y": 793
+      },
+      "canvas_1920x1080": {
+        "x": 1765.05845,
+        "y": 910.13815,
+        "bottom": 111.32837,
+        "w": 73.45377258235919,
+        "h": 58.53347502656748
+      },
+      "nine_slice": null,
+      "hit_type": "slot",
+      "node": "socketWheel.wheel_petal_03"
+    },
+    "wheel_petal_04": {
+      "file": "wheel/wheel_petal_04.png",
+      "width_2x": 128,
+      "height_2x": 102,
+      "logical_w": 64,
+      "logical_h": 51,
+      "x": 1463,
+      "y": 836,
+      "anchor": "bottom_right",
+      "canvas_1671x941": {
+        "x": 1463,
+        "y": 836
+      },
+      "canvas_1920x1080": {
+        "x": 1681.27524,
+        "y": 959.4899,
+        "bottom": 61.97662,
+        "w": 73.45377258235919,
+        "h": 58.53347502656748
+      },
+      "nine_slice": null,
+      "hit_type": "slot",
+      "node": "socketWheel.wheel_petal_04"
+    },
+    "wheel_petal_05": {
+      "file": "wheel/wheel_petal_05.png",
+      "width_2x": 128,
+      "height_2x": 102,
+      "logical_w": 64,
+      "logical_h": 51,
+      "x": 1394,
+      "y": 793,
+      "anchor": "bottom_right",
+      "canvas_1671x941": {
+        "x": 1394,
+        "y": 793
+      },
+      "canvas_1920x1080": {
+        "x": 1602.08289,
+        "y": 910.13815,
+        "bottom": 111.32837,
+        "w": 73.45377258235919,
+        "h": 58.53347502656748
+      },
+      "nine_slice": null,
+      "hit_type": "slot",
+      "node": "socketWheel.wheel_petal_05"
+    },
+    "wheel_petal_06": {
+      "file": "wheel/wheel_petal_06.png",
+      "width_2x": 128,
+      "height_2x": 102,
+      "logical_w": 64,
+      "logical_h": 51,
+      "x": 1394,
+      "y": 718,
+      "anchor": "bottom_right",
+      "canvas_1671x941": {
+        "x": 1394,
+        "y": 718
+      },
+      "canvas_1920x1080": {
+        "x": 1602.08289,
+        "y": 824.05951,
+        "bottom": 197.40701,
+        "w": 73.45377258235919,
+        "h": 58.53347502656748
+      },
+      "nine_slice": null,
+      "hit_type": "slot",
+      "node": "socketWheel.wheel_petal_06"
+    },
+    "wheel_petal_glow_cyan": {
+      "file": "wheel/wheel_petal_glow_cyan.png",
+      "width_2x": 128,
+      "height_2x": 102,
+      "logical_w": 64,
+      "logical_h": 51,
+      "x": 1529,
+      "y": 718,
+      "anchor": "bottom_right",
+      "canvas_1671x941": {
+        "x": 1529,
+        "y": 718
+      },
+      "canvas_1920x1080": {
+        "x": 1757.02444,
+        "y": 824.05951,
+        "bottom": 197.40701,
+        "w": 73.45377258235919,
+        "h": 58.53347502656748
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "socketWheel.wheel_petal_glow_cyan"
+    },
+    "wheel_petal_glow_amber": {
+      "file": "wheel/wheel_petal_glow_amber.png",
+      "width_2x": 128,
+      "height_2x": 102,
+      "logical_w": 64,
+      "logical_h": 51,
+      "x": 1394,
+      "y": 718,
+      "anchor": "bottom_right",
+      "canvas_1671x941": {
+        "x": 1394,
+        "y": 718
+      },
+      "canvas_1920x1080": {
+        "x": 1602.08289,
+        "y": 824.05951,
+        "bottom": 197.40701,
+        "w": 73.45377258235919,
+        "h": 58.53347502656748
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "socketWheel.wheel_petal_glow_amber"
+    },
+    "wheel_title_plate": {
+      "file": "wheel/wheel_title_plate.png",
+      "width_2x": 422,
+      "height_2x": 58,
+      "logical_w": 211,
+      "logical_h": 29,
+      "x": 1389,
+      "y": 643,
+      "anchor": "bottom_right",
+      "canvas_1671x941": {
+        "x": 1389,
+        "y": 643
+      },
+      "canvas_1920x1080": {
+        "x": 1596.34431,
+        "y": 737.98087,
+        "bottom": 308.73539,
+        "w": 242.16790648246547,
+        "h": 33.28374070138151
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "socketWheel.wheel_title_plate"
+    },
+    "hp_danger_corner": {
+      "file": "overhead/hp_danger_corner.png",
+      "width_2x": 28,
+      "height_2x": 28,
+      "logical_w": 14,
+      "logical_h": 14,
+      "x": 795,
+      "y": 326,
+      "anchor": "world_projected",
+      "canvas_1671x941": {
+        "x": 795,
+        "y": 326
+      },
+      "canvas_1920x1080": {
+        "x": 913.51753,
+        "y": 374.15515,
+        "bottom": 689.77683,
+        "w": 16.068012752391073,
+        "h": 16.068012752391073
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "updateBars.hp_danger_corner"
+    },
+    "icon_wrench_green": {
+      "file": "overhead/icon_wrench_green.png",
+      "width_2x": 32,
+      "height_2x": 32,
+      "logical_w": 16,
+      "logical_h": 16,
+      "x": 694,
+      "y": 412,
+      "anchor": "world_projected",
+      "canvas_1671x941": {
+        "x": 694,
+        "y": 412
+      },
+      "canvas_1920x1080": {
+        "x": 797.5983,
+        "y": 472.85866,
+        "bottom": 588.7779,
+        "w": 18.363443145589798,
+        "h": 18.363443145589798
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "updateBars.icon_wrench_green"
+    },
+    "icon_hammer_red": {
+      "file": "overhead/icon_hammer_red.png",
+      "width_2x": 32,
+      "height_2x": 32,
+      "logical_w": 16,
+      "logical_h": 16,
+      "x": 1040,
+      "y": 283,
+      "anchor": "world_projected",
+      "canvas_1671x941": {
+        "x": 1040,
+        "y": 283
+      },
+      "canvas_1920x1080": {
+        "x": 1194.70776,
+        "y": 324.8034,
+        "bottom": 736.83316,
+        "w": 18.363443145589798,
+        "h": 18.363443145589798
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "updateBars.icon_hammer_red"
+    },
+    "hp_track": {
+      "file": "overhead/hp_track.png",
+      "width_2x": 172,
+      "height_2x": 22,
+      "logical_w": 86,
+      "logical_h": 11,
+      "x": 705,
+      "y": 328,
+      "anchor": "world_projected",
+      "canvas_1671x941": {
+        "x": 705,
+        "y": 328
+      },
+      "canvas_1920x1080": {
+        "x": 810.22317,
+        "y": 376.45058,
+        "bottom": 690.92455,
+        "w": 98.70350690754516,
+        "h": 12.624867162592986
+      },
+      "nine_slice": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "hit_type": "passthrough",
+      "node": "updateBars.hp_track"
+    },
+    "hp_fill_green": {
+      "file": "overhead/hp_fill_green.png",
+      "width_2x": 172,
+      "height_2x": 22,
+      "logical_w": 86,
+      "logical_h": 11,
+      "x": 705,
+      "y": 328,
+      "anchor": "world_projected",
+      "canvas_1671x941": {
+        "x": 705,
+        "y": 328
+      },
+      "canvas_1920x1080": {
+        "x": 810.22317,
+        "y": 376.45058,
+        "bottom": 690.92455,
+        "w": 98.70350690754516,
+        "h": 12.624867162592986
+      },
+      "nine_slice": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "hit_type": "passthrough",
+      "node": "updateBars.hp_fill_green"
+    },
+    "hp_fill_red": {
+      "file": "overhead/hp_fill_red.png",
+      "width_2x": 172,
+      "height_2x": 22,
+      "logical_w": 86,
+      "logical_h": 11,
+      "x": 705,
+      "y": 328,
+      "anchor": "world_projected",
+      "canvas_1671x941": {
+        "x": 705,
+        "y": 328
+      },
+      "canvas_1920x1080": {
+        "x": 810.22317,
+        "y": 376.45058,
+        "bottom": 690.92455,
+        "w": 98.70350690754516,
+        "h": 12.624867162592986
+      },
+      "nine_slice": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "hit_type": "passthrough",
+      "node": "updateBars.hp_fill_red"
+    },
+    "hp_damage_tail": {
+      "file": "overhead/hp_damage_tail.png",
+      "width_2x": 172,
+      "height_2x": 22,
+      "logical_w": 86,
+      "logical_h": 11,
+      "x": 705,
+      "y": 328,
+      "anchor": "world_projected",
+      "canvas_1671x941": {
+        "x": 705,
+        "y": 328
+      },
+      "canvas_1920x1080": {
+        "x": 810.22317,
+        "y": 376.45058,
+        "bottom": 690.92455,
+        "w": 98.70350690754516,
+        "h": 12.624867162592986
+      },
+      "nine_slice": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "hit_type": "passthrough",
+      "node": "updateBars.hp_damage_tail"
+    },
+    "progress_repair_fill": {
+      "file": "overhead/progress_repair_fill.png",
+      "width_2x": 92,
+      "height_2x": 10,
+      "logical_w": 46,
+      "logical_h": 5,
+      "x": 713,
+      "y": 418,
+      "anchor": "world_projected",
+      "canvas_1671x941": {
+        "x": 713,
+        "y": 418
+      },
+      "canvas_1920x1080": {
+        "x": 819.40489,
+        "y": 479.74495,
+        "bottom": 594.51647,
+        "w": 52.794899043570666,
+        "h": 5.738575982996812
+      },
+      "nine_slice": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "hit_type": "passthrough",
+      "node": "updateBars.progress_repair_fill"
+    },
+    "progress_dismantle_stripe": {
+      "file": "overhead/progress_dismantle_stripe.png",
+      "width_2x": 92,
+      "height_2x": 10,
+      "logical_w": 46,
+      "logical_h": 5,
+      "x": 1059,
+      "y": 289,
+      "anchor": "world_projected",
+      "canvas_1671x941": {
+        "x": 1059,
+        "y": 289
+      },
+      "canvas_1920x1080": {
+        "x": 1216.51435,
+        "y": 331.68969,
+        "bottom": 742.57173,
+        "w": 52.794899043570666,
+        "h": 5.738575982996812
+      },
+      "nine_slice": null,
+      "hit_type": "passthrough",
+      "node": "updateBars.progress_dismantle_stripe"
+    },
+    "bar_bottom_track": {
+      "file": "hud/bar_bottom_track.png",
+      "width_2x": 736,
+      "height_2x": 28,
+      "logical_w": 368,
+      "logical_h": 14,
+      "x": 601,
+      "y": 888,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 601,
+        "y": 888
+      },
+      "canvas_1920x1080": {
+        "x": 690.86079,
+        "y": 1019.17109,
+        "bottom": 44.76089,
+        "w": 422.35919234856533,
+        "h": 16.068012752391073
+      },
+      "nine_slice": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "hit_type": "passthrough",
+      "node": "CommandHUD.deckPics.bar_bottom_track"
+    },
+    "bar_bottom_fill_green": {
+      "file": "hud/bar_bottom_fill_green.png",
+      "width_2x": 736,
+      "height_2x": 28,
+      "logical_w": 368,
+      "logical_h": 14,
+      "x": 601,
+      "y": 888,
+      "anchor": "bottom_center",
+      "canvas_1671x941": {
+        "x": 601,
+        "y": 888
+      },
+      "canvas_1920x1080": {
+        "x": 690.86079,
+        "y": 1019.17109,
+        "bottom": 44.76089,
+        "w": 422.35919234856533,
+        "h": 16.068012752391073
+      },
+      "nine_slice": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "hit_type": "passthrough",
+      "node": "CommandHUD.deckPics.bar_bottom_fill_green"
+    }
+  },
+  "inventory": [
+    [
+      983,
+      816,
+      101,
+      36
+    ],
+    [
+      1088,
+      816,
+      101,
+      36
+    ],
+    [
+      983,
+      855,
+      101,
+      36
+    ],
+    [
+      1088,
+      855,
+      101,
+      36
+    ],
+    [
+      983,
+      894,
+      101,
+      36
+    ],
+    [
+      1088,
+      894,
+      101,
+      36
+    ]
+  ],
+  "actions": [
+    [
+      612,
+      814,
+      66,
+      64
+    ],
+    [
+      709,
+      814,
+      66,
+      64
+    ],
+    [
+      803,
+      814,
+      66,
+      64
+    ],
+    [
+      896,
+      814,
+      66,
+      64
+    ]
+  ],
+  "sockets": [
+    {
+      "index": 1,
+      "v4_index": 3,
+      "polygon": [
+        [
+          1465,
+          712
+        ],
+        [
+          1473,
+          695
+        ],
+        [
+          1489,
+          688
+        ],
+        [
+          1505,
+          686
+        ],
+        [
+          1522,
+          695
+        ],
+        [
+          1525,
+          713
+        ],
+        [
+          1516,
+          725
+        ],
+        [
+          1497,
+          733
+        ],
+        [
+          1478,
+          728
+        ]
+      ],
+      "center": [
+        1495,
+        709
+      ],
+      "locked_hit": "blocker"
+    },
+    {
+      "index": 2,
+      "v4_index": 2,
+      "polygon": [
+        [
+          1531,
+          746
+        ],
+        [
+          1539,
+          729
+        ],
+        [
+          1555,
+          722
+        ],
+        [
+          1571,
+          720
+        ],
+        [
+          1588,
+          729
+        ],
+        [
+          1591,
+          747
+        ],
+        [
+          1582,
+          759
+        ],
+        [
+          1563,
+          767
+        ],
+        [
+          1544,
+          762
+        ]
+      ],
+      "center": [
+        1561,
+        743
+      ],
+      "locked_hit": "blocker"
+    },
+    {
+      "index": 3,
+      "v4_index": 6,
+      "polygon": [
+        [
+          1538,
+          821
+        ],
+        [
+          1546,
+          804
+        ],
+        [
+          1562,
+          797
+        ],
+        [
+          1578,
+          795
+        ],
+        [
+          1595,
+          804
+        ],
+        [
+          1598,
+          822
+        ],
+        [
+          1589,
+          834
+        ],
+        [
+          1570,
+          842
+        ],
+        [
+          1551,
+          837
+        ]
+      ],
+      "center": [
+        1568,
+        818
+      ],
+      "locked_hit": "blocker"
+    },
+    {
+      "index": 4,
+      "v4_index": 4,
+      "polygon": [
+        [
+          1465,
+          864
+        ],
+        [
+          1473,
+          847
+        ],
+        [
+          1489,
+          840
+        ],
+        [
+          1505,
+          838
+        ],
+        [
+          1522,
+          847
+        ],
+        [
+          1525,
+          865
+        ],
+        [
+          1516,
+          877
+        ],
+        [
+          1497,
+          885
+        ],
+        [
+          1478,
+          880
+        ]
+      ],
+      "center": [
+        1495,
+        861
+      ],
+      "locked_hit": "blocker"
+    },
+    {
+      "index": 5,
+      "v4_index": 5,
+      "polygon": [
+        [
+          1396,
+          821
+        ],
+        [
+          1404,
+          804
+        ],
+        [
+          1420,
+          797
+        ],
+        [
+          1436,
+          795
+        ],
+        [
+          1453,
+          804
+        ],
+        [
+          1456,
+          822
+        ],
+        [
+          1447,
+          834
+        ],
+        [
+          1428,
+          842
+        ],
+        [
+          1409,
+          837
+        ]
+      ],
+      "center": [
+        1426,
+        818
+      ],
+      "locked_hit": "blocker"
+    },
+    {
+      "index": 6,
+      "v4_index": 1,
+      "polygon": [
+        [
+          1396,
+          746
+        ],
+        [
+          1404,
+          729
+        ],
+        [
+          1420,
+          722
+        ],
+        [
+          1436,
+          720
+        ],
+        [
+          1453,
+          729
+        ],
+        [
+          1456,
+          747
+        ],
+        [
+          1447,
+          759
+        ],
+        [
+          1428,
+          767
+        ],
+        [
+          1409,
+          762
+        ]
+      ],
+      "center": [
+        1426,
+        743
+      ],
+      "locked_hit": "blocker"
+    }
+  ],
+  "world": [
+    [
+      705,
+      328,
+      0.22
+    ],
+    [
+      1044,
+      328,
+      0.66
+    ],
+    [
+      590,
+      323,
+      0.72
+    ],
+    [
+      916,
+      328,
+      0.81
+    ]
+  ],
+  "source": "F:/AIspace/来自深渊/outputs/美术/V0.5/构筑界面-11/构筑界面-11.png"
+}

@@ -35,9 +35,12 @@ def source(name):
     if name=='white':return root.parent/'white.png'
     return ART/'png'/(name+'.png')
 
-def register(ids):
-    Image.new('RGBA',(2,2),'white').save(source('white'))
-    paths=[source(name) for name in ids]
+def register(ids, *, root=root, base=base, paths=None, prefix='aby30_'):
+    mp=root/'maps/EntryMap'
+    if paths is None:
+        Image.new('RGBA',(2,2),'white').save(source('white'))
+        paths=[source(name) for name in ids]
+    assert len(paths)==len(ids)==len(set(ids.values()))
     ext='custom/CustomImportRepo.local'
     repo=root/ext
     xml=(base/ext/'resource.repository').read_text(encoding='utf8')
@@ -50,7 +53,7 @@ def register(ids):
         k=ids[stem]; im=Image.open(p).convert("RGBA")
         assert im.mode=='RGBA'
         blob=p.read_bytes()
-        path=f'ui/{k}';name='aby30_'+stem;fn=name+'.png'
+        path=f'ui/{k}';name=prefix+stem;fn=name+'.png'
         g=guid(name+md5(blob)); folder=repo/'Texture'/g[:2]/('{'+g+'}')
         folder.mkdir(parents=True,exist_ok=True)
         stamp=int(p.stat().st_mtime)
@@ -76,7 +79,7 @@ def register(ids):
         for k in ids.values():data['d'][f'ui/{k}' if opt else k]=(2147483647,len(data['d']))
         (root/f).write_text(header+'data = '+repr(data)+'\n',encoding='utf8')
 
-def pack_ui(ids,model_ids):
+def pack_ui(ids,model_ids, *, mp=mp):
     f,=mp.glob('*.gmp'); a=f.read_bytes()
     count=struct.unpack_from('>H',a,46)[0]
     pos=48+6*count;out=bytearray(a[:pos]);done=[]
