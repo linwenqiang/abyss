@@ -160,6 +160,7 @@ function V.draw(view)
         local when=d.when or '即时'
         local info=off or (num and (when..' · '..fmt(d.min)..'–'..fmt(d.max)..(d.unit or ''))) or when
         if pending~=nil and not off then info='实值 '..fmt(actual)..' · '..info end
+        if d.timing and not off then when=d.timing();info=when end
         local hint=d.scope and (d.scope..' · '..when) or when
         if d.description and d.description~=d.label then hint=d.description..' · '..hint end
         if view.hover and view.hover:find(':'..d.id..':',1,true) then view.detail=off or hint end
@@ -196,7 +197,15 @@ function V.draw(view)
     for i=view.first,#items do
         local item=items[i]
         if y+item.h>bottom then break end
-        if item.d then row(item.d,item.t)
+        if item.d then
+            local before,targets=#layers,#hits
+            local ok,why=pcall(row,item.d,item.t)
+            if not ok then
+                for j=#layers,before+1,-1 do layers[j]=nil end
+                for j=#hits,targets+1,-1 do hits[j]=nil end
+                local reason=tostring(why):match(':%d+: (.*)') or tostring(why)
+                text(20,y+5,494,32,item.d.id..' 显示失败 · '..reason,bad,14,'左')
+            end
         elseif item.h==43 then text(20,y+10,494,32,item.t,0x80e5c6,15,'左')
         else text(20,y,494,32,item.t,ink,17,'左') end
         y=y+item.h

@@ -22,5 +22,13 @@ def instrument(files, scene, manifest):
     return .5,.5""")
     replace('camera02.lua','y3.camera.set_moving_with_mouse(player,not panelInput and not panelDrag and not anchor and not preview and settings.edge==1 and settings.speed==0)','y3.camera.set_moving_with_mouse(player,false)')
     replace('wall.lua','local ok,p=pcall(d.player.get_mouse_pos,d.player)','local ok,p=true,at(325,125)')
+    if scene.name=='visual.lua':
+        # Drive the same local button handler, with a disposable signal in this copy only.
+        replace('camera_panel.lua','return M', '''function M.privateQuit()
+    require('y3.develop.arg').lua_abyss_quit=string.rep('a',32)
+    activate{key='quit'}
+end
+return M
+''')
     files['main.lua']+=b'\n'+scene.read_bytes().replace(b'PREFIX',prefix.encode())
     manifest.update(prefix=prefix,scene=scene.name,scripts={k:hashlib.sha256(v).hexdigest() for k,v in files.items()})

@@ -17,3 +17,17 @@ assert(R.register(item) and R.read(item.id)==3)
 print('PASS registry')
 assert(not R.install(item) and not R.install({id='bad'}))
 assert(R.apply('probe.a',5) and n==5)
+
+for _,k in ipairs{'unit','group','description','when','scope','defaultSource','enabled','pending','timing'} do
+    local d={}
+    for key,v in pairs(item) do d[key]=v end
+    d.id='bad.'..k
+    d[k]={}
+    local ok,why=R.register(d)
+    assert(not ok and why:find(k),k)
+end
+for _,options in ipairs{{'甲',{}},{[2]='乙'},{'甲','甲'},{''}} do
+    assert(not R.register{id='bad.choice',label='选项',category='测试',kind='choice',options=options,
+        get=item.get,set=item.set,reset=item.reset})
+end
+print('PASS invalid row metadata')

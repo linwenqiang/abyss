@@ -232,3 +232,53 @@ for _,mode in ipairs{'自动','立即','暂停'} do
     assert(state().stage=='win' and state().wave==2 and #actors(520020)==0,'shortened rest '..mode)
 end
 print('PASS shortened wave table while resting')
+
+local function timing(id)
+    for _,d in ipairs(R.list('对局')) do
+        if d.id=='game.'..id then return d.timing() end
+    end
+end
+apply('game.defaults')
+apply('game.first',5)
+apply('game.now')
+actors(520020)[1]:set_hp(0)
+actors(520020)[1]:set_hp(0)
+apply('monster.spawn')
+apply('game.total',4)
+apply('game.index',2)
+apply('game.count',8)
+assert(state().alive==3)
+apply('game.first',4)
+assert(state().alive==4 and #actors(520020)==5,'live 3 -> 4')
+apply('game.first',2)
+assert(state().alive==2 and state().stage=='fight')
+apply('game.first',5)
+for _,u in ipairs(actors(520020)) do
+    if state().alive==3 then break end
+    u:set_hp(0)
+end
+assert(R.resetCategory('对局') and state().alive==1 and state().stage=='fight')
+print('PASS casualty edits and category restore')
+apply('game.wood',999999)
+R.apply('game.plus')
+assert(state().wood==999999,'wood limit')
+apply('game.wood',999990)
+apply('game.plus')
+assert(state().wood==999999)
+wall.addWood(5,'采木')
+R.apply('game.plus')
+assert(state().wood==1000004)
+print('PASS wood limit')
+apply('game.defaults')
+assert(timing('prep'):find('即时'))
+apply('game.index',2)
+apply('game.jump')
+apply('game.start',3)
+assert(timing('start'):find('实值 1') and timing('start'):find('重开 3'))
+apply('monster.clear')
+apply('game.first',7)
+assert(timing('first'):find('结束本波') and timing('first'):find('下次 7'))
+assert(state().stage=='fight' and state().alive==0)
+apply('game.end')
+assert(state().stage=='rest' and timing('rest'):find('即时'))
+print('PASS phase timing')

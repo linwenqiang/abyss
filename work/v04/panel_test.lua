@@ -215,3 +215,14 @@ if package.searchpath('debug_registry',package.path) then
     print('registry integration OK')
 end
 print('F8',ww,wh,'six states + layout + controls OK')
+
+rows[1].unit={}
+local layers,hits=draw{category='对局',first=1,names=R.categories()}
+local reason,neighbor=false,false
+for _,l in ipairs(layers) do
+    if l.str and l.str:find('显示失败') then reason=true end
+    if l.str=='无限波' then neighbor=true end
+end
+for _,l in ipairs(hits) do assert(l.d~=rows[1]) end
+assert(reason and neighbor)
+print('PASS broken row isolation')

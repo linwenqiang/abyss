@@ -939,6 +939,9 @@ local function start()
                 if not v and selecting() then phaseEnd=now()+(info.eta or 0) end
             end
         end,
+        phase=function()
+            return stage,cleared or finalKill~=nil,info,aliveCount()
+        end,
         syncWave=function(id)
             local all=id=='table'
             if selecting() then
@@ -956,10 +959,10 @@ local function start()
                 info.waveLimit=combat.total
                 if not combat.infinite then waveIndex=math.min(waveIndex,combat.total) end
                 info.wave,info.waveRow=waveIndex,math.min(waveIndex,combat.total)
-                if all or id=='total' or (id=='first' and info.waveRow==1) or
+                if all or (id=='first' and info.waveRow==1) or
                     (id=='count' and combat.index==info.waveRow) then
                     local n=combat.count(info.waveRow)
-                    local delta=n-total
+                    local delta=n-aliveCount()
                     if delta>0 then spawnGroup(delta,false)
                     elseif delta<0 then clearEnemies(true,-delta) end
                     total,info.total=n,n

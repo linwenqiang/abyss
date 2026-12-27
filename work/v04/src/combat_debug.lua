@@ -63,19 +63,41 @@ function C.init(ctx)
     local function action(id,label,run,enabled,desc)
         add(id,label,'action',{run=run,enabled=enabled,description=desc,scope='一次'})
     end
+    local function waveTiming(id,value)
+        local stage,locked,info,alive=ctx.phase()
+        if stage=='boot' or stage=='reset' then return '准备中' end
+        if stage=='win' or stage=='lose' then return '重开 '..value end
+        if id=='start' or id=='prep' then
+            if stage=='prep' then return '即时 · '..value end
+            return '实值 '..info[id]..' · 重开 '..value
+        end
+        if id=='rest' then return (stage=='rest' and '即时 · ' or '下次休整 ')..value end
+        if stage=='fight' and locked then
+            local actual=id=='total' and info.waveLimit or alive
+            return '实值 '..actual..' 下次 '..value..' · 点结束本波'
+        end
+        if id=='total' then return '即时 · '..value end
+        local row=id=='first' and 1 or C.index
+        if stage=='fight' and row==info.waveRow then return '实存 '..alive..' · 修改即时' end
+        return '第 '..row..' 波下次生成 '..value
+    end
     local function number(id,label,min,max,step,unit,get,set,reset,when,desc,enabled)
+        local timing
         if prefix=='game.' and when and when~='即时' then
             local write,restore=set,reset
-            when='即时'
+            timing=function() return waveTiming(id,get()) end
             set=function(v)
                 local ok,msg=write(v)
                 if ok~=false then ctx.syncWave(id) end
                 return ok,msg
             end
-            reset=function() restore();ctx.syncWave(id) end
+            -- 整类恢复交给恢复波表统一写入，避免逐项改变战场。
+            reset=function(batch)
+                if not batch then restore();ctx.syncWave(id) end
+            end
         end
         add(id,label,'number',{unit=unit,min=min,max=max,step=step,get=get,set=set,
-            reset=reset,when=when,description=desc,enabled=enabled})
+            reset=reset,timing=timing,when=when,description=desc,enabled=enabled})
     end
     local function toggle(id,label,get,set,desc)
         add(id,label,'toggle',{get=get,set=set,reset=function() set(false) end,description=desc})
@@ -120,8 +142,12 @@ function C.init(ctx)
     add('table','恢复波表','action',{run=resetTable,reset=resetTable,scope='一次'})
     local initial=require 'buildings'.initialWood
     group,scope='建材','本局'
-    number('wood','木材',0,999999,1,'木',wall.wood,wall.setWood,function() wall.setWood(initial) end)
-    action('plus','增加 10 木',function() wall.addWood(10,'调试') end)
+    local woodLimit=999999
+    number('wood','木材',0,woodLimit,1,'木',wall.wood,wall.setWood,function() wall.setWood(initial) end)
+    action('plus','增加 10 木',function()
+        if wall.wood()>=woodLimit then return false,'已达调试上限' end
+        wall.addWood(math.min(10,woodLimit-wall.wood()),'调试')
+    end)
     action('minus','减少 10 木',function() wall.setWood(wall.wood()-10) end)
     scope='重开保留'
     toggle('unlimited','无限资源',wall.unlimited,wall.setUnlimited,'免费支付，已有订单按实付结算，重开保留')

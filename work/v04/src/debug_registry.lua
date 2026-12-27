@@ -22,6 +22,12 @@ function R.register(d)
     end
     if items[d.id] then return false,'重复编号 '..d.id end
     if not kinds[d.kind] then return false,'未知控件' end
+    for _,key in ipairs{'unit','group','description','when','scope','defaultSource'} do
+        if d[key]~=nil and type(d[key])~='string' then return false,'无效字段 '..key end
+    end
+    for _,key in ipairs{'enabled','pending','timing','reset','get','set','run'} do
+        if d[key]~=nil and type(d[key])~='function' then return false,'无效回调 '..key end
+    end
     if d.kind=='action' then
         if type(d.run)~='function' then return false,'缺少执行方法' end
     elseif type(d.get)~='function' then return false,'缺少回读'
@@ -31,7 +37,17 @@ function R.register(d)
     if d.kind=='number' or d.kind=='slider' then
         d.step=d.step or 1
         if not (finite(d.min) and finite(d.max) and finite(d.step) and d.min<=d.max and d.step>0) then return false,'无效范围' end
-    elseif d.kind=='choice' and (type(d.options)~='table' or #d.options==0) then return false,'缺少选项' end
+    elseif d.kind=='choice' then
+        if type(d.options)~='table' or #d.options==0 then return false,'缺少选项' end
+        local seen,count={},0
+        for i,v in pairs(d.options) do
+            if not finite(i) or i%1~=0 or i<1 or i>#d.options or type(v)~='string' or v=='' or seen[v] then
+                return false,'无效选项'
+            end
+            seen[v],count=true,count+1
+        end
+        if count~=#d.options then return false,'选项不连续' end
+    end
     d.order=d.order or 0
     if not finite(d.order) then return false,'无效顺序' end
     d.group=d.group or d.category
@@ -113,10 +129,10 @@ function R.apply(id,v)
     if err and value==nil then return false,err end
     return true,value
 end
-function R.reset(id)
+function R.reset(id,batch)
     local d=items[id]
     if not d or not d.reset then return false,'无法恢复' end
-    local ok,v,msg=call(id,d.reset)
+    local ok,v,msg=call(id,d.reset,batch)
     if not ok or v==false then return false,msg or '恢复失败' end
     fault[id]=nil
     return true
@@ -125,7 +141,7 @@ local function restore(category,gameplay)
     local failed={}
     for _,d in ipairs(R.list(category)) do
         if d.reset and not (gameplay and d.category=='镜头与窗口') then
-            if not R.reset(d.id) then failed[#failed+1]=d.label end
+            if not R.reset(d.id,true) then failed[#failed+1]=d.label end
         end
     end
     if #failed>0 then return false,'未恢复 '..table.concat(failed,'、') end
