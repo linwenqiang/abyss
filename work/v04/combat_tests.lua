@@ -1152,3 +1152,63 @@ do
     apply('game.defaults')
     print('PASS 9201 map inverse, cardinal directions, hero movement, 5 gates, 14 wood, ore, event, structure, squad, boss, victory and reset')
 end
+
+do
+    apply('game.defaults');apply('game.pause',true);apply('build.instant',true)
+    local cam,tips=require 'camera02',require 'tooltip'
+    local zoomed,centered=nil,nil
+    local oldZoom,oldCenter=y3.camera.set_distance,y3.camera.linear_move_by_time
+    y3.camera.set_distance=function(_,d) zoomed=d end
+    y3.camera.linear_move_by_time=function(_,p) centered=p end
+    local function wheel(up) fireEvent('鼠标-滚轮:'..(up and 0xF3 or 0xF4)) end
+    mouseUi.x,mouseUi.y=.5,.5
+    wheel(true);step(.06)
+    assert(zoomed and zoomed>3900 and zoomed<4200)
+    wheel(false);step(.85);assert(zoomed==4200)
+    mouseUi.x,mouseUi.y=.052,.09
+    wheel(true);step(.3);assert(zoomed==4200)
+    mouseUi.x,mouseUi.y=.5,.5
+    for i=1,18 do wheel(true) end
+    step(1);assert(zoomed==1800 and cam.snapshot().distance==4200)
+    cam.panTo(makePt(-9000,4500))
+    assert(centered:get_x()==-3500 and centered:get_y()==3500)
+    fireEvent('键盘-按下:F1');fireEvent('键盘-抬起:F1')
+    assert(centered:get_x()==-260 and centered:get_y()==105)
+    step(.5)
+    y3.camera.set_distance,y3.camera.linear_move_by_time=oldZoom,oldCenter
+    apply('game.restart');assert(cam.zoomState()==4200)
+    local h=actors(520010)[1]
+    cmd('PICK_G');cmd('KEY_6');assert(meme.slots(meme.hero)[2].item=='G')
+    cmd('KEY_5');cmd('X');local w=meme.hero
+    cmd('KEY_6');petal()
+    assert(w.activeSlot==1 and w.slots[1].item=='X' and w.slots[2].item=='G')
+    petal();assert(not w.slots[1].item and meme.bag.X==1)
+    cmd('KEY_7');assert(w.activeSlot==1)
+    cmd('Q');step(.12);assert(wall.previewing());cmd('ESCAPE');assert(not wall.previewing())
+    cmd('Q');press(makePt(225,125),'RIGHT');assert(not wall.previewing() and wall.count()==0)
+    local base=place('base',-425,125)
+    press(makePt(-425,125));cmd('Q');assert(wall.previewing());cmd('ESCAPE')
+    local line,key=tips.world(makePt(-425,125),nil,nowTime)
+    assert(key==base and line[2]:find('耐久') and line[4]:find('6 建材'))
+    press(makePt(-425,125));base.hp=40
+    cmd('R');assert(wall.quote());cmd('CONFIRM')
+    press(makePt(-260,105),'RIGHT')
+    assert(not wall.action() and not wall.quote() and wall.wood()==7 and base.hp==40)
+    local function hint(x,y)
+        return tips.world(makePt(x,y),nil,nowTime,state().event,{makePt(940,105)},h)
+    end
+    assert(hint(940,105)[1]=='危险出怪口' and hint(-260,105)[1]=='开拓者')
+    assert(hint(-765,105)[1]:find('活木'))
+    apply('game.ore')
+    assert(hint(-1175,175)[2]:find('后出现'))
+    step(4.15)
+    local ore=hint(-1175,175)
+    assert(ore[1]:find('原质富矿') and ore[3]:find('2 建材'))
+    apply('game.surge');step(4.1)
+    assert(hint(630,105)[3]:find('移速'))
+    apply('monster.eliteE');step(.2)
+    local enemy=actors(520020)[1]
+    assert(tips.world(enemy:get_point(),enemy,nowTime)[3]:find('生机'))
+    apply('game.defaults')
+    print('PASS 9201 transient wheel damping, HUD guard, map clamp, single F1, two-way slot selection, cancel, live hover, event time and loot')
+end

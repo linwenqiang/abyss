@@ -223,3 +223,32 @@ do
     assert(blocked() and #keys==before and target and math.abs(target:get_x()-940)<.01 and math.abs(target:get_y()-105)<.01)
     cam.panTo=pan
 end
+
+do
+    local tips,geometry=require 'tooltip',require 'battle_layout'
+    local ww,hh=y3.ui.get_window_width(),y3.ui.get_window_height()
+    local scale=geometry.scale(ww,hh)
+    local width,height=ww*1080/hh/scale,1080/scale
+    for _,x in ipairs({0,1,228,width/2,width-1,width}) do
+        for _,y in ipairs({0,305,height/2,height-175,height}) do
+            local left,bottom=tips.anchor(x,width,height,206,y)
+            assert(left>=10 and left+tips.width<=width-10)
+            assert(bottom>=312 and bottom+206<=height-175)
+            assert(left>=x+45 or left+tips.width<=x-45)
+        end
+    end
+    local health=require 'structure_health'
+    local old=y3.game.world_pos_to_camera_pos
+    y3.game.world_pos_to_camera_pos=function() return ww/2,hh/2 end
+    health.draw(playerObj,{},nil,5,.05,{})
+    local p=y3.point.create(0,0)
+    local floats={}
+    for i=1,8 do
+        local x,y=health.float(p,130,0,172,27)
+        assert(x and y)
+        for _,q in ipairs(floats) do assert(math.abs(x-q[1])>=172 or math.abs(y-q[2])>=27) end
+        floats[i]={x,y}
+    end
+    y3.game.world_pos_to_camera_pos=old
+    health.hide()
+end

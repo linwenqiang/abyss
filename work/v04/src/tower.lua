@@ -83,7 +83,7 @@ local function pulse(w,units,t,record)
         log.info(('[Construct] PULSE id=%d actual=%g'):format(w.id,total))
     end
 end
-function T.tick(parts,units,time,fight,record,owner,selected)
+function T.tick(parts,units,time,fight,record,owner,selected,preview,reason)
     if fight then
         for _,w in ipairs(parts) do
             if live(w.unit) then
@@ -101,7 +101,8 @@ function T.tick(parts,units,time,fight,record,owner,selected)
         elseif meme.active(selected,'E') then radius=meme.healRadius(selected)
         elseif meme.active(selected,'X') or meme.active(selected,'F') then radius=meme.radius(selected,selected.spec.radius) end
     end
-    ring.draw(owner,time,radius and selected,radius)
+    if preview then ring.draw(owner,time,preview,B.rules.showRange and preview.spec.radius,reason,true)
+    else ring.draw(owner,time,radius and selected,radius) end
 end
 function T.reset() charged=setmetatable({},{__mode='k'});ring.reset() end
 return T

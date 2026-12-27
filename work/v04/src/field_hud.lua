@@ -308,7 +308,9 @@ return function(player, command)
                 glow:set_image(k=='Z' and not arming and art.wheel_petal_glow_amber.id or art.wheel_petal_glow_cyan.id)
                 badge:set_visible(k~=nil and k~=false)
                 if k then badge:set_image(art[badges[k]].id) end
-                title(target and (arming and '装入' or k and meme.name(k) or target.enemy and '空' or ('+ '..((s.v4_index+4)%10))) or '')
+                local active=target and not target.enemy and (target.activeSlot or 1)==s.v4_index
+                local titleText=arming and '装入' or k and meme.name(k) or target and target.enemy and '空' or tostring((s.v4_index+4)%10)
+                title(target and ((active and '◆ ' or '')..titleText) or '')
             end
         end
     end
@@ -434,17 +436,21 @@ return function(player, command)
     end
 
     local hoverCarrier,hoverQuote,hoverAction,hoverArming
-    local function updateTooltip()
+    local worldTip
+    local function updateTooltip(world)
+        if world~=nil then worldTip=world end
         layout()
         local carrier,q,action,stage=hoverCarrier,hoverQuote,hoverAction,currentStage
         local x,y=cursor()
         local tip=x and stage~='win' and stage~='lose' and tips.read(x*width,y*height,width,carrier,q,action,hoverArming)
+        local isWorld=not tip and worldTip and x and stage~='win' and stage~='lose'
+        if isWorld then tip=worldTip end
         card:set_visible(not not tip)
         if tip then
             if tip.affordable then lines[1]:set_text_color(113,240,219,255)
             else lines[1]:set_text_color(255,213,130,255) end
             local h=#tip*31+20
-            local left,bottom=tips.anchor(x*width,width,height,h)
+            local left,bottom=tips.anchor(x*width,width,height,h,isWorld and y*height)
             card:set_pos(left*scale,bottom*scale)
             card:set_ui_size(tips.width*scale,h*scale)
             stripe:set_ui_size(3*scale,h*scale)
@@ -550,6 +556,7 @@ return function(player, command)
         setTrees(('活木 %d/%d'):format(stats.woodStock or 0,stats.woodCapacity or 0))
         for _,update in ipairs(actions) do update(selected,building,kind,q) end
         for _,update in ipairs(slots) do update(stats.arming) end
+        if stats.panel or building or stats.arming then worldTip=nil end
         local carrier=stats.enemy or asset or selected=='hero' and meme.hero
         for _,update in ipairs(updatePetal) do update(carrier,stats.arming) end
         hoverCarrier,hoverQuote,hoverAction,hoverArming=carrier,q,action,stats.arming
@@ -572,8 +579,8 @@ return function(player, command)
             setResTip('请通过右上调试台点击「重开本局」')
         end
 
-        local instruction = action and (action..'中 · 右键改令 · Esc 取消') or q and '右键取消确认' or aim and '请选择移动落点'
-            or building == 'preview' and '左键落位预扣 · T 旋转 90° · Esc 取消'
+        local instruction = action and (action..'中 · 右键 / Esc 取消') or q and '右键取消确认' or aim and '请选择移动落点'
+            or building == 'preview' and ('左键建造 · T 旋转 · 右键取消  |  装疾锋后射程 %g'):format(catalog.runtime.base.radius)
             or building == 'work' and '施工中 · 右键撤单退还实付'
             or asset and meme.has(asset,'E') and ('生机 · 每秒修复 8 · 半径 %d cm'):format(meme.healRadius(asset))
             or asset and meme.has(asset,'F') and meme.has(asset,'G') and ('链弧双采 · %d cm · 每 1.5 秒最多 +2'):format(meme.autoRadius(asset))
@@ -585,8 +592,9 @@ return function(player, command)
             or asset and '空载 · 点击背包或按 Z / X / C / G / E / F 装入'
             or order == 'gather' and '采集中 · 右键移动打断'
             or ''
-        if stats.boss then instruction='' end
-        setOrder(stats.arming and ('装'..stats.arming..' · 左键点构筑或建筑者 · 右键 / Esc 取消') or instruction)
+        if stats.boss and not (q or action or building) then instruction='' end
+        prompts:set_pos((width/2-300)*scale,(height-(stats.boss and 108 or 56)-56)*scale)
+        setOrder(stats.arming and ('装'..stats.arming..' · 5～0 或点目标装入 · 右键 / Esc 取消') or instruction)
         local who=asset and asset.spec.name or showingEnemy and (stats.targetName or '深渊怪') or '建筑者'
         setWheelTitle(showingEnemy and '敌方模因 · 击杀掠夺' or who..' · '..(asset and meme.count(asset)<=2 and meme.role(asset) or '模因槽'))
         if q then
@@ -596,7 +604,7 @@ return function(player, command)
         local left=meme.reward and meme.untilTime-y3.game.current_game_run_time() or 0
         loot.node:set_visible(left>0)
         setLoot(left>0 and meme.reward or '')
-        if left>0 then loot.node:set_pos(loot.left*scale,(loot.bottom+12*(2-left))*scale) end
+        if left>0 then loot.node:set_pos(loot.left*scale,(height-(stats.boss and 210 or 162)+5*(2-left))*scale) end
         setNotice(not stats.boss and notice and notice ~= instruction and notice or '')
     end
 

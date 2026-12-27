@@ -151,7 +151,17 @@ function M.draw(player,t,w,r,reason,preview)
             end)
         end
     end
-    if w then
+    if w and preview then
+        local corners={{-1,-1},{1,-1},{1,1},{-1,1}}
+        for j,c in ipairs(corners) do
+            local nextCorner=corners[j%4+1]
+            local x,y=project(w.x+w.hx*c[1],w.y+w.hy*c[2],6)
+            local u,v=project(w.x+w.hx*nextCorner[1],w.y+w.hy*nextCorner[2],6)
+            line(x,y,u,v,7,dark,170,7)
+            line(x,y,u,v,3,reason and red or blue,255,8)
+        end
+    end
+    if w and r then
         local c,alpha=reason and red or blue,reason and 224 or 204
         local function point(i,n,radius)
             local a=i*2*math.pi/n
@@ -162,7 +172,7 @@ function M.draw(player,t,w,r,reason,preview)
             local a,b=point(i+(reason and .6 or 1),72,r)
             line(x,y,a,b,4,dark,158,3)
             line(x,y,a,b,2,c,alpha)
-            if reason and i%6==0 and x then
+            if reason and i%12==0 and x then
                 for _,s in ipairs({-1,1}) do line(x-5,y-5*s,x+5,y+5*s,2,c,alpha) end
             end
         end

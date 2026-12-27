@@ -14,6 +14,18 @@ function M.hide(used,count)
     if not used then M.layout=nil;history=setmetatable({},{__mode='k'}) end
 end
 
+-- 飘字与血条、进度、徽章共用同一帧的排布，输出 1080 基准像素偏移。
+function M.float(p,dy,dx,w,h)
+    if not M.layout then return end
+    local x,y=y3.game.world_pos_to_camera_pos(p)
+    local width,height=y3.ui.get_window_width(),y3.ui.get_window_height()
+    if not x or not y or x<0 or x>width or y<0 or y>height or height<=0 then return end
+    local scale=layout.scale(width,height)
+    x,y=x*1080/height,y*1080/height
+    local l,b=M.layout.place((x+dx-w/2)/scale,(y+dy-h/2)/scale,w/scale,h/scale)
+    if l then return l*scale+w/2-x,b*scale+h/2-y end
+end
+
 function M.draw(player,parts,hero,time,step,enemies)
     if not player then M.hide();return end
     local width,h=y3.ui.get_window_width(),y3.ui.get_window_height()
@@ -28,7 +40,8 @@ function M.draw(player,parts,hero,time,step,enemies)
     placed.reserve(0,160,211,54)
     placed.reserve(span-303,160,303,145)
     placed.reserve(0,high-163,136,163)
-    placed.reserve(span/2-265,high-137,530,137)
+    placed.reserve(136,high-76,380,76)
+    placed.reserve(span/2-277,high-218,554,218)
     local function sprite(key,x,y,w,height,z,f)
         if f and f<=0 then return end
         used=used+1

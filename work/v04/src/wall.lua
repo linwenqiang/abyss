@@ -8,6 +8,7 @@ local tower=require 'tower'
 local health=require 'structure_health'
 local LIMIT, STEP = B.limit,.05
 local draft, routeTimer
+local receipts={}
 local wall={parts={}}
 local spill, unsupported = {}, {}
 local rules=B.rules
@@ -587,6 +588,8 @@ local function clearModel(d)
     d.mx,d.my,d.angle=nil,nil,nil
 end
 local function showModel(d,w)
+    -- 物编单位在本客户端无法创建独立预览模型。直接投影实际占地，绝不生成影子碰撞体。
+    if d.spec.unit then return end
     if not w then clearModel(d); return end
     if d.mx==w.mx and d.my==w.my and d.angle==w.yaw then return end
     clearModel(d)
@@ -629,7 +632,7 @@ local function projector(pool,player,base)
             n=y3.ui.get_ui(player,'CommandHUD'):create_child('文本')
             n:set_anchor(.5,.5)
             n:set_intercepts_operations(false)
-            n:set_ui_size(200,50)
+            n:set_ui_size(base==50 and 380 or 286,50)
             n:set_z_order(base+i)
             n:set_text_alignment('中','中')
             pool[i]=n
@@ -670,13 +673,8 @@ end
 local function draw(d,w,reason)
     local mark=projector(labels,d.player,50)
     hide(labels)
-    if d.spec.blocks then
-        mark(1,d.spawn,'▼ 来敌',20,255,156,97)
-        for i,p in ipairs(entries) do
-            if i<=shownEntries and p~=d.spawn then mark(39+i,p,'▼',16,255,156,97) end
-        end
-        if not d.site and #wall.parts==0 then mark(2,d.middle,'◇',27,255,230,153) end
-    end
+    if not d.site then d.preview,d.reason=w,reason end
+    if not d.site and #wall.parts==0 then mark(2,d.middle,'◇',27,255,230,153) end
     if not w then return end
     local r,g,b=reason and 230 or 74,reason and 92 or 214,reason and 82 or 150
     -- 标记直接投影将要写入的格点，中心、站位、范围均从这个落位对象读取。
@@ -696,8 +694,10 @@ local function draw(d,w,reason)
         local n=math.min(10,math.floor(10*d.ticks/d.duration))
         mark(13,center,string.rep('■',n)..string.rep('□',10-n),14,255,218,151,34)
     end
-    mark(14,center,d.status,18,r,g,b,d.ticks and 56 or 40)
-    if not reason and (d.stand or w.stand) and not d.ticks then mark(15,d.stand or w.stand,'◇ 施工',15,255,222,160) end
+    local rise=d.ticks and 56 or 52
+    mark(14,center,d.status,18,6,17,24,rise-1.5,nil,1)
+    mark(16,center,d.status,18,reason and 255 or 155,reason and 168 or 255,reason and 151 or 224,rise)
+    if not rules.remote and not reason and (d.stand or w.stand) and not d.ticks then mark(15,d.stand or w.stand,'◇ 施工',15,255,222,160) end
 end
 local function dismantle(w)
     clearModel(w)
@@ -896,6 +896,9 @@ function M.request(action,player,hero)
         amount=amount,seconds=seconds,cost=cost,hp=w.hp}
     return true
 end
+local function receipt(w,text,repair)
+    receipts[#receipts+1]={x=w.x,y=w.y,text=text,repair=repair,start=now()}
+end
 local function completeAction(d)
     local w=d.site
     if d.action=='维修' then
@@ -904,11 +907,13 @@ local function completeAction(d)
         if not account.finish(d.orderId,true) then return false,'订单失效' end
         d.paid=nil
         w.hp=w.hp+gain
+        receipt(w,'维修  +'..gain..' 耐久',true)
         return true,w.spec.name..'维修完成 · 恢复 '..gain..' 生命'
     end
     local amount=refund(w)
     if not account.recover(w,amount) then return false,'订单失效' end
     d.committing=true
+    receipt(w,('拆除  +%d 木 · %d 枚回包'):format(amount,meme.count(w)))
     instances[w.id]=nil
     prune()
     trace('RECOVER order=%d asset=%d amount=%d wood=%d',d.orderId,w.id,amount,account.balance)
@@ -930,7 +935,7 @@ local function tick(d,submit)
         local hint
         if reason then hint='× '..reason
         elseif d.spec.rotate then
-            hint='✓ '..(d.yaw==90 and '纵向' or '横向')..(crosses(w,d.hero:get_point(),d.spawn,0) and ' · 拦路' or '')
+            hint=('%d 木 · '):format(B.cost(d.kind))..(d.yaw==90 and '纵向' or '横向')..(crosses(w,d.hero:get_point(),d.spawn,0) and ' · 拦路' or '')
         else
             hint='✓ '..B.cost(d.kind)..' 木 · 射程 '..d.spec.radius
         end
@@ -1205,16 +1210,24 @@ local function drawSockets(t)
     local shade=projector(shadows,owner,21)
     local mark=projector(tags,owner,22)
     local i=0
+    local function pop(p,label,offset,shift,heal,gold)
+        local left,bottom=health.float(p,offset,shift,math.min(280,math.max(88,#label*8)),27)
+        if not left then return end
+        i=i+1
+        shade(i,p,label,21,14,19,25,bottom-1.5,nil,left)
+        mark(i,p,label,21,heal and 117 or gold and 255 or 68,heal and 255 or gold and 201 or 243,heal and 154 or gold and 86 or 255,bottom,nil,left)
+    end
+    for j=#receipts,1,-1 do
+        local r=receipts[j]
+        local age=t-r.start
+        if age>=1.1 then table.remove(receipts,j)
+        else pop(at(r.x,r.y),r.text,138+age*30,0,r.repair,true) end
+    end
     local function tag(w,p,offset)
         if not w.flash or t>=w.expires then return end
-        i=i+1
-        local z=meme.has(w,'Z')
         local label=w.flash
-        local heal=label:find('修复') or label:find('生机')
-        offset=offset+((i-1)%3)*21+14*(1-(w.expires-t)/.48)
-        local shift=w.kind=='base' and w.flash and t<w.expires and 46 or 0
-        shade(i,p,label,21,14,19,25,offset-1.5,nil,shift)
-        mark(i,p,label,21,heal and 117 or z and 255 or 68,heal and 255 or z and 181 or 243,heal and 154 or z and 54 or 255,offset,nil,shift)
+        pop(p,label,offset+14*(1-(w.expires-t)/.48),w.kind=='base' and 46 or 0,
+            label:find('修复') or label:find('生机'),meme.has(w,'Z'))
     end
     if live(builder) then tag(meme.hero,builder:get_point(),134) end
     for _,w in ipairs(wall.parts) do
@@ -1377,7 +1390,8 @@ function M.defend(t,fight,attacks,ended)
             if hit then pending[#pending+1]={target=a.target,hit=hit,source=a.source} end
         end
     end
-    tower.tick(built.base or {},enemies,t,fight,brain.record,owner,selected)
+    local preview=M.previewing() and draft.preview
+    tower.tick(built.base or {},enemies,t,fight,brain.record,owner,selected,preview,preview and draft.reason)
     for _,a in ipairs(pending) do
         local w=a.target
         apply(w,a.hit)
@@ -1404,6 +1418,7 @@ function M.defend(t,fight,attacks,ended)
 end
 
 function M.reset()
+    receipts={}
     hide(probes)
     hide(tags)
     hide(shadows)

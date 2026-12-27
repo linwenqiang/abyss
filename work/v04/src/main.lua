@@ -35,7 +35,6 @@ local grid, bounds = false, false
 local hudBlocked,updateTooltip
 local function onHud() return hudBlocked and hudBlocked() or false end
 local function blocked() return camera.blocked() or onHud() end
-local lastF1 = -1
 
 local waveIndex = 1
 local phaseEnd = 0
@@ -294,7 +293,6 @@ local function reset()
     builderVisual.attach(hero)
     grove.reset(player, hero, say)
     stage, order, selected = 'prep', 'idle', 'hero'
-    lastF1 = -1
     camera.reset()
     refresh()
     trace('READY round=%d hero=%d hp=%d wood=%d wave=%d prep=%d', round, hero:get_id(), hp(hero), wall.wood(), waveIndex, combat.prep)
@@ -553,6 +551,7 @@ local function command(k,index)
     if k == 'ESCAPE' then
         if camera.escape() then paint(); return end
         if wall.quote() or building then cancelBuild(); return end
+        if aim then aim=false;refresh();return end
         if selected == 'enemy' or buildingSelected(selected) or focus then focus, selected = nil, 'hero'; refresh(); return end
         return
     end
@@ -573,16 +572,17 @@ local function command(k,index)
             break
         end
     end
-    arming=nil
     if number then
         local w=selected=='hero' and meme.hero or buildingSelected(selected) and wall.selection()
         if w and meme.slots(w)[number].open then
             w.activeSlot=number
+            if arming then return command(arming,number) end
             say('当前槽位 '..number)
         else say('请先点轮盘解锁该槽') end
         refresh()
         return
     end
+    arming=nil
     if k:match('^PICK_.$') and meme.badges[k:sub(-1)] then
         if not (selecting() or stage=='fight') or not live(hero) then return end
         if building or wall.quote() or aim then say('请先结束当前操作');paint();return end
@@ -594,6 +594,7 @@ local function command(k,index)
     end
     if meme.badges[k] or k=='V' then
         if not (selecting() or stage=='fight') or not live(hero) then return end
+        if building or wall.quote() or aim then say('请先结束当前操作');paint();return end
         local slot=selected=='hero' and meme.hero or buildingSelected(selected) and wall.selection()
         say(slot and meme.swap(slot,k,hero,index or slot.activeSlot or 1) or '请选建筑者或基础构筑')
         refresh()
@@ -655,11 +656,9 @@ local function command(k,index)
     end
     if k == 'HERO' then focus = nil; selected = 'hero'; aim = false; refresh(); return end
     if k == 'F1' and live(hero) then
-        local t = now()
-        selected = 'hero'
-        focus = nil
-        if t - lastF1 <= .36 then camera.center(); lastF1 = -1; trace('CENTER round=%d', round)
-        else lastF1 = t end
+        selected,focus,aim='hero',nil,false
+        camera.center()
+        trace('CENTER round=%d',round)
         refresh()
         return
     end
@@ -753,16 +752,20 @@ local function pick(d, p)
     return best, part
 end
 
+local worldKey,worldSince
 local function hoverTick()
-    if hud and updateTooltip then updateTooltip() end
-    local u, p
-    if battling() and live(hero) and building ~= 'work' and not aim and not camera.typing() and not blocked() then
+    local u,p,tip,key
+    if (selecting() or stage=='fight') and live(hero) and not building and not wall.quote()
+       and not aim and not camera.typing() and not blocked() then
         local ok, pt = pcall(player.get_mouse_pos, player)
         if ok and pt then
-            u = pick({}, pt)
-            if u then p = pt end
+            if battling() then u=pick({},pt) end
+            if u then p=pt end
+            if not arming then tip,key=require('tooltip').world(pt,u,now(),info.event,entries,hero) end
         end
     end
+    if key~=worldKey then worldKey,worldSince=key,now() end
+    if hud and updateTooltip then updateTooltip(key and now()-worldSince>=.16 and tip or false) end
     if hovered ~= u or tide.visualDirty then
         hovered,tide.visualDirty = u,nil
         outlines()
@@ -779,7 +782,8 @@ local function click(button, d)
     if not selecting() and stage ~= 'fight' then return end
     local p = d.pointing_world_pos or d.fallback
     if arming and button=='RIGHT' then arming=nil;notice=nil;refresh();return end
-    if button=='RIGHT' and wall.quote() then cancelBuild(); return end
+    if button=='RIGHT' and aim then aim=false;refresh();return end
+    if button=='RIGHT' and (wall.quote() or wall.action()) then cancelBuild(); return end
     if building and not wall.action() then
         if button == 'RIGHT' then
             local isWork = (building == 'work')
@@ -880,7 +884,7 @@ local function queue(button, d, is_unit)
     end
     if button=='LEFT' and not item.blocked and not d.is_click_swallowed_by_ui and not camera.blocked() and hudBlocked then
         local _,socket=hudBlocked()
-        if socket and (selecting() or stage=='fight') and live(hero) then
+        if socket and not building and not wall.quote() and not aim and (selecting() or stage=='fight') and live(hero) then
             local target=selected=='hero' and meme.hero or buildingSelected(selected) and wall.selection()
             if target then
                 if not meme.slots(target)[socket].open then
@@ -890,8 +894,9 @@ local function queue(button, d, is_unit)
                     if target.slots[socket].open then target.activeSlot=socket end
                     refresh()
                 else
+                    local active=(target.activeSlot or 1)==socket
                     target.activeSlot=socket
-                    if arming or target.slots[socket].item then command(arming or 'V',socket)
+                    if arming or active and target.slots[socket].item then command(arming or 'V',socket)
                     else say('当前槽位 '..socket);refresh() end
                 end
                 pending.LEFT={blocked=true}

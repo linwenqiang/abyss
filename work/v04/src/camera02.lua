@@ -12,7 +12,8 @@ local vx,vy,outAt=0,0,nil
 local status='自动保存'
 local saved,preview,historyStack=nil,nil,{}
 local minDistance,maxDistance=100,4200
-local LIMIT=3500
+local LIMIT=require('buildings').limit
+local zoom,zoomTarget,overHud
 
 local function now() return y3.game.current_game_run_time() end
 local function trace(fmt,...)
@@ -165,6 +166,7 @@ local function applyDistance()
     if high<low then high=4200 end
     minDistance,maxDistance=low,math.min(high,4200)
     settings.distance=clamp(settings.distance,minDistance,maxDistance)
+    zoom,zoomTarget=settings.distance,settings.distance
     y3.camera.set_distance(player,settings.distance,0)
     readback=attr('focus_distance')
 end
@@ -174,6 +176,24 @@ function M.blocked()
     if not solo or not panelBuilt then return false end
     local mx,my=mouse()
     return panel.blocked(mx,my,window())
+end
+
+-- 滚轮只改本局视距，重开回到设置值。连续输入累加到目标，反向滚动立即制动。
+function M.wheel(sign)
+    if not zoom or not solo or paused or panelDrag or panel.captured or anchor or preview or M.typing() then return false end
+    if panel.open and M.blocked() then panel.scroll(sign);return false end
+    if M.blocked() or overHud and overHud() then return false end
+    if (zoomTarget-zoom)*sign<0 then zoomTarget=zoom end
+    local floor=math.min(maxDistance,math.max(minDistance,math.min(1800,settings.distance)))
+    zoomTarget=clamp(math.floor(zoomTarget+.5)+sign*300,floor,maxDistance)
+    return true
+end
+function M.zoomState() return zoom,zoomTarget end
+local function zoomStep(dt)
+    if not zoom or zoom==zoomTarget then return end
+    local gap=zoomTarget-zoom
+    zoom=math.abs(gap)<.75 and zoomTarget or zoom+gap*(1-math.exp(-dt/.072))
+    y3.camera.set_distance(player,math.floor(zoom+.5),0)
 end
 
 local function look(x,y,time)
@@ -334,7 +354,10 @@ function M.setOption(key,v)
     elseif key=='edge' or key=='follow' or key=='smooth' then
         if v~=0 and v~=1 then return false,false end
     else return false,false end
-    if settings[key]==v and saved~=false then return true,true end
+    if settings[key]==v and saved~=false then
+        if key=='distance' and (zoom~=v or zoomTarget~=v) then applyDistance() end
+        return true,true
+    end
     local old=store.copy(settings)
     local nextValues=M.snapshot()
     nextValues[key]=v
@@ -538,6 +561,7 @@ local function tick()
     lastTick=frameTime
     if dt>.2 then stopInput(); return end
     dt=clamp(dt,0,.05)
+    zoomStep(dt)
     if report then observe(report); report=nil end
     if centerEnd and t>=centerEnd then observe('CENTER'); centerEnd=nil end
     if panel.open then
@@ -563,9 +587,9 @@ local function tick()
         panel.step(x,y,window())
         if preview then return end
     end
-    local input=panel.captured or M.typing() or M.blocked()
+    local input=panel.captured or M.typing() or M.blocked() or not anchor and overHud and overHud() or false
     if panelInput~=input then panelInput=input; edges() end
-    if input then stopEdge();return end
+    if input or centerEnd then stopEdge();return end
     local function edge(v) return v<=.015 and -1 or v>=.985 and 1 or 0 end
     local dx,dy=edge(x),edge(y)
     if x<0 or y<0 or x>1 or y>1 then
@@ -575,8 +599,8 @@ local function tick()
         if not anchor and settings.edge==1 then
             recordEdge('window_exit',frameTime,dx,dy,x,y)
         end
-        if anchor or held or x<-.015 or y<-.015 or x>1.015 or y>1.015
-            or frameTime-outAt>=.18 then stopInput(); return end
+        if anchor or held or x<-.005 or y<-.005 or x>1.005 or y>1.005
+            or frameTime-outAt>=.08 then stopInput(); return end
     else
         outAt=nil
     end
@@ -603,7 +627,7 @@ end
 
 function M.init(owner,heroGetter,blockedByChecklist,onRestart,onSwitchWindow)
     if player then return end
-    player,getHero=owner,heroGetter
+    player,getHero,overHud=owner,heroGetter,blockedByChecklist
     restart,switchWindow=onRestart,onSwitchWindow
     bounds=y3.area.create_rectangle_area(y3.point.create(0,0),LIMIT*2,LIMIT*2)
     solo=y3.sync.isSingleMode()
@@ -644,7 +668,7 @@ function M.init(owner,heroGetter,blockedByChecklist,onRestart,onSwitchWindow)
     if buildPanel() then paint() end
     for _,sign in ipairs({-1,1}) do
         y3.game:event(prefix..'鼠标-滚轮',sign<0 and 0xF3 or 0xF4,function(_,d)
-            if mine(d) and panel.open and M.blocked() then panel.scroll(sign) end
+            if mine(d) and (panel.open or not d.is_click_swallowed_by_ui) then M.wheel(sign) end
         end)
     end
     -- 轨道外松开没有控件事件时，由同一路本地鼠标事件收尾。
