@@ -24,7 +24,7 @@ function M.outline(target,scale,mark)
     local kind=require('tide').get(target)
     if not kind then return end
     local p=target:get_point()
-    local yaw=math.rad(target:get_facing())
+    local yaw=math.rad(90-target:get_facing())
     local c,s=math.cos(yaw),math.sin(yaw)
     local i=10
     for _,level in ipairs(levels) do
@@ -42,7 +42,7 @@ function M.hit(unit,point)
     if not unit or not unit:is_exist() or not unit:is_alive() or not point then return false,'invalid' end
     local kind=require('tide').get(unit)
     if not kind then return false,'ground' end
-    local origin,angle=unit:get_point(),math.rad(unit:get_facing())
+    local origin,angle=unit:get_point(),math.rad(90-unit:get_facing())
     local a,b=math.cos(angle),math.sin(angle)
     for _,level in ipairs(levels) do
         local ok,projected=pcall(on_plane,origin,point,kind.top*level)

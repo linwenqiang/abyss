@@ -39,6 +39,12 @@ def register(root):
             assert not target.exists(), name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(path, target)
+            if name == Path(f'editor_table/editormodel/{mid}.json'):
+                table = json.loads(target.read_bytes())
+                assert table['yaw'] == 0
+                table['yaw'] = -90
+                target.write_text(json.dumps(table, indent=4), 'utf8')
+                sha = digest(target)
             result[name.as_posix()] = sha
         group = entries(origin)
         assert len(group) == 9
@@ -67,6 +73,10 @@ def verify(root, base, assets):
             assert items[e.findtext('GUID')] == ET.tostring(e).strip()
     for mid in IDS:
         model = json.loads((root / f'editor_table/model/{mid}.json').read_bytes())
+        name = f'editor_table/editormodel/{mid}.json'
+        folder = next(key for key, value in PACKS.items() if value == mid)
+        expected = json.loads((ASSETS / folder / name).read_bytes())
+        assert json.loads((root / name).read_bytes()) == dict(expected, yaw=-90)
         assert model['model_id'] == mid and set(model['anims']) == {'attack1_x','idle1','walk','die'}
         assert f'model={mid}' in (root / 'maps/EntryMap/script/tide.lua').read_text('utf8')
     print('PASS 4 models, 36 GUIDs, original repository entries and pinned payload')

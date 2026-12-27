@@ -32,6 +32,12 @@ def instrument(files, scene, manifest, queue=False):
     if t>=0 then return .5,.5 end
     if t>=20 and t<20.5''')
         replace('main.lua','        enemies[#enemies+1]=u', '''        trace('WATCH_POINT actor=%d',u:get_id())
+        local turn=u.set_facing
+        u.set_facing=function(self,angle,seconds)
+            local origin=self:get_point()
+            turn(self,angle,seconds)
+            trace('TURN actor=%d x=%.1f y=%.1f request=%.1f actual=%.1f',self:get_id(),origin:get_x(),origin:get_y(),angle,self:get_facing())
+        end
         local original=u.set_point
         u.set_point=function(self,...)
             trace('FORCED_POINT actor=%d',self:get_id())

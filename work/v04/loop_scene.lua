@@ -15,8 +15,14 @@ do
             for _,actor in ipairs(enemies) do
                 if live(actor) then
                     local k=tide.get(actor)
+                    local origin=actor:get_point()
+                    local target=y3.point.create(225,125)
+                    trace('OBSERVE actor=%d x=%.1f y=%.1f angleToBase=%.1f',actor:get_id(),origin:get_x(),origin:get_y(),origin:get_angle_with(target))
                     trace('MODEL id=%d model=%s yaw=%.1f size=%.3f',actor:get_id(),tostring(actor:get_model()),actor:get_facing(),actor:get_scale())
                     assert(tonumber(actor:get_model())==k.model)
+                    if tide.charging(actor) then
+                        trace('CHARGE_ANGLE expected=%.2f actual=%.2f',tide.boss.yaw,actor:get_facing())
+                    end
                 end
             end
             trace('P0SIZE %d %d %d',i,w,h)
@@ -194,7 +200,7 @@ do
             apply('monster.y',325)
             apply('monster.eliteX')
         end)
-        at(7.2,function()
+        at(7.68,function()
             hover(300,300)
             apply('build.damage',25)
             apply('monster.god',false)
@@ -203,7 +209,7 @@ do
             local w=wall.at(y3.point.create(-75,325))
             if not w.lastShot or now()-w.lastShot>.09 then at(.03,checkArc);return end
             capture(19)
-            at(.65,function() apply('build.damage',999) end)
+            at(.35,function() apply('build.damage',999) end)
         end
         at(7.8,checkArc)
         at(9.65,function()

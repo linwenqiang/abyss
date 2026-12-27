@@ -81,6 +81,8 @@ function T.tick(t,target,summon,smash)
         summon(4,kinds.fin)
     end
     if b.area then
+        -- 原生避让会重写朝向。预警落地后锁住方向，不跟踪玩家或改写位置。
+        if math.abs((u:get_facing()-b.yaw+180)%360-180)>.5 then u:set_facing(b.yaw,0) end
         if not b.winding and t>=b.due-25/24 then
             b.winding=true
             T.attack(u,t,2)
@@ -96,7 +98,8 @@ function T.tick(t,target,summon,smash)
         b.area={length=520,half=205,x=x,y=y,fx=math.cos(a),fy=math.sin(a)}
         b.due,b.winding=t+2,false
         u:stop()
-        u:set_facing(math.deg(a)%360,0)
+        b.yaw=p:get_angle_with(y3.point.create(target.x,target.y))
+        u:set_facing(b.yaw,0)
     end
 end
 function T.charging(u) return T.boss and T.boss.unit==u and T.boss.area end
