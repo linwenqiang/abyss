@@ -9,8 +9,8 @@ vision=root/'work/y3-vision'
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
-src=here/'private'/('AbyssV06_'+tag)
-assert proof['scene'] in ('visual.lua','feedback.lua','socket_scene.lua','native_probe.lua','siege_probe.lua')
+src=here/'private'/('AbyssV07_'+tag)
+assert proof['scene'] in ('loop_scene.lua','visual.lua','feedback.lua','socket_scene.lua','native_probe.lua','siege_probe.lua')
 assert proof['source']=={p.name:digest(p) for p in (here/'src').glob('*.lua')}
 assert all(not p.is_junction() and not p.is_symlink() for p in [src,*src.rglob('*')])
 folder=here/'private'/('p0_'+uuid.uuid4().hex)
@@ -27,6 +27,10 @@ s=(folder/'90.session').read_text()
 assert 'workWindows=0 empty=True closed=True' in s and 'input=internal-scene-only' in s
 log=(mp/'script/.log/lua_player01_test_account1.log').read_text(encoding='utf8')
 assert 'ISOLATED_COMPLETE F8' in log and 'FRAME_ERROR' not in log
+if proof['scene']=='loop_scene.lua':
+    assert log.count('WATCH_POINT actor=')==29 and 'FORCED_POINT' not in log and 'SMASH targets=1' in log
+    assert log.count('RALLY count=4')==2 and 'FOUR_WAVES_COMPLETE' in log and 'result=win wave=4' in log
+    assert 'RANGED source=' in log
 if proof['scene']=='native_probe.lua':
     assert 'NATIVE_DONE' in log
     sys.exit(0)
@@ -48,7 +52,7 @@ if proof['scene']=='visual.lua':
 screens=Path('E:/y3/games/2.0/game/LocalData/mcp_screenshots')
 if proof['scene']=='socket_scene.lua':
     assert 'HOTZONES actions=4 inventory=6 petals=6 world=pass' in log
-for i in range(1,11 if proof['scene']=='socket_scene.lua' else 10):
+for i in range(1,13 if proof['scene']=='loop_scene.lua' else 11 if proof['scene']=='socket_scene.lua' else 10):
     assert f'P0SIZE {i} 2560 1440' in log
     shutil.copyfile(screens/f"{proof['prefix']}{i:04d}.png",folder/f'e{i}.png')
     sample=next(x.split(',')[0] for x in (folder/'window.csv').read_text().splitlines() if x.split(',')[1]==str(i))

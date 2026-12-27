@@ -2,6 +2,8 @@
 local B=require 'buildings'
 local M={}
 local meme=require 'meme'
+local tide=require 'tide'
+local effects=require 'tower_ring'
 local tower=require 'tower'
 local health=require 'structure_health'
 local LIMIT, STEP = B.limit,.05
@@ -148,7 +150,7 @@ end
 function M.setMaxHp(kind,value)
     B.runtime[kind].maxHp=value
     for _,w in ipairs(built[kind] or {}) do
-        local cap=w.socket=='Z' and value*2 or value
+        local cap=meme.has(w,'Z') and value*2 or value
         w.maxHp,w.hp=cap,math.min(cap,w.hp)
     end
 end
@@ -361,27 +363,15 @@ local function candidate(point)
         end
     end
     local hero=d.hero:get_point()
-    if gap(w,hero)<B.actorGap then return w,'距单位过近' end
-    if w.spec.blocks and not rules.zone then
-        -- 保护区可能重叠。仍保护全部入口，提示按落格后最近的入口判断。
-        local closest,best=nil,math.huge
-        for i,p in ipairs(entries) do
-            if gap(w,p)<B.entryGap then
-                local dist2=(w.x-p:get_x())^2+(w.y-p:get_y())^2
-                if dist2<best then closest,best=i,dist2 end
-            end
-        end
-        if closest and closest>shownEntries then return w,'距敌过近' end
-        if closest or gap(w,birth)<B.entryGap then return w,'距敌过近' end
-    end
+    if gap(w,hero)==0 then return w,'距单位过近' end
     for _,u in ipairs(enemies) do
-        if live(u) and gap(w,u:get_point())<B.actorGap then return w,'距敌过近' end
+        if live(u) and gap(w,u:get_point())==0 then return w,'距敌过近' end
     end
     for _,p in ipairs(w.cells) do
         if blocked(p) and not spill[p:get_x()*10000+p:get_y()] then return w,'地面阻挡' end
     end
     local layout=wall
-    if w.spec.blocks then
+    if w.spec.blocks and not rules.remote then
         -- 同一格悬停只缓存静态连线。英雄和活怪的位置每次复查，提交时连线也重算。
         if d.site or not d.test or d.test.x~=w.x or d.test.y~=w.y then
             local parts={table.unpack(wall.parts)}
@@ -389,16 +379,6 @@ local function candidate(point)
             d.test={parts=parts,x=w.x,y=w.y}
         end
         layout=d.test
-        if not reachable(layout,birth,hero) or not reachable(layout,hero,birth) then return w,'堵路' end
-        for _,p in ipairs(entries) do
-            if not reachable(layout,birth,p,B.enemyClearance) then return w,'堵路' end
-        end
-        for _,u in ipairs(enemies) do
-            if live(u) and not reachable(layout,birth,u:get_point(),B.enemyClearance) then return w,'堵路' end
-        end
-    end
-    for _,tree in ipairs(sourcePoints) do
-        if not harvestPoint(layout,birth,tree) then return w,'采集退路被堵' end
     end
     w.stand=rules.remote and hero or standPoint(w,hero,layout,birth,d.stand)
     if not w.stand then return w,'施工点有阻挡' end
@@ -1180,11 +1160,15 @@ local function measure(u,w)
     local p=u:get_point()
     u:set_facing(p:get_angle_with(at(w.x,w.y)),0)
     u:play_animation('attack1',math.max(1,1.35/hit.interval),0,-1,false,true,.06,true)
+    if tide.get(u) and tide.get(u).reach then
+        effects.bolt(p,w,now())
+        trace('RANGED source=%d target=%d gap=%.1f',u:get_id(),w.id,gap(w,p))
+    end
     hit.source,hit.target,hit.round=u:get_id(),w.id,round
     if rules.invincible then hit.actual=0;return hit end
     local hp=body:get_hp()
     active={source=u,part=body}
-    local ok,err=pcall(u.damage,u,{target=body,type='物理',damage=u:get_attr('物理攻击'),no_miss=true})
+    local ok,err=pcall(u.damage,u,{target=body,type='物理',damage=u:get_attr('物理攻击')*((tide.get(u) or {}).siege or 1),no_miss=true})
     active=nil
     if not ok then error(err) end
     local remaining=live(body) and body:get_hp() or 0
@@ -1224,19 +1208,95 @@ local function drawSockets(t)
     local function tag(w,p,offset)
         if not w.flash or t>=w.expires then return end
         i=i+1
-        local z=w.socket=='Z'
+        local z=meme.has(w,'Z')
         local label=w.flash
         local shift=w.kind=='wall' and w.flash and t<w.expires and 46 or 0
         shade(i,p,label,21,14,19,25,offset-1.5,nil,shift)
         mark(i,p,label,21,z and 255 or 68,z and 181 or 243,z and 54 or 255,offset,nil,shift)
     end
-    if meme.hero.socket and live(builder) then tag(meme.hero,builder:get_point(),134) end
+    if meme.count(meme.hero)>0 and live(builder) then tag(meme.hero,builder:get_point(),134) end
     for _,w in ipairs(wall.parts) do
-        if w.socket then tag(w,at(w.x,w.y),w.bow and 166 or 130) end
+        if meme.count(w)>0 then tag(w,at(w.x,w.y),w.bow and 166 or 130) end
     end
     for n=i+1,#tags do tags[n]:set_visible(false);shadows[n]:set_visible(false) end
 end
+function M.front(u)
+    if not live(u) or not live(builder) then return end
+    local p,h=u:get_point(),builder:get_point()
+    local nearest,r={x=h:get_x(),y=h:get_y()},distance(p,h)
+    for _,w in ipairs(wall.parts) do
+        if M.valid(w) and gap(w,p)<r then nearest,r=w,gap(w,p) end
+    end
+    if r<=425 then return nearest end
+end
+function M.smash(u,area)
+    local n=0
+    u:play_animation('attack1',1.5,0,-1,false,true,.06,true)
+    for _,w in ipairs(wall.parts) do
+        if M.valid(w) and not rules.invincible and tide.inside(area,w.x,w.y) then
+            apply(w,{source=u:get_id(),target=w.id,seq=0,time=now(),interval=7,actual=94})
+            M.interrupt(w)
+            meme.reflect(w,u,w.unit or w.mast)
+            n=n+1
+        end
+    end
+    if live(builder) and not require('combat_debug').hero.god then
+        local p=builder:get_point()
+        if tide.inside(area,p:get_x(),p:get_y()) then
+            local hp=builder:get_hp()-meme.reduce(75)
+            if hp<=0 then builder:kill_by(u) else builder:set_hp(hp) end
+            M.interrupt(builder)
+            meme.reflect(meme.hero,u,builder)
+            n=n+1
+        end
+    end
+    trace('SMASH targets=%d',n)
+    prune()
+end
+
+local slows=setmetatable({},{__mode='k'})
+local function aura(t,fight)
+    local pulse=fight and live(builder) and meme.has(meme.hero,'C')
+    local origin=pulse and builder:get_point()
+    if fight then
+        for _,w in ipairs(built.wall or {}) do
+            if meme.has(w,'C') then effects.field(w.x,w.y,315) end
+        end
+    end
+    local shock=false
+    for _,u in ipairs(enemies) do
+        if live(u) then
+            local slow=slows[u]
+            local close=pulse and distance(origin,u:get_point())<=325
+            if close and t>=(meme.hero.nextPulse or 0) then shock=true end
+            local fog=false
+            if fight then
+                for _,w in ipairs(built.wall or {}) do
+                    if meme.has(w,'C') and gap(w,u:get_point())<=240 then fog=true;break end
+                end
+            end
+            if fog or (close and t>=(meme.hero.nextPulse or 0)) then
+                if not slow then
+                    slow={speed=u:get_attr('移动速度','基础')*.48,rate=u:get_attr('攻击速度','基础')*.4}
+                    slows[u]=slow
+                    u:set_attr('移动速度',u:get_attr('移动速度','基础')-slow.speed)
+                    u:set_attr('攻击速度',u:get_attr('攻击速度','基础')-slow.rate)
+                end
+                slow.untilTime=math.max(slow.untilTime or 0,t+(close and 1.45 or .25))
+            elseif slow and (not fight or t>=slow.untilTime) then
+                u:set_attr('移动速度',u:get_attr('移动速度','基础')+slow.speed)
+                u:set_attr('攻击速度',u:get_attr('攻击速度','基础')+slow.rate)
+                slows[u]=nil
+            end
+        end
+    end
+    if shock then meme.hero.nextPulse=t+2;meme.flash(meme.hero,'感能震荡') end
+    if pulse and (meme.hero.nextPulse or 0)>t+1.4 then
+        effects.field(origin:get_x(),origin:get_y(),325*(t+2-meme.hero.nextPulse)/.6)
+    end
+end
 function M.defend(t,fight,attacks)
+    aura(t,fight)
     prune()
     local pending={}
     if fight and arrived and not attacks then

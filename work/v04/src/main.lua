@@ -8,7 +8,9 @@ y3.config.sync.key = true
 y3.config.sync.mouse = true
 
 local hero, beast, player, enemy, hud
-local arming
+local tide=require 'tide'
+local spacing=require 'spacing'
+local arming,activeSlot=nil,1
 local meme=require 'meme'
 local round, stage, order, selected = 0, 'boot', 'idle', 'hero'
 local hunting, hits, counters, dest, allow_auto, aim, started
@@ -40,7 +42,7 @@ local spawnPaused = false
 local manual, cleared = {}, false
 
 local function trace(fmt, ...)
-    log.info('[AbyssV06] ' .. string.format(fmt, ...))
+    log.info('[AbyssV07] ' .. string.format(fmt, ...))
 end
 local function now() return y3.game.current_game_run_time() end
 
@@ -156,7 +158,8 @@ local function paint()
     if not buildingSelected(selected) then wall.select(nil) end
     info.asset=wall.selection()
     local slot=info.asset or selected=='hero' and meme.hero
-    info.slot=slot and meme.name(slot.socket) or '不可装入'
+    info.slot=slot and meme.name(meme.slots(slot)[activeSlot].item) or '不可装入'
+    info.boss,info.fraction=tide.status(now())
     info.arming=arming and meme.name(arming)
     info.inventory=meme.status()
     if meme.reward and now()<meme.untilTime then info.inventory=info.inventory..'  '..meme.reward end
@@ -176,9 +179,9 @@ local function paint()
     if selected == 'enemy' and live(current) then
         info.targetMax=math.ceil(current:get_attr('最大生命'))
         info.targetAtk=math.floor(current:get_attr('物理攻击'))
-        info.targetName=manual[current] and '手动巨蝎' or '巨蝎'
+        info.targetName=tide.get(current) and tide.get(current).name or (manual[current] and '手动巨蝎' or '巨蝎')
         info.card = {
-            info.targetName, ('生命 %d/%d'):format(hp(current),info.targetMax), ('攻击 %d'):format(info.targetAtk), '近战追击',
+            info.targetName, ('生命 %d/%d'):format(hp(current),info.targetMax), ('攻击 %d'):format(info.targetAtk), spacing.profile(current).ranged and '远程干扰' or '近战追击',
             '敌方单位', '右键攻击', '按 Esc 退回', 'F1 选回主角',
         }
     else
@@ -197,6 +200,7 @@ local function outlines()
     for _, u in ipairs(enemies) do
         local locked = order == 'attack' and u == beast
         if hovered == u then outline(u, true, 255, 50, 27)
+        elseif tide.get(u) and not locked and u~=focus then outline(u,true,table.unpack(tide.get(u).color))
         else outline(u, locked or (selected == 'enemy' and u == focus), 255, locked and 118 or 183, 42) end
     end
 end
@@ -204,7 +208,7 @@ local function refresh()
     outlines()
     paint()
 end
-local function spawn(owner, key, x, y, yaw, size, health, atk)
+local function spawn(owner, key, x, y, yaw, size, health, atk, kind)
     local u = assert(y3.unit.create_unit(owner, key, y3.point.create(x, y), yaw))
     u:set_name_show_type('无')
     u:set_alert_range(0)
@@ -214,6 +218,7 @@ local function spawn(owner, key, x, y, yaw, size, health, atk)
     u:set_attr('最大生命', health)
     u:set_attr('物理攻击', atk)
     u:set_hp(health)
+    if kind then tide.attach(u,kind,now()) end
     combat.attach(u,key==520010 and combat.hero or combat.monster)
     return u
 end
@@ -231,6 +236,7 @@ local function clearEnemies(keepManual,limit)
             manual[u]=nil
             table.remove(enemies,i)
             wall.stop(u)
+            if tide.boss and tide.boss.unit==u then tide.boss=nil end
             wall.depart(u)
             if u:is_exist() then u:remove() end
         end
@@ -256,6 +262,7 @@ local function reset()
     builderVisual.reset()
     wall.reset()
     arming=nil
+    tide.boss,activeSlot=nil,1
     meme.reset()
     pointer.clear()
     if hero and hero:is_exist() then hero:remove() end
@@ -288,7 +295,6 @@ local function reset()
     trace('READY round=%d hero=%d hp=%d wood=%d wave=%d prep=%d', round, hero:get_id(), hp(hero), wall.wood(), waveIndex, combat.prep)
 end
 
-local spacing=require 'spacing'
 local spawnClearance=catalog.enemyClearance
 local function freeSpawn(x,y)
     local profile=spacing.profiles[520020]
@@ -315,7 +321,7 @@ local function freeSpawn(x,y)
     end
     return nil
 end
-local function spawnGroup(n,custom)
+local function spawnGroup(n,custom,forced,offset)
     for i=1,n do
         local p=entries[(i-1)%#entries+1]
         local x,y=p:get_x()+math.floor((i-1)/#entries)*175,p:get_y()
@@ -326,7 +332,8 @@ local function spawnGroup(n,custom)
         x,y=freeSpawn(x,y)
         if not x then trace("SPAWN_BLOCKED index=%d",i);break end
         local yaw=y3.point.create(x,y):get_angle_with(hero:get_point())
-        local u=spawn(enemy,520020,x,y,yaw,scale,162,18)
+        local kind=forced or not custom and tide.pick(waveIndex,i+(offset or 0)) or nil
+        local u=spawn(enemy,520020,x,y,yaw,kind and kind.size or scale,kind and kind.hp or 162,kind and kind.power or 18,kind)
         enemies[#enemies+1]=u
         wall.arrive(u,now())
         if custom then manual[u]=true end
@@ -348,6 +355,7 @@ local function release(t)
     cleared=true
     clearEnemies(true)
     cleared=false
+    tide.boss,info.authority=nil,nil
     spawnGroup(total,false)
     stage = 'fight'
     info.eta = 0
@@ -357,6 +365,7 @@ local function release(t)
 end
 
 local function settle(result)
+    tide.boss=nil
     arming=nil
     wall.wave(nil)
     stage, order, dest, aim = result, 'idle', nil, false
@@ -386,6 +395,17 @@ local function finish()
     if exhausted() then
         -- 复用末击的一帧缓冲，让同刻死亡依然优先判败。
         waveIndex,stage,info.waveLimit,info.eta=combat.total,'fight',combat.total,0
+    end
+    if stage=='fight' and info.authority and not combat.infinite and not cleared then
+        if not finalKill then
+            finalKill=now()
+        elseif now()>finalKill and not wall.resolving() then
+            cleared=true
+            clearEnemies()
+            cleared=false
+            settle('win')
+        end
+        return
     end
     if stage ~= 'fight' or cleared or aliveCount() > 0 then
         if focus and not live(focus) then focus, selected = nil, 'hero' end
@@ -507,7 +527,7 @@ end
 
 local function selecting() return stage == 'ready' or stage == 'prep' or stage == 'rest' end
 
-local function command(k)
+local function command(k,index)
     pending = {}
     if k == 'INTERNAL_CAMERA' then camera.toggle('camera'); return end
     if k == 'INTERNAL_TOGGLE_GRID' then grid=not grid; return end
@@ -536,7 +556,8 @@ local function command(k)
         end
     end
     arming=nil
-    if k=='PICK_Z' or k=='PICK_X' then
+    if k=='KEY_5' or k=='KEY_6' then activeSlot=k=='KEY_5' and 1 or 2;say('当前槽位 '..activeSlot);refresh();return end
+    if k=='PICK_C' or k=='PICK_Z' or k=='PICK_X' then
         if not (selecting() or stage=='fight') or not live(hero) then return end
         if building or wall.quote() or aim then say('请先结束当前操作');paint();return end
         local key=k:sub(-1)
@@ -545,10 +566,10 @@ local function command(k)
         refresh()
         return
     end
-    if k=='Z' or k=='X' or k=='V' then
+    if k=='C' or k=='Z' or k=='X' or k=='V' then
         if not (selecting() or stage=='fight') or not live(hero) then return end
         local slot=selected=='hero' and meme.hero or buildingSelected(selected) and wall.selection()
-        say(slot and meme.swap(slot,k,hero) or '请选建筑者、墙或塔')
+        say(slot and meme.swap(slot,k,hero,index or activeSlot) or '请选建筑者、墙或塔')
         refresh()
         return
     end
@@ -697,7 +718,7 @@ local function pick(d, p)
     if not p then return nil, 'ground' end
     local best, part, r = nil, 'ground', math.huge
     for _, u in ipairs(enemies) do
-        local hit, zone = pointer.hit(u, p, player, scale)
+        local hit, zone = pointer.hit(u, p, player, tide.get(u) and tide.get(u).size or scale)
         if hit then
             local v = dist(u:get_point(), p)
             if v < r then best, part, r = u, zone, v end
@@ -831,10 +852,10 @@ local function queue(button, d, is_unit)
     end
     if button=='LEFT' and not item.blocked and not d.is_click_swallowed_by_ui and not camera.blocked() and hudBlocked then
         local _,socket=hudBlocked()
-        if socket==1 then
+        if socket and socket<=meme.open then
             local target=selected=='hero' and meme.hero or buildingSelected(selected) and wall.selection()
-            if target and (arming or target.socket) then
-                command(arming or 'V')
+            if target and (arming or meme.slots(target)[socket].item) then
+                command(arming or 'V',socket)
                 pending.LEFT={blocked=true}
                 return
             end
@@ -886,7 +907,7 @@ local function guardHit(_, d)
         or (not ours and not wall.ready(u,now()))
         or not wall.lineClear(hero:get_point(), u:get_point()) then
         d.damage_instance:set_damage(0)
-    elseif not ours and meme.hero.socket=='Z' then
+    elseif not ours and meme.has(meme.hero,'Z') then
         d.damage_instance:set_damage(meme.reduce(d.damage_instance:get_damage()))
     end
 end
@@ -900,6 +921,7 @@ local function on_hit(_, d)
         hits = hits + 1
     else
         wall.interrupt(hero)
+        meme.hero.nextPulse=0
         meme.reflect(meme.hero,u,hero)
         counters = counters + 1
         info.first = info.first or now() - arrival
@@ -962,6 +984,11 @@ local function start()
         fighting=function() return stage=='fight' and not finalKill,'当前无进行中的波次' end,
         active=function() return (selecting() or stage=='fight') and live(hero),'请先重开本局' end,
         finish=function() command('INTERNAL_NEXT_WAVE') end,
+        boss=function()
+            combat.total,combat.index,combat.infinite=4,4,false
+            waveIndex=4
+            release(now())
+        end,
         jump=function() waveIndex=combat.index;release(now()) end,
         paused=function() return spawnPaused end,
         pause=function(v)
@@ -994,7 +1021,7 @@ local function start()
                     (id=='count' and combat.index==info.waveRow) then
                     local n=combat.count(info.waveRow)
                     local delta=n-aliveCount()
-                    if delta>0 then spawnGroup(delta,false)
+                    if delta>0 then spawnGroup(delta,false,nil,aliveCount())
                     elseif delta<0 then clearEnemies(true,-delta) end
                     total,info.total=n,n
                 end
@@ -1046,7 +1073,7 @@ local function start()
         command = command,
         state = function()
             return {
-                stage = stage, wave = waveIndex, totalWaves = combat.total,
+                stage = stage, wave = waveIndex, totalWaves = combat.total, authority=info.authority,
                 alive = aliveCount(), wood = wall.wood(), walls = wall.count('wall'),
                 selected=selected,category=category,towers=wall.count('tower'),
                 power=info.heroAtk,grid=grid, bounds=bounds, eta=info.eta, spawnPaused = spawnPaused, godMode = combat.hero.god or false, heroHp = hp(hero),
@@ -1065,7 +1092,7 @@ local function start()
             end
         end)
     end
-    local keys={ 'SPACE', 'Z', 'X', 'V', 'M', 'S', 'B', 'E', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
+    local keys={ 'SPACE', 'Z', 'X', 'C', 'V', 'KEY_6', 'M', 'S', 'B', 'E', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
         'NUM_1', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5' }
     for _,a in ipairs(catalog.actions) do keys[#keys+1]=a.key end
     for _,k in ipairs(keys) do
@@ -1091,13 +1118,23 @@ local function start()
     y3.game:event('单位-受到伤害后', on_hit)
     y3.game:event('单位-死亡', function(_,d)
         local dead=d and find(d.unit)
-        if stage=='fight' and dead and not manual[dead] and not cleared then meme.drop(waveIndex) end
+        if stage=='fight' and dead and not manual[dead] and not cleared then
+            local kind=tide.get(dead)
+            if kind then meme.drop(kind.drop) end
+            if tide.boss and dead==tide.boss.unit then info.authority=true;tide.boss.area=nil end
+        end
         if not wall.resolving() then finish() end
     end)
     reset()
     y3.timer.loop(.05,function()
+        if stage=='fight' and live(hero) and tide.boss and combat.canAttack() then
+            tide.tick(now(),wall.front(tide.boss.unit),function(n,k)
+                spawnGroup(n,false,k)
+                trace('RALLY count=%d',n)
+            end,wall.smash)
+        end
         wall.defend(now(),battling())
-        if stage=='fight' and aliveCount()==0 then finish() end
+        if stage=='fight' and (info.authority or aliveCount()==0) then finish() end
     end,'Tower defense')
     y3.timer.loop(.09, tick, 'Abyss V01 training')
     y3.timer.loop(.033, hoverTick, 'Abyss V01 target')

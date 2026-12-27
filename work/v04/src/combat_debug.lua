@@ -1,11 +1,11 @@
 -- 对局配置只活在脚本进程内，当前波的对象由 main 独立持有。
 local meme=require 'meme'
-local C={total=3,start=1,index=1,prep=12,rest=10,infinite=false,counts={},
+local tide=require 'tide'
+local C={total=4,start=1,index=1,prep=12,rest=10,infinite=false,counts={},
     position='默认入口',x=940,y=105,amount=1,hero={},monster={}}
-local defaults={1,2,3}
 function C.count(i)
     i=math.min(i,C.total)
-    return C.counts[i] or defaults[i] or 3
+    return C.counts[i] or tide.count(i)
 end
 function C.canAttack() return not C.monster.disarmed end
 function C.vulnerable() return not C.monster.god end
@@ -44,7 +44,7 @@ function C.init(ctx)
     local R=require 'debug_registry'
     local wall=require 'wall'
     local category,group,scope,prefix,order='对局','进程','本局','game.',0
-    local priority={status=-6,now=-5.5,pause=-5,first=-4,prep=-3,rest=-2}
+    local priority={boss=-5.25,status=-6,now=-5.5,pause=-5,first=-4,prep=-3,rest=-2}
     local function add(id,label,kind,data)
         order=order+1
         data.id,data.label,data.kind=prefix..id,label,kind
@@ -111,6 +111,7 @@ function C.init(ctx)
     end
     action('restart','重开本局',ctx.restart)
     action('now','立即来敌',ctx.now,ctx.waiting)
+    action('boss','跳至第 4 波（Boss 战）',ctx.boss,ctx.active)
     action('end','结束本波',ctx.finish,ctx.fighting,'只移除本波敌人，保留手动怪')
     scope='重开保留'
     toggle('pause','暂停自动出怪',ctx.paused,ctx.pause,'只冻结倒计时，重开保留')
@@ -137,7 +138,7 @@ function C.init(ctx)
     field('rest','波间休整',0,600,'秒','下一波')
     toggle('infinite','无限波',function() return C.infinite end,function(v) C.infinite=v end,'超过总波数后重复末波')
     local function resetTable()
-        C.total,C.start,C.index,C.prep,C.rest,C.infinite,C.counts=3,1,1,12,10,false,{}
+        C.total,C.start,C.index,C.prep,C.rest,C.infinite,C.counts=4,1,1,12,10,false,{}
         ctx.syncWave("table")
     end
     -- 类别恢复时清空隐藏波的数量覆盖。
@@ -161,7 +162,8 @@ function C.init(ctx)
     group='模因背包'
     action('thorn','发放棘甲(+1)',function() meme.grant('Z') end,ctx.active)
     action('swift','发放疾锋(+1)',function() meme.grant('X') end,ctx.active)
-    action('empty','清空模因',function() meme.bag={Z=0,X=0} end,ctx.active,'只清空背包，已装入的保留')
+    action('pulse','发放感能脉囊(+1)',function() meme.grant('C') end,ctx.active)
+    action('empty','清空模因',function() meme.bag={Z=0,X=0,C=0} end,ctx.active,'只清空背包，已装入的保留')
     local function attr(key,label,min,max,step,unit,default)
         local settings=prefix=='hero.' and C.hero or C.monster
         local list=settings==C.hero and ctx.heroes or ctx.monsters
@@ -211,7 +213,7 @@ function C.init(ctx)
     attr('regen','生命恢复',0,999,1,'点/秒',0)
     switch(C.hero,'god','无敌')
     category,prefix,group='怪物','monster.','手动生成'
-    add('type','类型','text',{get=function() return '巨蝎' end,description='当前仅实装巨蝎'})
+    add('type','类型','text',{get=function() return '巨蝎' end,description='手动生成基础巨蝎，波次使用独立怪型'})
     field('amount','数量',1,30,'只','下次生成')
     add('position','位置','choice',{options={'默认入口','指定坐标'},get=function() return C.position end,
         set=function(v) C.position=v end,reset=function() C.position='默认入口' end,when='下次生成'})

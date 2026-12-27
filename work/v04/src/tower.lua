@@ -57,7 +57,7 @@ end
 function T.circle()
     if not B.rules.showRange then return end
     local w=preview or selected
-    if w then return w,spec.radius,w.reason,preview~=nil end
+    if w then return w,meme.radius(w,spec.radius),w.reason,preview~=nil end
 end
 function T.pick(parts,p)
     if p then for _,w in ipairs(parts) do
@@ -65,7 +65,7 @@ function T.pick(parts,p)
     end end
 end
 function T.nearest(w,units)
-    local best,r=nil,spec.radius^2
+    local best,r=nil,meme.radius(w,spec.radius)^2
     for _,u in ipairs(units) do
         if live(u) then
             local p=u:get_point()
@@ -84,11 +84,25 @@ function T.tick(parts,units,time,fight,record)
                 local angle=w.bow:get_point():get_angle_with(u:get_point())
                 w.bow:set_facing((angle+models.offset)%360,.06)
                 w.lastShot,w.ready=time,time+meme.interval(w,spec.interval)
-                if w.socket=='X' then meme.flash(w,'连射') end
+                if meme.has(w,'X') then meme.flash(w,'连射') end
                 local hp=u:get_hp()
-                ring.fire(owner,w,u:get_point(),time)
+                local impact=u:get_point()
+                ring.fire(owner,w,impact,time)
                 if require('combat_debug').vulnerable(u) then
                     w.bow:damage{target=u,type='物理',damage=spec.damage,no_miss=true}
+                end
+                if meme.has(w,'C') and hp>(live(u) and u:get_hp() or 0) then
+                    for _,v in ipairs(units) do
+                        if v~=u and live(v) then
+                            local p=v:get_point()
+                            if (p:get_x()-impact:get_x())^2+(p:get_y()-impact:get_y())^2<=265^2 then
+                                local before=v:get_hp()
+                                w.bow:damage{target=v,type='物理',damage=spec.damage*.7,no_miss=true}
+                                if record then record(w,v,time,before-(live(v) and v:get_hp() or 0)) end
+                                meme.flash(w,'溅射')
+                            end
+                        end
+                    end
                 end
                 if record then record(w,u,time,hp-(live(u) and u:get_hp() or 0)) end
                 log.info(('[Tower] hit t=%.3f target=%d base=%d actual=%.1f'):format(time,u:get_id(),spec.damage,hp-(live(u) and u:get_hp() or 0)))

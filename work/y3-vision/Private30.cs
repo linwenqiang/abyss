@@ -106,7 +106,7 @@ public static class Private30 {
         Need(Hash(Game)==GameHash && Environment.GetEnvironmentVariable("__COMPAT_LAYER")=="RunAsInvoker","unknown client or launch policy");
         var si=new SI();
         si.cb=Marshal.SizeOf(si);si.desktop="WinSta0\\"+desk;
-        var cmd=new StringBuilder("\""+Game+"\" --dx11 --start=Python --python-args=\"type@editor_game,subtype@editor_game,editor_map_path@"+dir+",level_id@"+Level+",release@true,lua_dummy@sp ce\" --plugin-config=Plugins-PyQt");
+        var cmd=new StringBuilder("\""+Game+"\" -nosound --dx11 --start=Python --python-args=\"type@editor_game,subtype@editor_game,editor_map_path@"+dir+",level_id@"+Level+",release@true,lua_dummy@sp ce\" --plugin-config=Plugins-PyQt");
         if(!CreateProcessW(Game,cmd,IntPtr.Zero,IntPtr.Zero,false,0x08000204,IntPtr.Zero,Path.GetDirectoryName(Game),ref si,out pi))
             throw new Win32Exception(Marshal.GetLastWin32Error());
         bound=AssignProcessToJobObject(job,pi.h);

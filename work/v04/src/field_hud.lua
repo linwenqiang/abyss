@@ -231,8 +231,8 @@ return function(player, command)
             refresh()
         end
     end
-    local actions,slots,updatePetal={},{},nil
-    local badges={Z='meme_thorn_amber',X='meme_swift_cyan'}
+    local actions,slots,updatePetal={},{},{}
+    local badges=meme.badges
     for i,a in ipairs(catalog.actions) do
         local x,y,w,h=table.unpack(data.actions[i])
         local n=sprite(a.art,54,x,y,w,h)
@@ -265,7 +265,7 @@ return function(player, command)
     for i,r in ipairs(data.inventory) do
         local x,y,w,h=table.unpack(r)
         local n=sprite('slot_item_bg',54,x,y,w,h)
-        local k=({'Z','X'})[i]
+        local k=({'Z','X','C'})[i]
         if k then
             local state=states(n,w,h,'PICK_'..k)
             image(n,art[badges[k]].id,5,4,28,28,6)
@@ -275,7 +275,7 @@ return function(player, command)
                 local picked=arming==meme.name(k)
                 state(meme.bag[k]>0,picked)
                 count(meme.name(k)..' ×'..meme.bag[k])
-                hint(picked and '已选 · 待装' or '选中装入')
+                hint(picked and '已选 · 待装' or k=='C' and 'C 感能脉囊' or k..' 选中装入')
             end
         end
     end
@@ -288,19 +288,18 @@ return function(player, command)
         local petal=sprite(('wheel_petal_%02d'):format(s.index),55)
         local x,y=table.unpack(s.center)
         local lock=sprite('wheel_lock_icon',58,x-8,y-9)
-        if s.v4_index==1 then
+        if s.v4_index<=meme.open then
             local glow=sprite('wheel_petal_glow_cyan',56,x-32,y-25)
             local badge=sprite(badges.Z,57,x-12,y-19,24,24,true)
             local title=caption(petal,0,4,64,18,11,10)
-            updatePetal=function(target,arming)
-                local k=target and target.socket
+            updatePetal[s.v4_index]=function(target,arming)
+                local k=target and meme.slots(target)[s.v4_index].item
                 lock:set_visible(not target)
-                glow:set_visible(target and (arming~=nil or k~=nil) or false)
+                glow:set_visible(not not target)
                 glow:set_image(k=='Z' and not arming and art.wheel_petal_glow_amber.id or art.wheel_petal_glow_cyan.id)
                 badge:set_visible(k~=nil and k~=false)
                 if k then badge:set_image(art[badges[k]].id) end
                 title(target and (arming and '装入' or k and meme.name(k) or '+') or '')
-                setSlots(target and (k and '1 / 1 槽' or '0 / 1 槽') or '不可装入')
             end
         end
     end
@@ -308,6 +307,10 @@ return function(player, command)
     -- 3. 顶中：极简生态潮汐条（520×44，平滑暗底 header，避免竖线切字）
     local top = panel(image(root, images.header, -260, 8, 520, 44, 52, 'center', true))
     bind(top)
+    local bossPanel=image(root,images.header,-260,54,520,48,75,'center',true).node
+    local bossFill=image(bossPanel,art.hp_fill_red.id,6,3,508,9,2).node
+    local setBoss,bossLabel=shadow(bossPanel,0,13,520,32,19)
+    bossLabel:set_text_color(255,198,100,255)
     image(top, images.sun, 14, 10, 24, 24, 2)
     local setTidePhase = shadow(top, 44, 6, 104, 32, 16)
     local setTideClock, tideClockLbl = shadow(top, 148, 6, 56, 32, 17)
@@ -408,7 +411,7 @@ return function(player, command)
             hpFraction=asset.hp/asset.maxHp
             setName(asset.spec.name)
             setAtk(tostring(asset.spec.damage or '—'))
-            setHealth(('%d / %d'):format(asset.hp,asset.maxHp))
+            setHealth(('%d / %d'):format(math.ceil(asset.hp),asset.maxHp))
             fill:set_image_color(255,255,255,255)
         elseif showingEnemy then
             local tMax = stats.targetMax or 162
@@ -460,13 +463,20 @@ return function(player, command)
         setTrees(('活木  %d/5'):format(stats.woodStock or 0))
         for _,update in ipairs(actions) do update(selected,building,kind,q) end
         for _,update in ipairs(slots) do update(stats.arming) end
-        updatePetal(asset or selected=='hero' and meme.hero,stats.arming)
+        local carrier=asset or selected=='hero' and meme.hero
+        for _,update in ipairs(updatePetal) do update(carrier,stats.arming) end
+        setSlots(carrier and (meme.count(carrier)..' / '..meme.open..' 槽') or '不可装入')
+        bossPanel:set_visible(stats.boss~=nil and stage=='fight')
+        if stats.boss then
+            setBoss(stats.boss)
+            bossFill:set_ui_size(508*scale*stats.fraction,9*scale)
+        end
 
         -- 居中胜负结算条
         local ended = (stage == 'win' or stage == 'lose')
         resultCard:set_visible(ended)
         if ended then
-            setResTitle(stage == 'win' and '防线守住' or '防线失守')
+            setResTitle(stage == 'win' and (stats.authority and '获得深渊权能' or '防线守住') or '防线失守')
             resTitleLbl:set_text_color(stage == 'win' and 166 or 230, stage == 'win' and 236 or 92, stage == 'win' and 128 or 82, 255)
             local sec = math.max(0, math.floor(stats.elapsed or 0))
             setResMeta(('波次 %d/%d · 用时 %02d:%02d'):format(wave, totalWaves, sec // 60, sec % 60))
@@ -477,10 +487,11 @@ return function(player, command)
             or building=='preview' and kind=='tower' and ('左键落位 · %d 木 · 右键取消'):format(catalog.cost('tower'))
             or building == 'preview' and '左键落位预扣 · T 旋转 90° · Esc 取消'
             or building == 'work' and '施工中 · 右键撤单退还实付'
-            or asset and asset.spec.damage and ('自有 · %s · 自动射击 · 射程 %d · %g 秒/击'):format(asset.state,asset.spec.radius,meme.interval(asset,asset.spec.interval))
+            or asset and asset.spec.damage and ('自有 · %s · 自动射击 · 射程 %d · %g 秒/击'):format(asset.state,meme.radius(asset,asset.spec.radius),meme.interval(asset,asset.spec.interval))
             or asset and ('自有 · '..asset.state..' · 阻挡通行')
             or order == 'gather' and '采集中 · 右键移动打断'
             or ''
+        if stats.boss then instruction='' end
         setOrder(stats.arming and ('装'..stats.arming..' · 左键点墙、塔或建筑者 · 右键 / Esc 取消') or instruction)
         local who=asset and asset.spec.name or showingEnemy and (stats.targetName or '巨蝎') or '建筑者'
         setWheelTitle(who..' · 模因槽')
@@ -489,7 +500,7 @@ return function(player, command)
                 q.action=='维修' and ('%d 木 · 补 %g 生命'):format(q.cost,q.amount) or ('预计返 %d 木'):format(q.amount)))
         end
         if meme.reward and y3.game.current_game_run_time()<meme.untilTime then notice=meme.reward end
-        setNotice(notice and notice ~= instruction and notice or '')
+        setNotice(not stats.boss and notice and notice ~= instruction and notice or '')
     end
 
     return paint, blocked

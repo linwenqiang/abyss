@@ -23,8 +23,7 @@ function M.init()
     item{id='seconds',label='建造工时',kind='slider',unit='秒',min=.5,max=5,step=.5,
         description='墙塔共用，瞬间建造优先',default=B.wall.seconds,
         get=function() return B.runtime.wall.seconds end,set=wall.setSeconds}
-    flag('remote','忽略建造距离','免走近工地，仍检查占地和通路')
-    flag('zone','忽略保护区','豁免出生点和来敌入口保护距离，仍检查边界与活单位')
+    flag('remote','自由建造','免走近工地，仍检查占地和单位中心',true)
     group='维修'
     flag('freeRepair','免费维修','新维修订单实付零木',false,'下次下单')
     flag('instantRepair','瞬间维修','走近后立即结算，仍受单次维修量限制')

@@ -5,7 +5,7 @@ from pathlib import Path
 
 def instrument(files, scene, manifest, queue=False):
     here=Path(__file__).resolve().parent
-    assert scene.resolve() in (here/'visual.lua',here/'feedback.lua',here/'socket_scene.lua',here/'native_probe.lua',here/'siege_probe.lua')
+    assert scene.resolve() in (here/'loop_scene.lua',here/'visual.lua',here/'feedback.lua',here/'socket_scene.lua',here/'native_probe.lua',here/'siege_probe.lua')
     prefix='ab04_'+uuid.uuid4().hex+'_'
     def replace(name,old,new):
         assert files[name].count(old.encode())==1,old
@@ -24,6 +24,17 @@ def instrument(files, scene, manifest, queue=False):
     replace('wall.lua','local ok,p=pcall(d.player.get_mouse_pos,d.player)','local ok,p=true,at(325,125)')
     if scene.name in ('socket_scene.lua','native_probe.lua','siege_probe.lua'):
         replace('camera02.lua','if t>=20 and t<20.5','if t>=0 then return .5,.5 end\n    if t>=20 and t<20.5')
+    if scene.name=='loop_scene.lua':
+        replace('camera02.lua','if t>=20 and t<20.5', '''if t>=21 and t<21.28 then return .994,.5 end
+    if t>=0 then return .5,.5 end
+    if t>=20 and t<20.5''')
+        replace('main.lua','        enemies[#enemies+1]=u', '''        trace('WATCH_POINT actor=%d',u:get_id())
+        local original=u.set_point
+        u.set_point=function(self,...)
+            trace('FORCED_POINT actor=%d',self:get_id())
+            return original(self,...)
+        end
+        enemies[#enemies+1]=u''')
     if scene.name=='socket_scene.lua':
         # Inject normalized coordinates locally, never use system input.
         replace('field_hud.lua','local function blocked()', 'local function blocked(px,py)')

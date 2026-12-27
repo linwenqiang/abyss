@@ -33,7 +33,10 @@ function S.new(nav)
     local function canHit(layout,p,w,body)
         local pad=clearance(body)
         local q=edge(w,p)
-        return distance(p,q)<=(w.range or body.reach)+.00001 and nav.stand(layout,p,pad)
+        local d=distance(p,q)
+        -- 贴身落墙后允许就地破墙，不要求先从窄缝退出。
+        return d<=(w.range or body.reach)+.00001 and (nav.stand(layout,p,pad)
+            or w.id and d>0 and d<pad and nav.stand(layout,p,0))
             and clear(layout,p,q,0,w)
     end
     -- 从起点和每个可达拐点向脚印投影，另采四边、角点，避免贴墙目标丢失。
@@ -209,7 +212,7 @@ function S.new(nav)
         local nearby={}
         if gap(HERO)<=ALERT then nearby[1]=HERO end
         for _,w in ipairs(layout.parts) do
-            if gap(w)<=ALERT and nav.valid(w) then nearby[#nearby+1]=w end
+            if gap(w)<=math.max(ALERT,body.reach) and nav.valid(w) then nearby[#nearby+1]=w end
         end
         table.sort(nearby,nearer)
         for _,k in ipairs(nearby) do
@@ -235,11 +238,11 @@ function S.new(nav)
         local direct=canHit(layout,a,h,body)
         local lock=s.engaged
         if lock and (lock~=HERO and not nav.valid(lock) or
-            distance(a,edge(lock==HERO and h or lock,a))>LEASH) then
+            distance(a,edge(lock==HERO and h or lock,a))>math.max(LEASH,body.reach+40)) then
             s.engaged,s.review,s.lease=nil,nil,nil
         end
         if not s.engaged then
-            local nearest,range=nil,ALERT
+            local nearest,range=nil,math.max(ALERT,body.reach)
             local function consider(w)
                 local r=distance(a,edge(w,a))
                 if r<range or r==range and (not nearest or (w.id or 0)<(nearest.id or 0)) then
@@ -360,7 +363,15 @@ function S.new(nav)
     local function pack(list,hero,plan)
         local group,attacks={},{}
         for _,u in ipairs(list) do
-            if live(u) and u:is_enemy(hero) then group[#group+1]={u=u,a=u:get_point()} end
+            if require('tide').charging(u) then
+                local s=state(u)
+                s.sent,s.review,s.sample=nil,nil,nil
+            elseif live(u) and u:is_enemy(hero) then
+                if spacing.profile(u).ranged then
+                    local target=plan(u,hero)
+                    if target then attacks[#attacks+1]={source=u,target=target} end
+                else group[#group+1]={u=u,a=u:get_point()} end
+            end
         end
         table.sort(group,function(a,b) return a.u:get_id()<b.u:get_id() end)
         for _,c in ipairs(group) do

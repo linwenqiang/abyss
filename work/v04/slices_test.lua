@@ -78,3 +78,20 @@ health.draw(playerObj,{w},nil,1.1,.05)
 assert(find('progress_dismantle_stripe') and find('icon_hammer_red'))
 health.hide()
 assert(not visible(fill))
+
+-- 推镜和移动实体重叠时，相对于世界锚点的位置保持不变。
+w.job=nil
+local mover={is_exist=function()return true end,is_alive=function()return true end,get_point=function()return makePt(10,10)end}
+local dx,dy=0,0
+y3.game.world_pos_to_camera_pos=function(p)
+    return 450+dx,350+dy+(p:get_x()==10 and 40 or 0)
+end
+health.draw(playerObj,{w},nil,2,.05)
+local bar=find('hp_track')._parent
+local x,y=bar._x,bar._y
+health.draw(playerObj,{w},nil,2.1,.05,{mover})
+assert(bar._x==x and bar._y==y)
+dx,dy=90,60
+health.draw(playerObj,{w},nil,2.2,.05,{mover})
+assert(math.abs(bar._x-x-90*1080/y3.ui.get_window_height())<.001)
+assert(math.abs(bar._y-y-60*1080/y3.ui.get_window_height())<.001)

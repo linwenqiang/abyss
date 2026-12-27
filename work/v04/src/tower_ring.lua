@@ -44,12 +44,49 @@ function M.fire(player,w,p,t)
     local forward=92.57*models.scale/d
     arrows[#arrows+1]={x=w.x+dx*forward,y=w.y+dy*forward,a=p:get_x(),b=p:get_y(),start=t}
 end
+local fields={}
+function M.field(x,y,r)
+    fields[#fields+1]={x=x,y=y,r=r}
+end
+function M.bolt(p,w,t)
+    arrows[#arrows+1]={x=p:get_x(),y=p:get_y(),a=w.x,b=w.y,start=t,bolt=true}
+end
 local blue,red,dark,gold={92,238,231},{255,97,89},{3,14,22},{255,214,106}
 function M.draw(player,t,w,r,reason,preview)
-    if not w and #arrows==0 and (used or 0)==0 then return end
-    if not canvas(player) then return end
+    local boss=require('tide').boss
+    local area=boss and boss.area
+    if #fields==0 and not area and not w and #arrows==0 and (used or 0)==0 then return end
+    if not canvas(player) then fields={};return end
     local previous=used or 0
     used=0
+    for _,f in ipairs(fields) do
+        local function edge(i)
+            local theta=i*math.pi/16+t*.22
+            return project(f.x+f.r*math.cos(theta),f.y+f.r*math.sin(theta),6)
+        end
+        for i=1,32 do
+            local x,y=edge(i)
+            local a,b=edge(i+.78)
+            line(x,y,a,b,7,blue,39,3)
+            line(x,y,a,b,1.4,blue,155,4)
+        end
+    end
+    fields={}
+    if area then
+        local function corner(d,s)
+            return project(area.x+d*area.fx-s*area.fy,area.y+d*area.fy+s*area.fx)
+        end
+        for i=0,20 do
+            local x,y=corner(area.length*i/20,-area.half)
+            local a,b=corner(area.length*i/20,area.half)
+            line(x,y,a,b,4,red,(i==0 or i==20) and 255 or 115,13)
+        end
+        for _,s in ipairs({-area.half,area.half}) do
+            local x,y=corner(0,s)
+            local a,b=corner(area.length,s)
+            line(x,y,a,b,4,red,255,13)
+        end
+    end
     if w then
         local c,alpha=reason and red or blue,reason and 224 or 204
         local function point(i,n,radius)
@@ -82,11 +119,11 @@ function M.draw(player,t,w,r,reason,preview)
         local age=t-a.start
         if age>.18 then table.remove(arrows,i)
         else
-            local x,y=project(a.x,a.y,261.83*models.scale)
+            local x,y=project(a.x,a.y,a.bolt and 85 or 261.83*models.scale)
             local u,v=project(a.a,a.b,60)
             if x and u then
                 local f=math.min(1,.32+age*5)
-                line(x+(u-x)*(f-.32),y+(v-y)*(f-.32),x+(u-x)*f,y+(v-y)*f,3,gold,245,8)
+                line(x+(u-x)*(f-.32),y+(v-y)*(f-.32),x+(u-x)*f,y+(v-y)*f,3,a.bolt and blue or gold,245,8)
             end
         end
     end

@@ -2,6 +2,8 @@
 local M={profiles={[520020]={radius=70,reach=150}}}
 local margin=12
 function M.profile(u)
+    local k=require('tide').get(u)
+    if k and k.reach then return {radius=70,reach=k.reach,ranged=true} end
     return M.profiles[u and u.get_key and u:get_key()] or M.profiles[520020]
 end
 function M.gap(a,b) return a.radius+b.radius+margin end

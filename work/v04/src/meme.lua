@@ -1,47 +1,64 @@
--- 每个载体六槽，第一槽沿用原有战斗属性 socket，重开不继承。
-local M={}
+-- 槽是唯一物品账本，socket 仅供旧存量对象与第一槽读回。
+local M={capacity=6,open=2}
 function M.slots(w)
     if not w.slots then
         w.slots={}
-        for i=1,6 do w.slots[i]={open=i==1} end
+        for i=1,M.capacity do w.slots[i]={open=i<=M.open} end
+        w.slots[1].item=w.socket
     end
-    w.slots[1].item=w.socket
     return w.slots
 end
-local names={Z='棘甲',X='疾锋'}
+function M.has(w,key)
+    for _,slot in ipairs(M.slots(w)) do
+        if slot.item==key then return true end
+    end
+    return false
+end
+function M.count(w)
+    local n=0
+    for _,slot in ipairs(M.slots(w)) do if slot.item then n=n+1 end end
+    return n
+end
+function M.radius(w,base) return base+(M.has(w,'C') and 240 or 0) end
+M.badges={Z='meme_thorn_amber',X='meme_swift_cyan',C='wheel_vortex_core'}
+local names={Z='棘甲',X='疾锋',C='感能'}
 function M.reset()
     M.reward=nil
-    M.bag,M.hero,M.drops={Z=1,X=1},{},{}
+    M.bag,M.hero={Z=1,X=1,C=1},{}
 end
 M.reset()
 function M.name(k) return names[k] or '空' end
 function M.status()
-    return ('棘甲 x%d · 疾锋 x%d'):format(M.bag.Z,M.bag.X)
+    return ('棘甲 x%d · 疾锋 x%d · 感能 x%d'):format(M.bag.Z,M.bag.X,M.bag.C)
 end
 function M.grant(k) M.bag[k]=M.bag[k]+1 end
-function M.drop(wave)
-    if M.drops[wave] then return end
-    M.drops[wave]=true
-    local k=wave%2==1 and 'Z' or 'X'
+function M.drop(k)
+    if not names[k] then return end
     M.grant(k)
-    M.reward='首杀入包 · '..names[k]..' +1'
+    M.reward='击杀入包 · '..names[k]..' +1'
     M.untilTime=y3.game.current_game_run_time()+2
 end
-function M.rate() return M.hero.socket=='X' and 2 or 1 end
-function M.reduce(damage) return M.hero.socket=='Z' and damage*.5 or damage end
-function M.interval(w,base) return w.socket=='X' and base*.5 or base end
+function M.rate() return M.has(M.hero,'X') and 2 or 1 end
+function M.reduce(damage) return M.has(M.hero,'Z') and damage*.5 or damage end
+function M.interval(w,base) return M.has(w,'X') and base*.5 or base end
 function M.retire(w)
-    if w.socket then M.grant(w.socket);w.socket=nil;M.slots(w) end
+    for _,slot in ipairs(M.slots(w)) do
+        if slot.item then M.grant(slot.item);slot.item=nil end
+    end
+    w.socket=nil
 end
-function M.swap(w,k,hero)
-    local old=w.socket
+function M.swap(w,k,hero,index)
+    local slot=M.slots(w)[index or 1]
+    if not slot or not slot.open then return '尚未开放' end
+    local old=slot.item
     if k=='V' then k=nil end
-    if k==old then return k and '已经装入' or '空槽' end
-    if k and M.bag[k]==0 then return names[k]..'不足' end
-    M.retire(w)
+    if k and (not names[k] or M.has(w,k)) then return '不可重复装入' end
+    if not old and not k then return '空槽' end
+    if k and M.bag[k]<=0 then return names[k]..'不足' end
+    if old then M.grant(old) end
     if k then M.bag[k]=M.bag[k]-1 end
-    w.socket,w.flash=k,nil
-    M.slots(w)
+    slot.item=k
+    w.socket,w.flash=w.slots[1].item,nil
     if w==M.hero then
         if old=='X' or k=='X' then
             hero:set_attr('移动速度',hero:get_attr('移动速度','基础')+(k=='X' and 180 or -180))
@@ -62,9 +79,6 @@ end
 function M.flash(w,msg)
     w.flash,w.expires=msg,y3.game.current_game_run_time()+.48
 end
-function M.label(w,t)
-    return '['..names[w.socket]..']'..(w.flash and t<w.expires and ' '..w.flash or '')
-end
 local function hurt(w,u,source,amount,msg)
     if not u:is_exist() or not u:is_alive() or not require('combat_debug').vulnerable() then return end
     local hp=u:get_hp()
@@ -76,10 +90,10 @@ local function hurt(w,u,source,amount,msg)
     log.info(('[Meme] %s target=%d hp=%g->%g'):format(w.flash,u:get_id(),hp,u:is_alive() and u:get_hp() or 0))
 end
 function M.reflect(w,u,source)
-    if w.socket=='Z' then hurt(w,u,source,24,'反伤') end
+    if M.has(w,'Z') then hurt(w,u,source,24,'反伤') end
 end
 function M.cut(w,t,units,source,near)
-    if w.socket~='X' or t<(w.nextCut or 0) then return end
+    if not M.has(w,'X') or t<(w.nextCut or 0) then return end
     for _,u in ipairs(units) do
         if u:is_exist() and u:is_alive() and near(u:get_point(),w) then
             hurt(w,u,source,12,w==M.hero and '反击' or '切割')

@@ -23,6 +23,14 @@ def adapt(source, before, after):
 adapter = adapt(adapter, "    function u:get_attr(k)", "    u.handle={api_get_unit_attack_interval=function() return 1 end}\n"
                 "    function u:get_common_attack() return self.handle end\n    function u:get_attr(k)")
 adapter = adapt(adapter, "    function u:get_attr(k)", "    u:set_attr('攻击范围',110)\n    u:set_attr('移动速度',210)\n    function u:get_attr(k)")
+# Keep inherited maps on their original monster table and walking construction mode.
+# combat_tests.py and loop_test.lua exercise the actual V07 defaults separately.
+adapter=adapt(adapter,'dofile(mainPath)', '''local legacyTide=require 'tide'
+legacyTide.pick=function() return nil end
+legacyTide.count=function(i) return math.min(i,3) end
+require('combat_debug').total=3
+require('buildings').rules.remote=false
+dofile(mainPath)''')
 # Only the historical pass-through assertions change. Keep the v02 files intact.
 tower = adapt(tower, "not part.spec.blocks", "part.spec.blocks")
 tower = adapt(tower, "assert(wall.lineClear(", "assert(not wall.lineClear(")
@@ -70,6 +78,17 @@ d1=adapt(d1,"key(tab)\n        key('Q')",'''key(tab)
         key('Q')
         assert(wall.kind()=='wall')
         key('ESCAPE')''')
+# 自由建造允许入口、贴边和封路，单位中心和占地仍须保留。
+d1=adapt(d1,"assert(not wall.place(site,function() end),'hidden entry 179')","""assert(wall.place(site,function() end),'hidden entry')
+        wall.cancel()
+        assert(wall.begin(playerObj,h,kind))""")
+d1=d1.replace("foe:set_point(makePt(384,125))","foe:set_point(site)")
+d1=adapt(d1,"'foe 84'","'actor center'")
+d1=adapt(d1,"foe:set_point(makePt(385,125))","foe:set_point(makePt(301,125))")
+d1=adapt(d1,"'entry 180, foe 85'","'foe 1cm outside'")
+d1=adapt(d1,"assert(not ok and why=='采集退路被堵',why or 'tower sealed last route to living wood')","assert(ok,why)")
+d1=adapt(d1,'local function workpoint()', "local function workpoint()\n    require('buildings').rules.remote=false")
+d1=adapt(d1,'    assert(ok,why)\n    assert(wall.wood()==2)\n    wall.cancel()\n    cells(27)','    assert(ok,why)\n    assert(wall.wood()==0)\n    wall.cancel()\n    assert(wall.wood()==2)\n    cells(27)')
 d6 = (here.parent / 'v03/d6_test.lua').read_text(encoding='utf8')
 d6 = adapt(d6,"assert(not ok and why:find('已建满') and wall.wood()==before and wall.count(kind)==limit)",
            '''assert(ok and wall.wood()==before and wall.count(kind)==limit)

@@ -5,8 +5,6 @@ local B = {
     cell = 50,
     limit = 3500,
     pickRadius = 52, heroClearance = 65, enemyClearance = 85,
-    actorGap = 85,
-    entryGap = 180,
     standGap = 160,
     arriveRange = 45,
     interruptRange = 55,
@@ -74,7 +72,7 @@ function B.actionKey(a,selected,busy,quote)
 end
 
 -- 正式目录只读。实例与预览共享本次运行的覆盖，重开不丢失。
-B.rules={showRange=true}
+B.rules={showRange=true,remote=true}
 B.runtime=setmetatable({},{__index=function(runtime,kind)
     local base=B[kind]
     if type(base)~='table' or not base.cols then return end

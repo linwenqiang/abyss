@@ -62,37 +62,18 @@ function M.draw(player,parts,hero,time,step,enemies)
         label:set_pos(x*scale,y*scale)
         label:set_text(value)
     end
-    -- 后侧近战单位的原生红条占用墙顶区域，按投影让出一行。
-    local bodies={}
-    for _,u in ipairs(enemies or {}) do
-        if u:is_exist() and u:is_alive() then
-            local x,y=y3.game.world_pos_to_camera_pos(u:get_point())
-            if x and y then bodies[#bodies+1]={x=x,y=y} end
-        end
-    end
+    -- 建筑只依赖自身世界坐标。拥挤时只将次要文字放到底部，不移动血条。
     local function draw(w,p,offset,hp,maxHp,show)
         local x,y=y3.game.world_pos_to_camera_pos(p)
         if not x or not y or x<0 or x>width or y<=0 or y>=h then return end
-        if w~=meme.hero then
-            local normal=offset
-            for _,body in ipairs(bodies) do
-                local dy=(body.y-y)*1080/h
-                if math.abs(body.x-x)*1080/h<100 and dy>0 and dy<normal+45 then
-                    offset=math.max(offset,math.min(dy+85,(h-y)*1080/h-35))
-                end
-            end
-        end
         x,y=x*1080/h/scale-43,(y*1080/h+offset)/scale
-        local j=1
-        while j<=#placed do
-            local prev=placed[j]
-            if math.abs(x-prev.x)<122 and math.abs(y-prev.y)<44 then
-                y,j=prev.y+44,1
-            else j=j+1 end
+        local crowded=false
+        for _,prev in ipairs(placed) do
+            if math.abs(x-prev.x)<92 and math.abs(y-prev.y)<28 then crowded=true end
         end
-        placed[#placed+1]={x=x,y=y}
+        if w~=meme.hero and show then placed[#placed+1]={x=x,y=y} end
         if show and w~=meme.hero then
-            text(x+43,y+11,('%g/%g'):format(hp,maxHp))
+            text(x+43,y+(crowded and -21 or 11),('%g/%g'):format(hp,maxHp))
         end
         if show then
             local f=math.max(0,math.min(1,hp/maxHp))
@@ -104,8 +85,8 @@ function M.draw(player,parts,hero,time,step,enemies)
             sprite(f<.3 and 'hp_fill_red' or 'hp_fill_green',x+2,y+2,82,7,20,f)
             if f<.3 then sprite('hp_danger_corner',x+90,y-1,14,14,21) end
         end
-        if w.socket then
-            sprite(w.socket=='Z' and 'meme_thorn_amber' or 'meme_swift_cyan',x-23,y-5,22,22,21)
+        for i,slot in ipairs(meme.slots(w)) do
+            if slot.item then sprite(meme.badges[slot.item],i==1 and x-23 or x+104,y-5,22,22,21) end
         end
         local job=w.job
         if job and job.action and job.ticks and job.duration>0 then
@@ -121,8 +102,9 @@ function M.draw(player,parts,hero,time,step,enemies)
     if hero then draw(meme.hero,hero:get_point(),106,hero:get_hp(),hero:get_attr('最大生命'),true) end
     for _,w in ipairs(parts) do
         local show=rules.showHealth or w.hp<w.maxHp
-        if w.hp>0 and (show or w.socket or w.job) then
-            draw(w,y3.point.create(w.x,w.y),w.bow and 132 or 96,w.hp,w.maxHp,show)
+        if w.hp>0 and (show or meme.count(w)>0 or w.job) then
+            local z=w.spec and w.spec.sizeCm and w.spec.sizeCm[3] or (w.bow and 270 or 124)
+            draw(w,y3.point.create(w.x,w.y,z),26,w.hp,w.maxHp,show)
         elseif w.hp==w.maxHp then
             history[w]={tail=1,time=time}
         end
