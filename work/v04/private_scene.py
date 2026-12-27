@@ -25,7 +25,8 @@ def instrument(files, scene, manifest):
     if scene.name=='visual.lua':
         # Drive the same local button handler, with a disposable signal in this copy only.
         replace('camera_panel.lua','return M', '''function M.privateQuit()
-    require('y3.develop.arg').lua_abyss_quit=string.rep('a',32)
+    local args=require 'y3.develop.arg'
+    args.lua_abyss_quit=string.rep('a',32)
     activate{key='quit'}
 end
 return M
