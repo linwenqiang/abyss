@@ -173,9 +173,13 @@ function C.init(ctx)
             local u=list()[1]
             if not u then return settings[key] or default end
             if key=='interval' then return y3.helper.tonumber(u.handle:api_get_unit_attack_interval()) end
+            if key=='speed' and settings==C.hero and meme.rate()==2 then
+                return u:get_attr('移动速度','基础')-180
+            end
             return u:get_attr(attrs[key])
         end
         number(key,label,min,max,step,unit,get,set,function() set(nil) end,'即时',
+            settings==C.hero and key=='speed' and '基础移速，疾锋额外增加 180' or
             settings==C.hero and '建筑者基础值，显示含增益的实值' or '现存及新生巨蝎，显示首只实值')
     end
     local function switch(settings,key,label)

@@ -39,6 +39,12 @@ function M.swap(w,k,hero)
     else
         if old=='Z' then w.maxHp,w.hp=w.maxHp/2,math.max(1,math.floor(w.hp/2)) end
         if k=='Z' then w.maxHp,w.hp=w.maxHp*2,w.hp*2 end
+        if w.job then
+            w.job.hp=w.hp
+            if w.job.action=='维修' then
+                w.job.amount=math.min(w.maxHp-w.hp,math.floor(w.maxHp*w.spec.repairFraction))
+            end
+        end
         if w.lastShot then w.ready=w.lastShot+M.interval(w,w.spec.interval) end
     end
     return k and '已装入 '..names[k] or names[old]..'已回包'

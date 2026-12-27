@@ -34,7 +34,7 @@ function M.init()
             description='现有和新建建筑，降低上限时夹紧当前值',default=B[kind].maxHp,
             get=function() return B.runtime[kind].maxHp end,set=function(v) wall.setMaxHp(kind,v) end}
     end
-    item{id='hp',label='当前耐久',kind='number',unit='点',min=1,max=9999,step=1,
+    item{id='hp',label='当前耐久',kind='number',unit='点',min=1,max=19998,step=1,
         description='选中建筑，不能超过其最大耐久',scope='本局',
         enabled=function() return wall.selection()~=nil,'请先选中建筑' end,
         get=function() local w=wall.selection();return w and w.hp or 0 end,

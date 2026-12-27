@@ -89,6 +89,7 @@ apply('game.defaults')
 local function hit(a,b)
     local d={source_unit=a,target_unit=b,ability=a:get_common_attack(),is_normal_hit=true,
         damage=a:get_attr('物理攻击'),damage_instance={}}
+    function d.damage_instance:get_damage() return d.damage end
     function d.damage_instance:set_damage(value) d.damage=value end
     fireEvent('单位-受到伤害前',d)
     fireEvent('单位-受到伤害时',d)
@@ -313,11 +314,12 @@ cmd('X')
 step(.12)
 assert(scorp:get_hp()==150)
 apply('hero.speed',600)
-assert(h:get_attr('移动速度')==780)
+assert(h:get_attr('移动速度')==780 and R.read('hero.speed')==600)
 cmd('Z')
 assert(h:get_attr('移动速度')==600)
-meme.reflect(meme.hero,scorp,h)
-assert(scorp:get_hp()==126)
+step(1.1)
+scorp:set_point(makePt(-170,105),false)
+assert(hit(scorp,h)==9 and scorp:get_hp()==126 and h:get_hp()==311)
 apply('game.empty')
 cmd('X')
 assert(meme.hero.socket=='Z','missing replacement must leave armor installed')

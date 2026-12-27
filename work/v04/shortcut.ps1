@@ -8,7 +8,7 @@ $root=(Resolve-Path -LiteralPath $Outputs).Path
 $dir=Join-Path $root "V0.5/Y3-Abyss-V05/Native-$Build"
 $target=Join-Path $dir 'Play.cmd'
 $engine='E:\y3\games\2.0\game\Engine\Binaries\Win64\Game_x64h.exe'
-$path=Join-Path $root '开始试玩-V0.5最小构筑8501.lnk'
+$path=Join-Path $root "开始试玩-V0.5最小构筑$Build.lnk"
 $entry=$path
 if(Test-Path -LiteralPath $entry){
     if(!$PreviousBuild -or $PreviousBuild -eq $Build){throw 'Existing shortcut'}

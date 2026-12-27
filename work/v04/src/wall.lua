@@ -980,11 +980,11 @@ local function tick(d,submit)
     end
     if d.ticks then
         -- 用局内时间核对当前工时。零工时到达当帧走同一条复检与结算路径。
-        d.ticks=math.floor((now()-d.startTime+.00001)/STEP)
         local rate=d.action=='拆除' and 1 or meme.rate()
         local t=now()
         d.work=(d.work or 0)+(t-(d.lastWork or d.startTime))*rate
         d.lastWork=t
+        d.ticks=math.floor((d.work+.00001)/STEP)
         if d.work+.00001>=d.duration*STEP then
             if d.action and not submit then
                 -- 同帧伤害可能晚于施工回调，下一帧再验身份与受伤。
@@ -1178,21 +1178,24 @@ end
 -- 同一轮先验证全部近战、读取引擎实扣，待同刻塔箭发出后再统一注销死亡。
 local resolving=false
 function M.resolving() return resolving end
-local tags={}
+local tags,shadows={},{}
 local function drawSockets(t)
     if not owner then return end
+    local shade=projector(shadows,owner,21)
     local mark=projector(tags,owner,22)
     local i=0
     local function tag(w,p,offset)
         i=i+1
         local z=w.socket=='Z'
-        mark(i,p,meme.label(w,t),20,z and 255 or 60,z and 163 or 236,z and 48 or 255,offset)
+        local label=meme.label(w,t)
+        shade(i,p,label,21,14,19,25,offset-1.5)
+        mark(i,p,label,21,z and 255 or 68,z and 181 or 243,z and 54 or 255,offset)
     end
     if meme.hero.socket and live(builder) then tag(meme.hero,builder:get_point(),134) end
     for _,w in ipairs(wall.parts) do
         if w.socket then tag(w,at(w.x,w.y),w.bow and 166 or 130) end
     end
-    for n=i+1,#tags do tags[n]:set_visible(false) end
+    for n=i+1,#tags do tags[n]:set_visible(false);shadows[n]:set_visible(false) end
 end
 function M.defend(t,fight,attacks)
     prune()
@@ -1242,6 +1245,7 @@ end
 function M.reset()
     hide(probes)
     hide(tags)
+    hide(shadows)
     health.hide()
     M.wave(nil)
     history,active={},nil
