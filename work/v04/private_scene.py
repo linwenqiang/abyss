@@ -5,7 +5,7 @@ from pathlib import Path
 
 def instrument(files, scene, manifest, queue=False):
     here=Path(__file__).resolve().parent
-    assert scene.resolve() in (here/'loop_scene.lua',here/'visual.lua',here/'feedback.lua',here/'socket_scene.lua',here/'native_probe.lua',here/'siege_probe.lua')
+    assert scene.resolve() in (here/'loop_scene.lua',here/'world_scene.lua',here/'visual.lua',here/'feedback.lua',here/'socket_scene.lua',here/'native_probe.lua',here/'siege_probe.lua')
     prefix='ab04_'+uuid.uuid4().hex+'_'
     def replace(name,old,new):
         assert files[name].count(old.encode())==1,old
@@ -22,7 +22,7 @@ def instrument(files, scene, manifest, queue=False):
     return .5,.5""")
     replace('camera02.lua','y3.camera.set_moving_with_mouse(player,not panelInput and not panelDrag and not anchor and not preview and settings.edge==1 and settings.speed==0)','y3.camera.set_moving_with_mouse(player,false)')
     replace('wall.lua','local ok,p=pcall(d.player.get_mouse_pos,d.player)','local ok,p=true,at(325,125)')
-    if scene.name in ('socket_scene.lua','native_probe.lua','siege_probe.lua'):
+    if scene.name in ('socket_scene.lua','native_probe.lua','siege_probe.lua','world_scene.lua'):
         replace('camera02.lua','if t>=20 and t<20.5','if t>=0 then return .5,.5 end\n    if t>=20 and t<20.5')
     if scene.name=='loop_scene.lua':
         replace('field_hud.lua','local function cursor()', '''local function cursor()
@@ -31,6 +31,7 @@ def instrument(files, scene, manifest, queue=False):
         replace('camera02.lua','if t>=20 and t<20.5', '''if t>=29 and t<29.21 then return .994,.5 end
     if t>=0 then return .5,.5 end
     if t>=20 and t<20.5''')
+    if scene.name in ('loop_scene.lua','world_scene.lua'):
         replace('main.lua','        enemies[#enemies+1]=u', '''        trace('WATCH_POINT actor=%d',u:get_id())
         local turn=u.set_facing
         u.set_facing=function(self,angle,seconds)

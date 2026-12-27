@@ -37,7 +37,7 @@ local recipes={
         end,
     },
     raid={
-        name='游荡词条精英突袭',direction='北侧',notice=3,duration=18,color={255,112,61},hint='拦截精英 · 击杀掠夺链弧',
+        name='游荡词条精英突袭',direction='南侧',notice=3,duration=18,color={255,112,61},hint='拦截精英 · 击杀掠夺链弧',
         x=-525,y=1260,
         start=function(e,ctx)
             e.unit=ctx.spawn(tide.create('ram','F'),e.x,e.y)

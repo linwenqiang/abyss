@@ -29,20 +29,25 @@ local function line(x,y,a,b,thick,c,alpha,z)
     n:set_pos((x+a)*unit/2,(y+b)*unit/2)
     n:set_ui_size((math.sqrt((x-a)^2+(y-b)^2)+.75)*unit,math.max(1,thick*scale)*unit)
     n:set_widget_relative_rotation(-math.deg(math.atan(b-y,a-x)))
-    n:set_image_color(c[1],c[2],c[3],alpha)
+    n:set_image_color(c[1],c[2],c[3],255)
+    if n.set_alpha then n:set_alpha(math.floor(alpha*100/255+.5)) end
     n:set_visible(true)
 end
 function M.clear()
     for _,n in ipairs(pool) do n:set_visible(false) end
     used=0
 end
-local fields,event={},nil
-function M.reset() M.clear();arrows={};fields={};event=nil end
+local fields,event,gates,resources={},nil,nil,nil
+function M.reset() M.clear();arrows={};fields={};event,gates,resources=nil,nil,nil end
 function M.fire(player,w,p,t)
     local dx,dy=p:get_x()-w.x,p:get_y()-w.y
     local d=math.max(1,math.sqrt(dx*dx+dy*dy))
     local forward=56/d
     arrows[#arrows+1]={x=w.x+dx*forward,y=w.y+dy*forward,a=p:get_x(),b=p:get_y(),start=t}
+end
+function M.zones(entries,nodes,ended)
+    gates,resources=nil,nil
+    if not ended then gates,resources=entries,nodes end
 end
 function M.event(e) event=e and e.phase~='result' and e or nil end
 function M.field(x,y,r,hostile)
@@ -57,10 +62,41 @@ end
 local blue,red,dark,gold={92,238,231},{255,97,89},{3,14,22},{255,214,106}
 function M.draw(player,t,w,r,reason,preview)
     local bosses=require('tide').bosses
-    if not event and #fields==0 and #bosses==0 and not w and #arrows==0 and (used or 0)==0 then return end
+    if not gates and not event and #fields==0 and #bosses==0 and not w and #arrows==0 and (used or 0)==0 then return end
     if not canvas(player) then fields={};return end
     local previous=used or 0
     used=0
+    if gates then
+        local function segment(x,y,u,v,color,thick,alpha)
+            local a,b=project(x,y,4)
+            local p,q=project(u,v,4)
+            line(a,b,p,q,thick,color,alpha,2)
+        end
+        -- 低层、非交互的投影，不写地形、遮挡或碰撞数据。
+        local campX,campY=-260,105
+        for i=0,15 do
+            local a,b=math.pi*(i-.25)/8,math.pi*(i+.25)/8
+            segment(campX+435*math.cos(a),campY+435*math.sin(a),
+                campX+435*math.cos(b),campY+435*math.sin(b),blue,i%4==0 and 3 or 1.5,i%4==0 and 150 or 92)
+        end
+        for _,n in ipairs(resources) do
+            local x,y=n.p:get_x(),n.p:get_y()
+            if not n.rich and n.left>0 and (x-campX)^2+(y-campY)^2>740^2 then
+                for _,sign in ipairs({1,-1}) do
+                    segment(x+sign*75,y+28,x+sign*45,y+60,gold,2,165)
+                    segment(x+sign*45,y+60,x+sign*19,y+60,gold,2,165)
+                end
+            end
+        end
+        for _,p in ipairs(gates) do
+            local x,y=p:get_x(),p:get_y()
+            -- 入口右后方留出怪物出场和血条的空间。
+            for _,s in ipairs({-1,1}) do
+                segment(x+182,y+s*47,x+138,y,dark,6,135)
+                segment(x+182,y+s*47,x+138,y,red,3,200+45*math.sin(t*3))
+            end
+        end
+    end
     if event and event.x then
         local e=event
         local alpha=145+math.floor(60*math.sin(t*5))
@@ -82,10 +118,13 @@ function M.draw(player,t,w,r,reason,preview)
         end
         if e.hx then
             for i=-4,4 do
-                local left,right=e.x-e.hx,e.x+e.hx
-                local x,y=project(left,e.y+e.hy*i/5-85,6)
-                local a,b=project(right,e.y+e.hy*i/5+85,6)
-                line(x,y,a,b,5,e.color,48,3)
+                for _,side in ipairs({-1,1}) do
+                    local edge=e.x+side*e.hx
+                    local y0=e.y+e.hy*i/5
+                    local x,y=project(edge,y0,6)
+                    local a,b=project(edge-side*85,y0+side*56,6)
+                    line(x,y,a,b,3,e.color,132,3)
+                end
             end
         end
     end
@@ -108,7 +147,7 @@ function M.draw(player,t,w,r,reason,preview)
             require('boss_skills').lines(boss.area,function(x,y,a,b,outline)
                 local u,v=project(x,y)
                 local p,q=project(a,b)
-                line(u,v,p,q,outline and 4 or 3,red,outline and 255 or 115,13)
+                line(u,v,p,q,outline and 4 or 2.4,red,outline and 255 or 138,13)
             end)
         end
     end

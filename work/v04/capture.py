@@ -10,7 +10,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
 src=here/'private'/('AbyssV012_'+tag)
-assert proof['scene'] in ('loop_scene.lua','visual.lua','feedback.lua','socket_scene.lua','native_probe.lua','siege_probe.lua')
+assert proof['scene'] in ('loop_scene.lua','world_scene.lua','visual.lua','feedback.lua','socket_scene.lua','native_probe.lua','siege_probe.lua')
 assert proof['source']=={p.name:digest(p) for p in (here/'src').glob('*.lua')}
 assert all(not p.is_junction() and not p.is_symlink() for p in [src,*src.rglob('*')])
 folder=here/'private'/('p0_'+uuid.uuid4().hex)
@@ -27,6 +27,11 @@ s=(folder/'90.session').read_text()
 assert 'workWindows=0 empty=True closed=True' in s and 'input=internal-scene-only' in s
 log=(mp/'script/.log/lua_player01_test_account1.log').read_text(encoding='utf8')
 assert 'ISOLATED_COMPLETE F8' in log and 'FRAME_ERROR' not in log
+if proof['scene']=='world_scene.lua':
+    assert '[error]' not in log and 'FORCED_POINT' not in log
+    for marker in ('ore active','raid active','surge active','skill=line','skill=fan','skill=circle',
+                   'marks=20 trees=14 gate=5','[Loot] 掠夺 · 链弧 +1','RALLY count=4'):
+        assert marker in log,marker
 if proof['scene']=='loop_scene.lua':
     assert '[error]' not in log and log.count('FACING frame=')==32
     assert 'UNLOCK 3' in log and 'UNLOCK 4' in log and 'STATION 采集+链弧+感能 radius=680' in log
@@ -59,8 +64,12 @@ if proof['scene']=='visual.lua':
 screens=Path('E:/y3/games/2.0/game/LocalData/mcp_screenshots')
 if proof['scene']=='socket_scene.lua':
     assert 'HOTZONES actions=4 inventory=6 petals=6 world=pass' in log
-for i in range(1,38 if proof['scene']=='loop_scene.lua' else 11 if proof['scene']=='socket_scene.lua' else 10):
+# The private guard stores the ordinal of the last screenshot request, not its filename.
+shots=[int(line.split('P0SHOT ')[1].split()[0]) for line in log.splitlines() if 'P0SHOT ' in line]
+assert len(shots)==len(set(shots))
+samples=(folder/'window.csv').read_text().splitlines()
+for i in range(1,38 if proof['scene']=='loop_scene.lua' else 17 if proof['scene']=='world_scene.lua' else 11 if proof['scene']=='socket_scene.lua' else 10):
     assert f'P0SIZE {i} 2560 1440' in log
     shutil.copyfile(screens/f"{proof['prefix']}{i:04d}.png",folder/f'e{i}.png')
-    sample=next(x.split(',')[0] for x in (folder/'window.csv').read_text().splitlines() if x.split(',')[1]==str(i))
+    sample=next(x.split(',')[0] for x in samples if x.split(',')[1]==str(shots.index(i)+1))
     shutil.copyfile(folder/f'p{int(sample):03d}.png',folder/f'w{i}.png')

@@ -201,3 +201,25 @@ do
     health.hide()
     tide.reset()
 end
+
+-- 相同地图坐标在五档窗口下点击只移镜，不释放地面指令，也不切换选中态。
+do
+    local geometry,radar,cam=require 'battle_layout',require 'battle_map',require 'camera02'
+    local ww,hh=y3.ui.get_window_width(),y3.ui.get_window_height()
+    local scale=geometry.scale(ww,hh)
+    local width,height=ww*1080/hh/scale,1080/scale
+    local pad
+    for _,n in pairs(uiPool) do
+        if visible(n) and n._intercept and math.abs(n._x-24*scale)<.01 and math.abs(n._y-24*scale)<.01
+            and math.abs(n._w-176*scale)<.01 and n._events['fast:左键-按下'] then pad=n end
+    end
+    assert(pad)
+    local x,y=radar.project(940,105)
+    mouseUi.x,mouseUi.y=x/width,y/height
+    local target,pan= nil,cam.panTo
+    cam.panTo=function(p) target=p end
+    local before=#keys
+    pad._events['fast:左键-按下']()
+    assert(blocked() and #keys==before and target and math.abs(target:get_x()-940)<.01 and math.abs(target:get_y()-105)<.01)
+    cam.panTo=pan
+end

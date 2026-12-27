@@ -1113,3 +1113,42 @@ do
     print('PASS 9201 occupied point fallback, interrupted hand mining, debug clear without loot, speed edit and defeat teardown')
     print('PASS 9201 world events, natural forecast, hand +2, priority farm +2, uninterrupted fallback, interception, retreat, area exit, F8 and reset')
 end
+
+do
+    local map=require 'battle_map'
+    assert(map.direction(900,0)=='东' and map.direction(0,400)=='南' and map.direction(-1,-1)=='西北')
+    assert(select(2,map.project(0,1260))<112 and select(2,map.project(0,-1260))>112)
+    for _,v in ipairs({{0,0},{940,105},{-260,105},{-2175,3190},{3500,-3500}}) do
+        local x,y=map.project(v[1],v[2])
+        assert(x>=30 and x<=194 and y>=30 and y<=194)
+        local point=map.unproject(x,y)
+        assert(math.abs(point:get_x()-v[1])<.01 and math.abs(point:get_y()-v[2])<.01)
+    end
+    apply('game.defaults');apply('game.pause',true);apply('build.instant',true)
+    local w=place('base',-575,325)
+    apply('game.ore');step(4.1)
+    apply('game.index',3);apply('game.jump');step(.1)
+    local function points()
+        local view=state().map
+        local n={}
+        for _,p in ipairs(view.points) do n[p.kind]=(n[p.kind] or 0)+1 end
+        return n,view
+    end
+    local n,view=points()
+    assert(n.hero==1 and n.gate==5 and n.wood==14 and n.ore==1 and n.event==1)
+    assert(n.base==1 and n.elite==2 and n.enemy==4 and view.direction=='东')
+    local h=actors(520010)[1]
+    h:set_point(makePt(1700,50));step(.2)
+    n,view=points()
+    assert(view.direction:find('西') and view.hero.x==1700)
+    apply('game.boss');step(.2)
+    n=points()
+    assert(n.boss==1 and not n.enemy and not n.elite)
+    require('tide').boss.unit:set_hp(0);step(.3)
+    assert(#state().map.points==0)
+    apply('game.restart')
+    n=points()
+    assert(n.hero==1 and n.wood==14 and n.gate==5 and not n.ore and not n.base and not n.event and not n.boss)
+    apply('game.defaults')
+    print('PASS 9201 map inverse, cardinal directions, hero movement, 5 gates, 14 wood, ore, event, structure, squad, boss, victory and reset')
+end

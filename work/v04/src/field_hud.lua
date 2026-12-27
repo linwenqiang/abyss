@@ -105,7 +105,11 @@ return function(player, command)
     place(ui('GameHUD.mini_map.mini_map_o'), 10, 10, 176, 176)
     place(ui('GameHUD.mini_map.mini_map_o.mini_map_1'), 0, 0, 176, 176)
 
-    local updateMap=require('battle_map').new(root)
+    local radar=require 'battle_map'
+    local updateMap=radar.new(root)
+    local mapPad=image(root,images.white,24,24,176,176,55).node
+    mapPad:set_image_color(11,35,42,255)
+    bind(mapPad)
 
     -- Convert #29 top-left design coordinates once. Children inherit the
     -- existing CommandHUD scale, including narrow and ultrawide windows.
@@ -407,6 +411,13 @@ return function(player, command)
         end
         if type(x)=='number' and type(y)=='number' then return x,y end
     end
+    mapPad:add_fast_event('左键-按下',function()
+        consume()
+        local x,y=cursor()
+        if x and not require('camera02').blocked() then
+            require('camera02').panTo(radar.unproject(x*width,y*height))
+        end
+    end)
     local function blocked()
         if y3.game.current_game_run_time() <= untilTime then return true end
         local x,y=cursor()
@@ -453,13 +464,14 @@ return function(player, command)
         layout()
         stats = stats or {}
         currentStage=stage
-        updateMap(scale,stats.event)
+        updateMap(scale,stats.map,width,height)
         eventPanel:set_visible(stats.event~=nil)
         if stats.event then
             local e=stats.event
             eventStripe:set_image_color(e.color[1],e.color[2],e.color[3],255)
             eventLabel:set_text_color(e.color[1],e.color[2],e.color[3],255)
-            setEvent(e.title)
+            local p=stats.map and stats.map.event
+            setEvent(p and (p.arrow..' '..p.direction..'侧'..e.title:sub(#e.direction+1)) or e.title)
             setEventHint(e.hint)
         end
 
@@ -528,7 +540,8 @@ return function(player, command)
         setTideWave(('第 %d/%d 波 · 余敌 %d'):format(wave, totalWaves, stats.alive or 0))
         local waiting=stage=='prep' or stage=='rest'
         early:set_visible(waiting)
-        setTideDir(waiting and '' or stage=='fight' and '东侧来敌' or '')
+        local view=stats.map
+        setTideDir(stage=='fight' and view and view.enemy and (view.arrow..' '..view.direction..'侧来敌') or '')
 
         local q,action=wall.quote(),wall.action()
         confirm(q and '确认'..q.action)

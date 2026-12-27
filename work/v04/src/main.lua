@@ -15,6 +15,7 @@ local meme=require 'meme'
 local round, stage, order, selected = 0, 'boot', 'idle', 'hero'
 local hunting, hits, counters, dest, allow_auto, aim, started
 local book=require 'bestiary'
+local battleMap=require 'battle_map'
 local camera = require 'camera02'
 local wall = require 'wall'
 local grove = require 'grove'
@@ -161,6 +162,7 @@ local function paint()
     info.slot=slot and meme.name(meme.slots(slot)[slot.activeSlot or 1].item) or '不可装入'
     info.boss,info.fraction=tide.status(now())
     info.event=events.snapshot(now())
+    info.map=battleMap.scan(hero,wall.structures(),grove.nodes,entries,enemies,info.event,stage=='win' or stage=='lose')
     info.arming=arming and meme.name(arming)
     info.inventory=meme.status()
     if meme.reward and now()<meme.untilTime then info.inventory=info.inventory..'  '..meme.reward end
@@ -1125,7 +1127,7 @@ local function start()
         command = command,
         state = function()
             return {
-                stage = stage, wave = waveIndex, totalWaves = combat.total, authority=info.authority,event=events.snapshot(now()),
+                stage = stage, wave = waveIndex, totalWaves = combat.total, authority=info.authority,event=events.snapshot(now()),map=info.map,
                 alive = aliveCount(), wood = wall.wood(), structures = wall.count(),
                 selected=selected,category=category,
                 power=info.heroAtk,grid=grid, bounds=bounds, eta=info.eta, spawnPaused = spawnPaused, godMode = combat.hero.god or false, heroHp = hp(hero),
@@ -1184,7 +1186,9 @@ local function start()
         if live(hero) and (selecting() or stage=='fight') then
             events.step(now(),stage,waveIndex,now()-beginAt,spawnPaused)
         end
-        require('tower_ring').event(events.snapshot(now()))
+        local ground=require 'tower_ring'
+        ground.event(events.snapshot(now()))
+        ground.zones(entries,grove.nodes,stage=='win' or stage=='lose')
         if stage=='fight' and live(hero) and tide.boss and combat.canAttack() then
             tide.tick(now(),wall.front,function(n,k)
                 spawnGroup(n,false,k)
