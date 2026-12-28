@@ -66,7 +66,15 @@ if __name__=='__main__':
     if len(sys.argv)>3:
         fail=here/'runs'/sys.argv[3]
         assert 'ISOLATED_COMPLETE NATURAL lose' in (fail/'engine.log').read_text('utf8')
-        assert json.loads((fail/'manifest.json').read_bytes())['source']==pin['gmp']
+        first=json.loads((fail/'manifest.json').read_bytes())
+        assert first['source']=='cf7fed23628428d15211c57c9b7e5adb0727a24f1369e2de60202ee9ecada6e1'
+        assert 'workWindows=0 empty=True closed=True' in (fail/'90.session').read_text()
+        before=here/'runs/p0_edece95d30644dd5'
+        assert json.loads((before/'manifest.json').read_bytes())['source']==first['source']
+        assert 'workWindows=0 empty=True closed=True' in (before/'90.session').read_text()
+        (dest/'预警改前').mkdir(exist_ok=True)
+        for name in ('engine.log','90.session','windows.csv','manifest.json','e6.png','w6.png'):
+            shutil.copyfile(before/name,dest/'预警改前'/name)
         (dest/'旧路线').mkdir(exist_ok=True)
         for name in ('engine.log','90.session','windows.csv','manifest.json','e8.png','w8.png','e9.png','w9.png'):
             shutil.copyfile(fail/name,dest/'旧路线'/name)
@@ -78,5 +86,5 @@ if __name__=='__main__':
 <h2 id="combat">拆招与压力场景</h2><p>私桌副本设置站位、生命和构筑，生产时钟结算技能与伤害。压力计时段不截图。</p>"""
     page+=groups[0]+'<h2 id="waves">自然四波</h2><p>开局 8 木，24 秒准备，10 秒休整。自动路线使用游戏内指令。</p>'+groups[1]
     if len(sys.argv)>3:
-        page+='<h2>反例 · 旧路线第三波失守</h2><p>原路线反复造空壳，已有棘甲和过载未装入。<a href="旧路线/engine.log">战斗记录</a></p><div><a href="旧路线/e8.png">第三波开场<img loading="lazy" src="旧路线/e8.png"></a><a href="旧路线/e9.png">战败<img loading="lazy" src="旧路线/e9.png"></a></div>'
+        page+='<h2>同机位返工 · 仅右图为交付版</h2><p>首轮 348bc20 的细红虚线与首领扇形重叠。交付版改为橙色外圈、金色收缩圈和剩余秒数。</p><div><a href="预警改前/e6.png">改前<img loading="lazy" src="预警改前/e6.png"></a><a href="depth9401/e6.png">改后<img loading="lazy" src="depth9401/e6.png"></a></div><h2>反例 · 首轮 348bc20 旧路线第三波失守</h2><p>原路线反复造空壳，已有棘甲和过载未装入。<a href="旧路线/engine.log">战斗记录</a></p><div><a href="旧路线/e8.png">第三波开场<img loading="lazy" src="旧路线/e8.png"></a><a href="旧路线/e9.png">战败<img loading="lazy" src="旧路线/e9.png"></a></div>'
     (dest/'对照.html').write_text(page,'utf8')
