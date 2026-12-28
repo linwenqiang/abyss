@@ -83,6 +83,7 @@ end
 function M.bolt(p,w,t)
     arrows[#arrows+1]={x=p:get_x(),y=p:get_y(),a=w.x,b=w.y,start=t,bolt=true}
 end
+local ember={255,103,18}
 local blue,red,dark,gold={92,238,231},{255,97,89},{3,14,22},{255,214,106}
 function M.draw(player,t,w,r,reason,preview)
     local bosses=require('tide').bosses
@@ -163,9 +164,15 @@ function M.draw(player,t,w,r,reason,preview)
         for i=1,segments do
             local x,y=edge(i)
             local a,b=edge(i+.78)
-            local color=f.hostile=='heal' and {93,255,149} or f.hostile and red or blue
-            if not dense then line(x,y,a,b,4,color,35,3) end
-            line(x,y,a,b,1.4,color,165,4)
+            if f.hostile=='blast' or f.hostile=='fuse' then
+                local outer=f.hostile=='blast'
+                line(x,y,a,b,outer and 6 or 4,dark,215,14)
+                line(x,y,a,b,outer and 3.8 or 2.2,outer and ember or gold,255,15)
+            else
+                local color=f.hostile=='heal' and {93,255,149} or f.hostile and red or blue
+                if not dense then line(x,y,a,b,4,color,35,3) end
+                line(x,y,a,b,1.4,color,165,4)
+            end
         end
     end
     fields={}

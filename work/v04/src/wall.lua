@@ -1286,6 +1286,7 @@ local function drawSockets(t)
         shade(i,p,label,21,14,19,25,bottom-1.5,nil,left)
         mark(i,p,label,21,heal and 117 or gold and 255 or 68,heal and 255 or gold and 201 or 243,heal and 154 or gold and 86 or 255,bottom,nil,left)
     end
+    depth.warnings(t,pop)
     for j=#receipts,1,-1 do
         local r=receipts[j]
         local age=t-r.start

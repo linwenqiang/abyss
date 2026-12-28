@@ -41,7 +41,7 @@ local spawnPaused = false
 local manual, cleared = {}, false
 
 local function trace(fmt, ...)
-    log.info('[AbyssV012] ' .. string.format(fmt, ...))
+    log.info('[AbyssV014] ' .. string.format(fmt, ...))
 end
 local function now() return y3.game.current_game_run_time() end
 

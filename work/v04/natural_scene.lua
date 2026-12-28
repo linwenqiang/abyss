@@ -9,7 +9,7 @@ do
         farm=point(-925,325),gun=point(-25,125),front=point(225,125),flank=point(225,-125),
         wood=point(-625,-125),rear=point(-25,-125),guard=point(-575,725),
     }
-    local function site(id) return wall.at(sites[id]) end
+    local function site(id) return id=='hero' and meme.hero or wall.at(sites[id]) end
     local function event() return events.snapshot(now()) end
     local function report(tag)
         local farms,slots,duo=0,0,0
@@ -35,7 +35,7 @@ do
         local expansion=0
         for i=3,6 do
             local spent=-(sums['扩槽 '..i] or 0)
-            if stage=='win' then assert(spent==meme.price[i]) end
+            assert(spent>=0 and spent%meme.price[i]==0)
             expansion=expansion+spent
         end
         trace('NATURAL_LEDGER opening=8 ore=%d auto=%d hand=%d construction=%d expansion=%d balance=%d',
@@ -64,6 +64,7 @@ do
         return true
     end
     local function selectSite(id)
+        if id=='hero' then command('HERO');return meme.hero end
         local w=site(id)
         if w then
             clickAt('LEFT',sites[id],w.unit)
@@ -102,7 +103,7 @@ do
     end
     local function orderAttack(t)
         local boss=tide.boss
-        if boss and boss.area then
+        if boss and boss.area and not boss.energy then
             local p=explorer.hero:get_point()
             if tide.inside(boss.area,p:get_x(),p:get_y()) then
                 clickAt('RIGHT',point(-340,p:get_y()>105 and 590 or -380))
@@ -117,6 +118,12 @@ do
                     if u~=input.beast or input.order~='attack' then clickAt('RIGHT',u:get_point(),u) end
                     return
                 end
+            end
+        end
+        for _,u in ipairs(enemies) do
+            if live(u) and tide.get(u).id=='sac' and dist(explorer.hero:get_point(),u:get_point())<900 then
+                if input.beast~=u then clickAt('RIGHT',u:get_point(),u) end
+                return
             end
         end
         if live(input.beast) and input.order=='attack' then return end
@@ -158,27 +165,26 @@ do
         local farm=site('farm')
         if farm and meme.has(farm,'F') and farm.harvesting then capture('double') end
         if t<stamp or input.building then return end
-        stamp=t+.6
+        stamp=t+.3
         if stage=='prep' then
             if t<3 then return end
             if build('farm') or equip('farm','G') or build('gun') or equip('gun','X') or build('front') or build('flank') then return end
         elseif waveIndex>=2 then
+            if equip('hero','X') or equip('hero','E') or equip('hero','Z') or equip('hero','F') then return end
+            if equip('gun','X') or equip('gun','O') or equip('gun','L') or equip('hero','C') then return end
             if stage=='rest' then
                 if not delayed[status] then
                     delayed[status]=true
-                    clickAt('RIGHT',waveIndex==3 and point(-525,425) or point(-260,105))
+                    clickAt('RIGHT',point(-300,105))
                     return
                 end
-                if build('wood') or equip('wood','G') or build('rear') or equip('rear','X') then return end
-                if build('gun') or equip('gun','X') then return end
-                if waveIndex==3 and build('guard') then return end
-                if build('front') or equip('front','Z') or equip('gun','E') then return end
-                if unlock('gun',3) or unlock('gun',4) then return end
+                if unlock('hero',3) or unlock('hero',4) then return end
+                if build('gun') or build('wood') or equip('wood','G') then return end
                 if waveIndex==3 and e and e.phase=='active' then orderAttack(t);return end
-                if build('flank') then return end
+                if unlock('gun',3) or unlock('hero',5) then return end
+                if build('front') or build('flank') then return end
             end
-            if equip('farm','F') or equip('gun','C') or equip('gun','F') then return end
-            if stage=='rest' and waveIndex==4 and (unlock('gun',5) or unlock('gun',6)) then return end
+            if stage=='fight' and not site('gun') and meme.bag.X>0 and build('gun') then return end
         end
         if battling() then orderAttack(t) end
     end
@@ -186,5 +192,5 @@ do
         if done or not beginAt then return end
         local ok,err=xpcall(play,debug.traceback,now()-beginAt)
         if not ok then done=true;trace('FRAME_ERROR %s',tostring(err)) end
-    end,'Natural 9201')
+    end,'Natural 9401')
 end

@@ -177,7 +177,7 @@ internal static partial class Window {
     static int Main(string[] args) {
         try {
             if(args.Length==1 && args[0]=="--self-test") return SelfTest();
-            Need(args.Length==2,"need run folder and digest");
+            Need(args.Length==2 || (args.Length==3 && args[2]=="--endurance"),"need run folder and digest");
             folder=Path.GetFullPath(args[0]);
             string dir=Path.Combine(folder,"AbyssV02_90"), map=dir+"/maps/EntryMap";
             logfile=map+"/script/.log/lua_player01_test_account1.log";
@@ -188,7 +188,7 @@ internal static partial class Window {
             string level=Path.GetFileNameWithoutExtension(gmp);
             Need(Regex.IsMatch(level,@"^[0-9]+$"),"level id");
             Environment.SetEnvironmentVariable("__COMPAT_LAYER","RunAsInvoker");
-            Private30.Run(dir,level);
+            Private30.Run(dir,level,args.Length==3);
             return 0;
         } catch(Exception err) { Console.Error.WriteLine(err); return 1; }
         finally {

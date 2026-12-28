@@ -119,18 +119,25 @@ def locate(outputs=None):
 def prepare(scene, outputs=None, fault='none', capture='paired'):
     need(__debug__, 'assertions required')
     local_env()
-    base = locate(outputs)
+    depth = scene in ('natural9401','depth9401')
+    if depth:
+        version=json.loads((HERE/'9401.json').read_bytes())
+        base=(outputs or ROOT/'outputs')/'V0.14/Y3-Abyss-V014/Native-9401'
+    else:
+        base = locate(outputs)
+        version=dict(proof=PROOF,gmp=GMP,release='9101',project='AbyssV011_9101',commit=BASE)
     proof = base / 'build.json'
-    need(sha(proof) == PROOF, 'Native-9101 manifest changed')
+    need(sha(proof) == version['proof'], 'Native manifest changed')
     meta = json.loads(proof.read_bytes())
-    src = base / 'AbyssV011_9101'
+    src = base / version['project']
     need(not any(p.is_symlink() or p.is_junction() for p in [src, *src.rglob('*')]), 'links in source')
     g, = (src / MAP).glob('*.gmp')
-    need(GMP == meta['gmp'] == sha(g), 'map digest')
+    need(version['gmp'] == meta['gmp'] == sha(g), 'map digest')
     need(meta['source'] == {p.name: sha(p) for p in (HERE.parent / 'v04/src').glob('*.lua')}, 'worktree source differs')
     need(meta['source'] == {p.name: sha(p) for p in (src / MAP / 'script').glob('*.lua')}, 'loose source differs')
-    need(meta['release'] == '9101' and 'Native-9101' in (src/MAP/'script/release_notes.lua').read_text('utf8'), 'release')
-    need(check.sha((VISION / 'Private30.cs').read_text('utf8').encode()) == GUARD, 'review changed guard first')
+    need(meta['release'] == version['release'] and ('Native-'+version['release']) in (src/MAP/'script/release_notes.lua').read_text('utf8'), 'release')
+    guard = 'c6e11869d4141d0656cc8edaa03834ce07c93b7659e7abdc7da8faf081642523' if depth else GUARD
+    need(check.sha((VISION / 'Private30.cs').read_text('utf8').encode()) == guard, 'review changed guard first')
     tag = 'p0_' + uuid.uuid4().hex[:16]
     out = RUNS / tag
     project = out / COPY
@@ -145,6 +152,11 @@ def prepare(scene, outputs=None, fault='none', capture='paired'):
         install.instrument(sc, replace, fault)
     else:
         need(fault == 'none' and capture == 'paired', 'only suite supports faults and capture modes')
+    if depth:
+        replace(sc,'camera02.lua','local function mouse()', 'local function mouse()\n    do return .5,.5 end')
+        replace(sc,'field_hud.lua','local function cursor()', "local function cursor()\n    do return table.unpack(require('battle_layout').probe or {.5,.5}) end")
+        replace(sc,'main.lua','local ok, pt = pcall(explorer.player.get_mouse_pos, explorer.player)','local ok, pt=true,nil')
+        replace(sc,'wall.lua','local ok,p=pcall(d.player.get_mouse_pos,d.player)','local ok,p=true,at(325,125)')
     if scene == 'calibrate':
         replace(sc, 'camera02.lua', 'local function mouse()', 'local function mouse()\n    if true then return .5,.5 end')
         replace(sc, 'field_hud.lua', 'local function states(n,w,h,key)',
@@ -152,7 +164,16 @@ def prepare(scene, outputs=None, fault='none', capture='paired'):
     prefix = 'y3rd_' + tag[3:] + '_'
     with (sc / 'main.lua').open('ab') as f:
         nonce = ','.join(map(str, bytes.fromhex(tag[3:11])))
-        f.write(b'\n' + (HERE / (scene + '.lua')).read_bytes().replace(b'@@PREFIX@@', prefix.encode())
+        route=(HERE.parent/'v04/natural_scene.lua' if scene=='natural9401' else HERE/(scene+'.lua')).read_bytes()
+        if scene=='natural9401':
+            for token in ('debug_registry','AbyssV01Debug','combat.apply','set_hp(','set_attr(','set_point(',
+                          'wall.addWood','wall.setWood','wall.unlock','meme.grant','meme.swap','spawnGroup(',
+                          'INTERNAL_RESET','game.now','game.first','SPACE','set_game_speed',"command('V')"):
+                need(token.encode() not in route,'natural route may not inject '+token)
+        if depth:
+            frame=(HERE.parent/'v04/private_frame.lua').read_bytes().replace(b'PREFIX',prefix.encode())
+            f.write(b'\n'+frame+b'\n')
+        f.write(b'\n' + route.replace(b'@@PREFIX@@', prefix.encode())
                 .replace(b'@@MODE@@', capture.encode()).replace(b'@@RUN_BYTES@@', nonce.encode()))
     shutil.copyfile(VISION / 'pack.cjs', out / 'pack.cjs')
     subprocess.run(['node', 'pack.cjs', check.LIB, COPY], cwd=out, check=True)
@@ -163,10 +184,12 @@ def prepare(scene, outputs=None, fault='none', capture='paired'):
     scripts = check.script_hashes(new[88][1])
     check.match_scripts(scripts, {p.relative_to(project).as_posix(): p.read_bytes()
                                  for p in sc.rglob('*') if p.is_file()})
-    manifest = dict(schema=1, scene=scene, fault=fault, capture=capture, reference=BASE, release=meta['release'], release_commit=meta['commit'],
-                    source=GMP, build=sha(built), tag=tag, prefix=prefix, scripts=len(scripts),
-                    guard=GUARD, only_section=88, assets=len(meta['monsters']) + len(meta['textures']),
+    manifest = dict(schema=1, scene=scene, fault=fault, capture=capture, reference=version['commit'], release=meta['release'], release_commit=meta['commit'],
+                    source=version['gmp'], build=sha(built), tag=tag, prefix=prefix, scripts=len(scripts),
+                    guard=guard, only_section=88, assets=len(meta['monsters']) + len(meta['textures']),
                     tools={p.name: sha(p) for p in HERE.iterdir() if p.suffix in ('.py','.cs','.lua','.csproj')})
+    if depth:
+        manifest.update(route=check.sha(route),frame=check.sha(frame))
     save(out / 'manifest.json', manifest)
     return out, manifest
 
@@ -212,7 +235,7 @@ def run(args):
     m['remaining'] = preflight()
     start = time.perf_counter()
     try:
-        subprocess.run(['dotnet', dll, out, m['build'].upper()], check=True)
+        subprocess.run(['dotnet', dll, out, m['build'].upper(), *(['--endurance'] if args.scene=='natural9401' else [])], check=True)
     finally:
         m['client_s'] = round(time.perf_counter() - start, 3)
         save(out / 'manifest.json', m)
@@ -232,6 +255,10 @@ def run(args):
     log = (out / 'engine.log').read_text('utf8', errors='replace')
     need('ISOLATED_COMPLETE' in log and not re.search(r'FRAME_ERROR|HUD_ERROR|PANEL_ERROR|\[error\]', log), 'scene errors')
     print(f'Captured {out.name} in {m["client_s"]} s. See engine.log for receipts.')
+    if args.scene in ('natural9401','depth9401'):
+        need('driverDesktopClosed=True' in record and 'nosound=1' in record, 'capture driver not closed')
+        need(not (out/'input.csv').exists(),'unexpected input')
+        need('ISOLATED_COMPLETE '+('NATURAL win' if args.scene=='natural9401' else 'DEPTH 12') in log, '9401 route failed')
     if args.scene != 'suite':
         return 0
     seal(out)
@@ -252,7 +279,7 @@ def run(args):
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--outputs', type=Path)
-    p.add_argument('--scene', choices=('probe', 'calibrate', 'suite'), default='suite')
+    p.add_argument('--scene', choices=('probe', 'calibrate', 'suite', 'natural9401','depth9401'), default='suite')
     p.add_argument('--fault', choices=install.FAULTS, default='none')
     p.add_argument('--capture', choices=('paired','fast','legacy'), default='paired')
     action=p.add_mutually_exclusive_group()

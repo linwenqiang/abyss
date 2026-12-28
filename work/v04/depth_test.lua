@@ -81,6 +81,24 @@ for _,key in ipairs{'O','L'} do
     meme.drop(elite);meme.drop(elite)
     assert(meme.bag[key]==1)
 end
+local ui,tips=require 'ui_v4',require 'tooltip'
+local plate=base('')
+meme.turnPage()
+for i,key in ipairs{'O','L'} do
+    local r=ui.inventory[i]
+    local entry=tips.read(r[1]+50,941-r[2]-17,1672,plate)
+    assert(entry[1]:find(meme.name(key)) and entry[5]:find('疾锋'))
+    assert(ui.atlas[meme.badges[key]])
+    meme.swap(plate,key,nil,i)
+    assert(meme.bag[key]==0)
+    for _,s in ipairs(ui.sockets) do
+        if s.v4_index==i then
+            local lines=tips.read(s.center[1]+1,941-s.center[2],1672,plate)
+            assert(lines[1]:find(meme.name(key)) and lines[6]:find('生效中'))
+        end
+    end
+end
+assert(meme.pageKey(3)==nil and meme.pages()==2)
 local w=base('G')
 w.harvesting=true
 local eel,ek=unit('eel')
@@ -105,7 +123,11 @@ tick(12.5,z,{boss});boss.hp=390;cast(13);cast(13.1)
 assert(calls.fin==4 and calls.sac==1 and b.area.shape=='fan')
 local sac=unit('sac',100)
 local other=unit('ram',350)
-D.fuse(sac,14);tick(15.19,z,{other,boss});assert(other.hp==210 and z.hp==100)
+D.fuse(sac,14)
+local warning
+D.warnings(14.5,function(p,label) warning=label end)
+assert(warning=='爆囊 0.7 秒')
+tick(15.19,z,{other,boss});assert(other.hp==210 and z.hp==100)
 tick(15.2,z,{other,boss});assert(other.hp==124 and z.hp==38 and bk.armor==2 and other.p:get_x()==550)
 local spike=base('ZO')
 local foe=unit('ram')

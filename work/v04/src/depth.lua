@@ -18,6 +18,13 @@ end
 D.signal=emit
 function D.reset() blasts={} end
 function D.pending() return #blasts>0 end
+function D.warnings(t,pop)
+    for _,b in ipairs(blasts) do
+        if b.hostile and b.due>t then
+            pop(y3.point.create(b.x,b.y),('爆囊 %.1f 秒'):format(b.due-t),168,0,false,true)
+        end
+    end
+end
 function D.release(u,k)
     if k.cast or k.stunned then
         if u:is_exist() then u:remove_state('禁止移动') end
@@ -254,8 +261,8 @@ function D.tick(t,parts,units,strike,ready)
             end
             burst(b.x,b.y,b.r,b.damage,b.hostile,b.source,units,t)
         else
-            fx.field(b.x,b.y,b.r,b.hostile)
-            fx.field(b.x,b.y,b.r*(b.due-t)/1.2,b.hostile)
+            fx.field(b.x,b.y,b.r,b.hostile and 'blast')
+            fx.field(b.x,b.y,b.r*(b.due-t)/1.2,b.hostile and 'fuse')
         end
     end
     for _,u in ipairs(units) do
