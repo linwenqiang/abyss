@@ -321,7 +321,7 @@ local function automate(w,t)
             log.info('[Grove] '..(count==2 and 'DOUBLE' or 'MULTI')..' +'..gain)
         else meme.flash(w,'自动采集 +'..gain) end
         -- 以原截止点续期，避免逐次积累轮询误差。跨过整轮则重置，不补发。
-        local due=w.harvestAt+e.gatherEvery
+        local due=w.harvestAt+e.gatherEvery*((w.slowUntil or 0)>t and 1.6 or 1)
         w.harvestAt=due>t and due or t+e.gatherEvery
     end
 end

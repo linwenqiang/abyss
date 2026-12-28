@@ -1,6 +1,6 @@
 -- 只在第二个离线进程中注册，不向生产包加入新模因或素材。
 local registry=require 'meme_catalog'
-local variants={'J','K','L','N','P','U'}
+local variants={'J','K','H','N','P','U'}
 for i,key in ipairs(variants) do
     registry.register{
         id='extra'..i,key=key,name='探针'..i,badge='icon_element_cyan',elite='bell',initial=1,
@@ -16,7 +16,7 @@ assert(not pcall(registry.register,{key='Q'}))
 local meme=require 'meme'
 local R=require 'debug_registry'
 local ctl=AbyssV01Debug.command
-assert(#meme.keys==12 and meme.pages()==2 and findUiText('翻页 1/2'))
+assert(#meme.keys==14 and meme.pages()==3 and findUiText('翻页 1/3'))
 local function button(text)
     for _,n in pairs(uiPool) do
         if n._text==text and n._parent and n._parent._intercept then
@@ -27,13 +27,15 @@ local function button(text)
     end
     error('missing '..text)
 end
-button('翻页 1/2')
-assert(findUiText('翻页 2/2'))
+button('翻页 1/3')
+assert(findUiText('翻页 2/3'))
 local hero
 for _,u in pairs(units) do if u:get_key()==520010 then hero=u end end
 for index,key in ipairs(variants) do
-    assert(meme.bag[key]==1 and meme.pageKey(index)==key)
-    local r=require('ui_v4').inventory[index]
+    if index==5 then button('翻页 2/3') end
+    local cell=(index+1)%6+1
+    assert(meme.bag[key]==1 and meme.pageKey(cell)==key)
+    local r=require('ui_v4').inventory[cell]
     local lines=assert(require('tooltip').read(r[1]+50,941-r[2]-17,1672))
     assert(lines[1]:find('探针'..index) and lines[5]:find('修复'))
     fireEvent('键盘-按下:'..key)
@@ -43,7 +45,7 @@ for index,key in ipairs(variants) do
     assert(R.apply('game.extra'..index))
     assert(meme.bag[key]==2)
 end
-button('探针1 ×2')
+button('翻页 3/3');button('翻页 1/3');button('探针1 ×2')
 ctl('KEY_6')
 assert(meme.has(meme.hero,'J'))
 local k=require('tide').elite('J')
@@ -76,4 +78,4 @@ assert(sources==3 and wall.wood()==initial+3)
 meme.retire(farm)
 assert(R.apply('game.empty') and meme.bag.U==0)
 assert(R.apply('game.defaults') and meme.bag.J==1 and meme.page==1)
-print('PASS 9201 injected 7th through 12th memes, hotkeys, help, two bag pages, F8, hero speed, enemy stats, one-time loot, JE and three-source JG reactions')
+print('PASS 9201 injected 9th through 14th memes, hotkeys, help, three bag pages, F8, hero speed, enemy stats, one-time loot, JE and three-source JG reactions')

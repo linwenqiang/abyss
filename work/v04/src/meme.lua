@@ -160,6 +160,9 @@ local function forPlayer(player_id)
         w.socket,w.flash=w.slots[1].item,nil
         -- 只按换装前后的有效差额修改状态。同类多枚的首装、末卸都只结算一次。
         local after=M.effects(w)
+        if not after.reserve then w.rescue,w.fullTicks=nil,nil end
+        if not after.spikes then w.impacts=nil end
+        if not after.seed then w.volley=nil end
         if before.gatherRadius and not after.gatherRadius then w.harvestAt,w.harvesting=nil,nil end
         if w==M.hero then
             local delta=(after.speed or 0)-(before.speed or 0)
@@ -184,6 +187,7 @@ local function forPlayer(player_id)
     end
     function M.description(w)
         local e=M.effects(w)
+        if w.rescue then return '救急囊已充满 · 残血自动释放' end
         if e.gatherRadius then
             if e.loads>1 then return ('%s · %d cm · 每 %g 秒最多采 %d 份'):format(e.loads==2 and '链弧双采' or '多点采集',e.gatherRadius,e.gatherEvery,e.loads) end
             return ('%s · 半径 %d cm%s'):format(w.harvesting and ('自动采集 · 每 %g 秒 1 份'):format(e.gatherEvery) or '采集待机',e.gatherRadius,
@@ -202,6 +206,7 @@ local function forPlayer(player_id)
     end
     local function hurt(w,u,source,amount,msg)
         if not u:is_exist() or not u:is_alive() or not require('combat_debug').vulnerable() then return end
+        amount=amount*require('depth').factor(u,source:get_point(),y3.game.current_game_run_time())
         local hp=u:get_hp()
         if hp<=amount and u.kill_by then u:kill_by(source) else u:set_hp(math.max(0,hp-amount)) end
         if u:is_exist() and u:is_alive() then

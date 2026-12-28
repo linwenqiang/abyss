@@ -1,4 +1,4 @@
-﻿"""Pinned stage-one Y3 payload. Only the repository index is merged."""
+﻿"""Pinned runtime Y3 payload. Only the repository index is merged."""
 import hashlib
 import math
 import subprocess
@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ASSETS = HERE.parents[1] / 'outputs/V0.10/assets'
+ASSETS = HERE.parents[1] / 'outputs/V0.14/assets'
 # The Lua table is the source of runtime and editor data. The accepted models
 # remain an independent lower bound, even when a new type reuses an old pack.
 def registry(script):

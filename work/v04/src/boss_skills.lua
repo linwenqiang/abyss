@@ -56,7 +56,7 @@ function M.skill(b)
 end
 function M.cancel(b)
     if not b.area then return end
-    b.area=nil
+    b.area,b.energy=nil,nil
     if b.unit:is_exist() then
         b.unit:remove_state('禁止转向')
         b.unit:remove_state('禁止移动')
@@ -69,14 +69,27 @@ function M.tick(b,t,target,summon,smash,pose)
     while phases[b.phase+1] and fraction<=phases[b.phase+1].threshold do
         b.phase,b.index,b.rally=b.phase+1,1,t+2.5
         local group=phases[b.phase].summon
-        if group then b.called=true;summon(group.count,group.kind) end
+        if group and group.kind=='fin' and b.kind.id=='boss' then
+            M.cancel(b)
+            local p=u:get_point()
+            local center={x=p:get_x(),y=p:get_y()}
+            b.called,b.next=true,t
+            summon(1,'sac',center)
+            summon(group.count,group.kind,center)
+        elseif group then b.called=true;summon(group.count,group.kind) end
     end
+    if b.kind.stunned then return end
     local skill=M.skill(b)
     if not b.area and t>=b.next and target then
         local p=u:get_point()
         pose.releaseFacing(u)
         b.area=M.area(skill,p:get_x(),p:get_y(),target.x,target.y)
         b.due,b.winding,b.castPhase=t+skill.windup,false,b.phase
+        b.energy=skill.energy
+        if skill.energy then
+            b.area.x,b.area.y=p:get_x(),p:get_y()
+            require('depth').signal('charge',u,t,skill.windup,b)
+        end
         -- 与冻结和站位锁分别持有，移交时成对释放。绝不通过改坐标纠偏。
         u:add_state('禁止移动')
         u:stop()
@@ -104,6 +117,10 @@ function M.status(b,t)
     local hp,max=math.ceil(u:get_hp()),math.ceil(u:get_attr('最大生命'))
     local text=b.area and ('%s %.1f 秒 · 避开红区'):format(b.area.skill.name,math.max(0,b.due-t))
         or b.kind.boss.phases[b.phase].label
+    if b.energy then
+        local n=math.ceil(b.energy/9)
+        text=('吞潮 %.1f 秒 [%s%s] %d/90'):format(math.max(0,b.due-t),string.rep('|',n),string.rep('.',10-n),math.ceil(b.energy))
+    elseif b.kind.stunned then text=require('depth').label(b.kind,t) end
     return ('%s  %d/%d   阶段 %d · %s'):format(b.kind.name,hp,max,b.phase,text),hp/max
 end
 return M

@@ -5,6 +5,7 @@ local meme=require 'meme'
 local tide=require 'tide'
 local effects=require 'tower_ring'
 local tower=require 'tower'
+local depth=require 'depth'
 local health=require 'structure_health'
 local LIMIT, STEP = B.limit,.05
 local players=require 'players'
@@ -1116,6 +1117,8 @@ local function swing(u)
     if prev and t+.00001<prev.ready then return end
     local interval=y3.helper.tonumber(u.handle:api_get_unit_attack_interval())
     if interval<=0 then return end
+    local k=tide.get(u)
+    if k and k.delayed then interval=interval*1.65;k.delayed=nil end
     local swing={time=t,interval=interval,ready=t+interval,seq=prev and prev.seq+1 or 1}
     swings[u]=swing
     return swing
@@ -1232,6 +1235,7 @@ local function apply(w,hit)
     hit.before=w.hp
     hit.actual=math.min(w.hp,hit.actual)
     w.hp=w.hp-hit.actual
+    depth.save(w)
     hit.after,hit.lethal=w.hp,w.hp==0 and hit.before>0
     history[#history+1]=hit
     trace('HIT round=%d t=%.3f source=%d seq=%d target=%d before=%g actual=%g after=%g lethal=%s interval=%g',
@@ -1241,6 +1245,7 @@ end
 
 local function afterHit(w,u,hit)
     local k=tide.get(u)
+    depth.direct(w,u,hit.time,enemies,k and (k.boss or k.id=='ram'))
     local e=k and meme.effects(k)
     if e and e.splash then
         for _,v in ipairs(built.base or {}) do
@@ -1293,6 +1298,11 @@ local function drawSockets(t)
         pop(p,label,offset+14*(1-(w.expires-t)/.48),w.kind=='base' and 46 or 0,
             label:find('修复') or label:find('生机'),meme.effects(w).reflect)
     end
+    for _,u in ipairs(enemies) do
+        local k=tide.get(u)
+        local label=k and live(u) and depth.label(k,t)
+        if label then pop(u:get_point(),label,k.barOffset+112,0,false,true) end
+    end
     if live(builder) then tag(meme.hero,builder:get_point(),134) end
     for _,w in ipairs(wall.parts) do
         tag(w,at(w.x,w.y),130)
@@ -1315,6 +1325,21 @@ function M.front(u,trigger)
 end
 function M.smash(u,area)
     local n=0
+    if area.shape=='line' then
+        local guard,d=nil,math.huge
+        for _,w in ipairs(wall.parts) do
+            if M.valid(w) and tide.inside(area,w.x,w.y) and meme.effects(w).reflect then
+                local r=(w.x-area.x)^2+(w.y-area.y)^2
+                if r<d then guard,d=w,r end
+            end
+        end
+        depth.push(u,area.fx,area.fy,math.min(area.length,math.sqrt(d)))
+        if guard then
+            depth.direct(guard,u,now(),enemies,true)
+            depth.parry(u,guard,now())
+            return
+        end
+    end
     -- 蓄力段已播放，峰值落击。
     for _,w in ipairs(wall.parts) do
         if M.valid(w) and not rules.invincible and tide.inside(area,w.x,w.y) then
@@ -1327,6 +1352,7 @@ function M.smash(u,area)
     if live(builder) and not require('combat_debug').hero.god then
         local p=builder:get_point()
         if tide.inside(area,p:get_x(),p:get_y()) then
+            if area.shape=='fan' then depth.push(builder,area.fx,area.fy,280) end
             local hp=builder:get_hp()-meme.reduce(area.skill.hero)
             if hp<=0 then builder:kill_by(u) else builder:set_hp(hp) end
             M.interrupt(builder)
@@ -1363,6 +1389,7 @@ local function sustain(t,fight)
         if e and e.heal then
             local r=e.healRadius
             if t>=(w.healAt or 0) then
+                depth.store(w,e)
                 w.healAt=t+e.healEvery
                 if live(builder) and distance(at(w.x,w.y),builder:get_point())<=r then restore(builder,meme.hero,e.heal) end
                 for _,v in ipairs(built.base) do
@@ -1434,7 +1461,9 @@ local function aura(t,fight)
                     effects.field(p:get_x(),p:get_y(),e.drainRadius,true)
                     if distance(builder:get_point(),p)<=e.drainRadius then drained=math.max(drained or 0,e.drain) end
                 end
-                if e.devourRadius and t>=(k.nextBite or 0) and require('grove').devour(p,t,e.devourRadius) then
+                if e.devourRadius and t>=(k.nextBite or 0) and depth.guard(wall.parts,p,u,t) then
+                    k.nextBite=t+e.biteEvery
+                elseif e.devourRadius and t>=(k.nextBite or 0) and require('grove').devour(p,t,e.devourRadius) then
                     k.nextBite=t+e.biteEvery
                     trace('DEVOUR actor=%d',u:get_id())
                 end
@@ -1464,8 +1493,24 @@ local function aura(t,fight)
         effects.field(origin:get_x(),origin:get_y(),pulse*(t+heroStats.shockEvery-meme.hero.nextPulse)/.6)
     end
 end
+local function special(w,u,amount,heavy,blast)
+    if rules.invincible or not M.valid(w) then return end
+    local hit={source=u:get_id(),target=w.id,seq=0,time=now(),interval=1,actual=amount}
+    apply(w,hit)
+    M.interrupt(w)
+    if not blast then
+        depth.direct(w,u,hit.time,enemies,heavy)
+        meme.reflect(w,u,w.unit)
+    end
+end
 function M.defend(t,fight,attacks,ended,receive)
     prune()
+    if fight or (not ended and depth.pending()) then
+        resolving=true
+        depth.tick(t,wall.parts,enemies,special,M.ready)
+        resolving=false
+        prune()
+    end
     aura(t,fight)
     local pending={}
     if fight and arrived and not attacks then

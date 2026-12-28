@@ -23,7 +23,7 @@ adapter = adapt(adapter, "    function u:get_attr(k)", "    u:set_attr('攻击�
 # Keep inherited maps on their original monster table and walking construction mode.
 # combat_tests.py and loop_test.lua exercise the actual V07 defaults separately.
 adapter=adapt(adapter,'dofile(mainPath)', '''local legacyTide=require 'tide'
-legacyTide.pick=function() return nil end
+legacyTide.pick=function() local k=legacyTide.manual();k.id='legacy';return k end
 legacyTide.count=function(i) return math.min(i,3) end
 require('combat_debug').total=3
 require('buildings').rules.remote=false

@@ -50,8 +50,26 @@ C.register{
     help={'命中后每跳 350 cm，最多再击 2 敌','普攻或受击时向附近敌人溅射 10','攻击波及 320 cm 内邻近构筑，伤害 6','配疾锋高频，配感能远射减速，配采集双采'},
 }
 
+C.register{
+    key='O',id='overload',name='过载',badge='icon_hammer_red',elite='sac',
+    base={health=1.15},hero={splash=8,splashRadius=180},enemy={health=1.1},
+    help={'耐久 +15% · 棘甲挨三击爆刺','近身溅射 8','生命 +10%，爆囊死后 1.2 秒炸裂','疾锋三射挂爆，链弧分爆，生机满血三拍存救急囊'},
+}
+C.register{
+    key='L',id='siphon',name='汲能',badge='wheel_energy_ring',elite='eel',
+    base={heal=2,healEvery=1,healRadius=120},hero={heal=3,healEvery=1},enemy={heal=2,healEvery=1},
+    help={'每秒修复 2 · 棘甲顶重击减速自修','每秒自愈 3','每秒恢复 2，灯鳗吸附抽速','疾锋截蓄能，链弧传断拍，采集自动护林'},
+}
 -- 三枚以上同时匹配全部子组合。链弧优先于单次溅射，采集和开火相互独立。
 C.reactions={
+    {target='base',need='ZO',set={spikes=true}},
+    {target='base',need='XO',set={seed=true}},
+    {target='base',need='EO',set={reserve=true}},
+    {target='base',need='FO',set={split=true}},
+    {target='base',need='XL',set={cutCast=true}},
+    {target='base',need='ZL',set={riposte=true}},
+    {target='base',need='FL',set={relay=true}},
+    {target='base',need='GL',set={protect=true}},
     {target='base',need='GC',set={gatherRadius=680}},
     {target='base',need='GF',set={loads=2}},
     {target='base',need='EC',set={healRadius=620}},

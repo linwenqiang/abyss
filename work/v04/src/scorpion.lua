@@ -155,7 +155,7 @@ function S.new(nav)
             local block=base and first(layout,base,w,clearance(body))
             d.reason=w.id and '反击' or block and '绕行' or '追人'
             local target=w
-            if block then
+            if block and not (kind and kind.threat and kind.threat.active and real and stalls<2 and require('meme').count(block)==0) then
                 local approach=route(layout,a,block,body)
                 if approach then
                     d.reason=stalls>=2 and '脱困破障' or '破障'
@@ -204,7 +204,7 @@ function S.new(nav)
             if source then score=score+(450+math.min(650,source.actual*14))*(1-(t-source.time)/4) end
             if hot then score=score+350 end
             if (carrier.healAt or 0)>t and effects.heal then score=score+200 end
-            if hot then score=score+(weights.active or 0) end
+            if hot and w.id then score=score+(weights.active or 0) end
             if w.id then
                 if farm(w) then score=score+huntFarm end
                 score=score+(weights.structure or 0)+math.min(weights.durabilityCap or 0,(w.maxHp or 0)*(weights.durability or 0))
@@ -216,14 +216,15 @@ function S.new(nav)
                 if firing then score=score+(weights.fire or 0) end
                 if weights.socket then score=score+weights.socket*meme.count(w) end
             end
-            local contact=w.id and r<=(body.ranged and 110 or body.reach) and canHit(layout,a,w,body)
+            local contact=w.id and r<=(body.ranged and 110 or body.reach)+1e-6 and canHit(layout,a,w,body)
             -- 候补圈未接敌，允许沿相邻空位补防，避免队尾一直挤同一墙角。
             if last and r<=LEASH and not (s.d.waiting and w.id and #layout.parts>1) then score=score*(t-s.d.changed<.45 and 10 or 1.25) end
-            choices[#choices+1]={w=w,score=score,contact=not not contact}
+            choices[#choices+1]={w=w,priority=not not (weights.active and w.id and (hot or effects.reflect and contact)),score=score,contact=not not contact}
         end
         consider(HERO)
         for _,w in ipairs(layout.parts) do if nav.valid(w) then consider(w) end end
         table.sort(choices,function(x,y)
+            if x.priority~=y.priority then return x.priority end
             if x.contact~=y.contact then return x.contact end
             if x.score~=y.score then return x.score>y.score end
             return (x.w.id or 0)<(y.w.id or 0)
@@ -258,7 +259,7 @@ function S.new(nav)
         end
         local contact
         for _,w in ipairs(layout.parts) do
-            if edgeDistance(a,w)<=(body.ranged and 110 or body.reach) then contact=w;break end
+            if edgeDistance(a,w)<=(body.ranged and 110 or body.reach)+1e-6 then contact=w;break end
         end
         if contact~=s.contact then s.contact,s.review=contact,nil end
         for w,r in pairs(s.sources) do

@@ -97,11 +97,12 @@ function T.hurt(u,t)
 end
 function T.charging(u)
     local k=types[u]
-    return k and k.encounter and k.encounter.area
+    return k and (k.cast or k.stunned or k.encounter and k.encounter.area)
 end
 function T.depart(u)
     local k=types[u]
     T.releaseFacing(u)
+    if k then require('depth').release(u,k) end
     if k and k.encounter then
         skills.cancel(k.encounter)
         for i,b in ipairs(T.bosses) do
@@ -116,6 +117,7 @@ function T.die(u,t)
     if not k or k.dying then return end
     T.depart(u)
     k.dying=true
+    if k.id=='sac' then require('depth').fuse(u,t) end
     if u:is_exist() then
         u:play_animation(k.clips.death,1,0,-1,false,true,.05,true)
         corpses[u]=t+k.deathSeconds
@@ -135,6 +137,7 @@ function T.pendingDeaths()
     return n
 end
 function T.reset()
+    require('depth').reset()
     for _,b in ipairs(T.bosses) do skills.cancel(b) end
     T.boss,T.bosses,T.visualDirty=nil,{},nil
     T.reap(math.huge)

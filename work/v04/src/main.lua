@@ -371,6 +371,7 @@ local function release(t)
     info.waveLimit,info.waveRow=combat.total,math.min(waveIndex,combat.total)
     total = combat.count(waveIndex)
     cleared=true
+    require('depth').reset()
     clearEnemies(true)
     cleared=false
     info.authority=nil
@@ -383,6 +384,7 @@ local function release(t)
 end
 
 local function settle(result)
+    require('depth').reset()
     events.reset()
     for _,u in ipairs(enemies) do tide.depart(u) end
     input.arming=nil
@@ -415,6 +417,7 @@ local function finish()
         -- 复用末击的一帧缓冲，让同刻死亡依然优先判败。
         waveIndex,stage,info.waveLimit,info.eta=combat.total,'fight',combat.total,0
     end
+    if stage=='fight' and require('depth').pending() then return end
     if stage=='fight' and info.authority and waveIndex>=combat.total and not combat.infinite and not cleared then
         if not finalKill then
             finalKill=now()
@@ -934,6 +937,10 @@ end
 local function guardHit(_, d)
     local dst=d.target_unit or d.unit
     if wall.authorizedHit(d.source_unit,dst) then return end
+    if tide.get(dst) and d.source_unit then
+        local scale=require('depth').factor(dst,d.source_unit:get_point(),now())
+        if scale~=1 then d.damage_instance:set_damage(d.damage_instance:get_damage()*scale) end
+    end
     if wall.resolve(dst) then
         d.damage_instance:set_damage(0)
         return
@@ -968,6 +975,7 @@ local function on_hit(_, d)
     if not battling() or not d.damage or d.damage <= 0 then return end
     local u, ours = pair(d)
     if not u or not ours then return end
+    require('depth').hit(u,now(),d.damage,meme.effects(meme.hero),explorer.hero)
     meme.splash(u,enemies,explorer.hero,now())
     meme.hero.lastShot=now()
     wall.recordDamage(nil,u,now(),d.damage)
@@ -1201,7 +1209,7 @@ local function start()
         if not wall.resolving() then finish() end
     end)
     reset()
-    y3.timer.loop(.05,function()
+    y3.timer.loop(1/30,function()
         tide.reap(now())
         if live(explorer.hero) and (selecting() or stage=='fight') then
             events.step(now(),stage,waveIndex,now()-beginAt,spawnPaused)
@@ -1210,8 +1218,8 @@ local function start()
         ground.event(events.snapshot(now()))
         ground.zones(entries,grove.nodes,stage=='win' or stage=='lose')
         if stage=='fight' and live(explorer.hero) and tide.boss and combat.canAttack() then
-            tide.tick(now(),wall.front,function(n,k)
-                spawnGroup(n,false,k)
+            tide.tick(now(),wall.front,function(n,k,p)
+                spawnGroup(n,false,k,nil,p)
                 trace('RALLY count=%d',n)
             end,wall.smash)
         end

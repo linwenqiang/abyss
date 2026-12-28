@@ -79,7 +79,7 @@ assert(find('progress_dismantle_stripe') and find('icon_hammer_red'))
 health.hide()
 assert(not visible(fill))
 local badges={}
-for i,k in ipairs(meme.keys) do
+for i,k in ipairs({'Z','X','C','G','O','L'}) do
     meme.slots(w)[i]={open=true,item=k}
     badges[art[meme.badges[k]].id]=true
 end

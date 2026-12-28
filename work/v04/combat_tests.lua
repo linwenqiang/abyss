@@ -15,8 +15,9 @@ end
 assert(state().stage=='prep' and state().eta>23 and state().wood==8)
 for i=1,4 do
     step(i==1 and 23.9 or 10.2)
-    assert(state().wave==i and state().alive==({3,4,6,1})[i])
+    assert(state().wave==i and state().alive==({3,5,8,1})[i])
     kill()
+    if i==2 or i==3 then assert(state().stage=='fight');step(1.25) end
     local bag=require('meme').bag
     assert(bag.G==2 and bag.X==2)
     assert(bag.Z==({0,1,1,2})[i] and bag.E==(i>=2 and 1 or 0))
@@ -43,6 +44,7 @@ for i,n in ipairs{5,10,20,30,30} do
     assert(state().wave==i and state().alive==n)
     if i>=4 then assert(require('tide').boss,'infinite must repeat boss composition, not just count') end
     kill()
+    if require('depth').pending() then step(1.25) end
     assert(state().wave==i+1 and state().stage=='rest')
     assert(not R.apply('game.end'))
 end
@@ -221,7 +223,7 @@ apply('game.now')
 apply('game.total',2)
 apply('game.index',2)
 assert(R.read('game.total')==2 and R.pending('game.total')==nil)
-assert(R.read('game.count')==4 and R.pending('game.count')==nil)
+assert(R.read('game.count')==5 and R.pending('game.count')==nil)
 assert(R.register{id='broken',kind='toggle',category='测试',label='异常',get=function()return true end,set=function()end,reset=function()error('bad reset')end})
 assert(not R.apply('game.defaults') and state().stage=='fight')
 R.unregister('broken')
@@ -272,7 +274,7 @@ for _,mode in ipairs{'自动','立即','暂停'} do
     apply('game.index',2)
     apply('game.jump')
     apply('game.infinite',true)
-    kill()
+    kill();step(1.25)
     assert(state().stage=='rest' and state().wave==3)
     apply('game.pause',mode=='暂停')
     apply('game.total',2)
@@ -594,12 +596,12 @@ do
     assert(tide.inside(area,225,125) and not tide.inside(area,225,350) and not tide.inside(area,600,125))
     local hp0=front.hp
     step(2)
-    assert(front.hp==hp0-94 and back.hp==144 and not tide.boss.area)
+    assert(front.hp==hp0 and back.hp==144 and not tide.boss.area and tide.get(boss).exposed>nowTime+2)
     boss:set_hp(389)
     step(.25)
-    assert(state().alive==5 and tide.boss.called)
+    assert(state().alive==6 and tide.boss.called)
     boss:set_hp(400);step(.1);boss:set_hp(360);step(.2)
-    assert(state().alive==5)
+    assert(state().alive==6)
     boss:set_hp(0)
     step(.25)
     assert(state().stage=='win' and state().authority and state().alive==0)
@@ -883,6 +885,7 @@ do
     ram:set_point(makePt(225,-25))
     local hp=neighbor.hp
     w.hp,w.healAt=5,nowTime+1
+    tide.get(ram).nextCast=nowTime+2 -- 普攻冷却段，单独验证精英链弧
     local blows={{source=ram,target=w}}
     wall.defend(nowTime,true,blows)
     assert(ram._anim=='attack1_x' and w.hp==5 and neighbor.hp==hp,table.concat({ram._anim,w.hp,neighbor.hp,hp},','))
@@ -1093,7 +1096,7 @@ do
     step(4.15)
     assert(tide.boss.area and tide.status(nowTime):find('阶段 1'))
     boss:set_hp(546);step(.1)
-    assert(tide.status(nowTime):find('阶段 2') and state().alive==5)
+    assert(tide.status(nowTime):find('阶段 2') and state().alive==6)
     boss:set_hp(0)
     assert(boss._anim=='die' and not tide.charging(boss))
     apply('game.defaults')
@@ -1244,7 +1247,7 @@ do
     end
     local n,view=points()
     assert(n.hero==1 and n.gate==5 and n.wood==14 and n.ore==1 and n.event==1)
-    assert(n.base==1 and n.elite==2 and n.enemy==4 and view.direction=='东')
+    assert(n.base==1 and n.elite==3 and n.enemy==5 and view.direction=='东')
     local h=actors(520010)[1]
     h:set_point(makePt(1700,50));step(.2)
     n,view=points()
@@ -1365,7 +1368,7 @@ do
             permutations=permutations+1
             return
         end
-        for _,key in ipairs(book.keys) do
+        for _,key in ipairs({'Z','X','C','G','E','F'}) do
             if not used[key] then
                 used[key]=true;slots[depth]={item=key,open=true}
                 visit(depth+1,used)

@@ -57,7 +57,7 @@ assert(wall.decision(enemy).target==w.id)
 meme.swap(meme.hero,'X',hero)
 step(.2)
 local d=wall.decision(enemy)
-assert(d.target==w.id and d.reason=='贴身破障')
+assert(d.target==w.id and d.reason=='贴身破障',table.concat({d.target,w.id,d.reason,d.distance},','))
 print('PASS contact takes priority even after hero counter')
 
 -- 五只从同一波入口出发，观察整个接敌过程，不直接写怪物坐标。

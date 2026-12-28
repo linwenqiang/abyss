@@ -3,6 +3,7 @@ local B=require 'buildings'
 local ring=require 'tower_ring'
 local meme=require 'meme'
 local combat=require 'combat_debug'
+local depth=require 'depth'
 local T={}
 local charged=setmetatable({},{__mode='k'})
 function T.chilled(u,t)
@@ -24,11 +25,12 @@ local function nearest(w,units)
     end
     return best
 end
-local function deal(w,u,t,damage,record)
+local function deal(w,u,t,damage,record,shot)
     if not combat.vulnerable() then return 0 end
     local hp=u:get_hp()
     w.unit:damage{target=u,type='物理',damage=damage,no_miss=true}
     local actual=hp-(live(u) and u:get_hp() or 0)
+    if shot then depth.hit(u,t,actual,shot,w.unit) end
     if record and actual>0 then record(w,u,t,actual) end
     return actual
 end
@@ -37,11 +39,12 @@ local function shoot(w,units,t,record,owner,e)
     if not u then return end
     local impact=u:get_point()
     local spec=w.spec
-    w.lastShot,w.ready=t,t+meme.interval(w,spec.interval)
+    w.lastShot,w.ready=t,t+meme.interval(w,spec.interval)*((w.slowUntil or 0)>t and 1.6 or 1)
     local arc=e.hops
     if arc then ring.arc(y3.point.create(w.x,w.y),impact,t)
     else ring.fire(owner,w,impact,t) end
-    local actual=deal(w,u,t,spec.damage,record)
+    local targets={impact}
+    local actual=deal(w,u,t,spec.damage,record,e)
     local splash=0
     if actual>0 and arc then
         local chill=e.chill and {stats=e,expires=t+e.chill}
@@ -61,7 +64,8 @@ local function shoot(w,units,t,record,owner,e)
             local p=target:get_point()
             ring.arc(impact,p,t)
             impact=p
-            splash=splash+deal(w,target,t,spec.damage*e.arcDamage,record)
+            targets[#targets+1]=p
+            splash=splash+deal(w,target,t,spec.damage*e.arcDamage,record,e.relay and e or nil)
             log.info('[Construct] ARC hop='..i)
         end
     elseif actual>0 and e.splashRadius then
@@ -72,6 +76,7 @@ local function shoot(w,units,t,record,owner,e)
         end
     end
     meme.flash(w,arc and '链弧' or splash>0 and '溅射' or '连射')
+    if actual>0 then depth.shot(w,targets,t,e) end
     log.info(('[Construct] FIRE id=%d actual=%g splash=%g'):format(w.id,actual,splash))
 end
 local function pulse(w,units,t,record,e)
