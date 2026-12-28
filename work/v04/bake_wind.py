@@ -47,7 +47,7 @@ for k in np.where(stem)[0]:
     if size[k,1]<.75 and max(size[k,0],size[k,2])<.8:continue
     q=v.reshape(-1,3,3)[part==k].reshape(-1,3)
     base=q[q[:,1]<q[:,1].min()+.30][:,[0,2]]*100
-    roots.append((*(base.min(0)+base.max(0))*.5,max(33,min(66,np.ptp(base,axis=0).max()*.52))))
+    roots.append((*(base.min(0)+base.max(0))*.5,max(94,min(110,np.ptp(base,axis=0).max()*.62+48))))
 for name in ('Dew','Fronds'):
     v,part,q,_,_=components(name)
     write(name,(nearest(q) if name=='Dew' else winds(q))[part])
@@ -74,7 +74,7 @@ for j,i in np.argwhere(mask.reshape(120,10,120,10).mean((1,3))>.50):
     x,y=int(i*50-2975),int(j*50-2975)
     if not reserved(x,y):cells[x,y]='rock'
 for item in roots:circle('stem',*item)
-for item in [(-580,315,62),(45,355,62)]:circle('fire',*item)
+for item in [(-580,315,96),(45,355,96)]:circle('fire',*item)
 print('roots',len(roots),'cells',len(cells))
 for item in roots:
     assert any(np.hypot(x-item[0],y-item[1])<75 for x,y in cells),item

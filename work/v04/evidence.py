@@ -137,12 +137,18 @@ def first_samples(rows,count):
 def check_scene(proof,log):
     assert log.count('LIVING tick=60')==1
     assert all(log.count('GROTTO model='+str(i))==1 for i in range(134293113,134293128))
-    assert log.count('SCENERY cells=2715')==1
+    assert log.count('SCENERY cells=2821')==1
     assert log.count('GROTTO model=134293109')==2 and log.count('GROTTO model=134293110')==6
     assert all(log.count('GROTTO model='+str(i))==1 for i in [134293111,134293112])
     if proof['scene']=='traverse_scene.lua':
         assert log.count('SOUTH case=')==4 and log.count('OBSTACLE case=')==4
         assert 'ISOLATED_COMPLETE TRAVERSE' in log
+        for case in range(1,5):
+            pan=[float(v) for v in re.findall(rf'PAN case={case} sample=\d+ y=(-?[\d.]+)',log)]
+            assert len(pan)==15 and all(b>a for a,b in zip(pan,pan[1:])) and pan[-1]-pan[0]>500,pan
+            near,side,travel=map(float,re.search(rf'OBSTACLE case={case} near=([\d.]+) side=([\d.]+) travel=([\d.]+)',log).groups())
+            assert near>=40 and side>=40 and travel>=(500 if case<4 else 200),(case,near,side,travel)
+        assert 'PROBE case=1 x=0.5000 y=0.0080 hud=true' in log
     elif proof['scene']=='natural_scene.lua':
         assert 'ISOLATED_COMPLETE NATURAL win' in log and '[error]' not in log and 'FORCED_POINT' not in log
         assert log.count('READY round=')==1 and 'READY round=1' in log and 'wood=8 wave=1 prep=24' in log
