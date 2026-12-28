@@ -46,13 +46,13 @@ for _,fps in ipairs({30,60,120}) do
             assert(q:get_y()>before and math.abs(q:get_x())<.01)
         end
         assert(q:get_y()+850>1000)
-        for i=1,fps do
+        for i=1,5*fps do
             local before=q:get_y()
             clock=clock+1/fps
             tick()
-            assert(q:get_y()>=before and q:get_y()<=850)
+            assert(q:get_y()>=before and q:get_y()<=3500)
         end
-        assert(q:get_y()==850)
+        assert(q:get_y()==3500)
         q=point(0,0)
         panel.captured=true
         local y=q:get_y()

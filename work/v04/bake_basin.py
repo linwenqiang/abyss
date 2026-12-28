@@ -11,22 +11,24 @@ ppm=N/span
 rng=np.random.default_rng(92)
 vertex=np.dtype([('pos','<3f'),('normal','4u1'),('uv','<2f')])
 
-def plane():
-    # A unique apron surrounds the original 1664-square central island.
-    edges=(-80,-24.375,24.375,80)
+def plane(name,edges,height):
+
     points=[]
     for a,b in zip(edges,edges[1:]):
         for c,d in zip(edges,edges[1:]):
             points.extend(((a,c),(b,c),(b,d),(a,c),(b,d),(a,d)))
     stream=np.empty(len(points),dtype=vertex)
     x,z=np.array(points).T
-    stream['pos']=np.c_[x,np.full(len(x),.012),-z]
+    stream['pos']=np.c_[x,np.full(len(x),height),-z]
     stream['normal']=[128,255,128,0]
     xy=np.array(points)
-    stream['uv']=np.interp(xy,edges,[0,192/N,1-192/N,1])
+    if name=='Shelf':
+        local=xy.reshape(-1,6,2)
+        stream['uv']=((local-local.min(axis=1,keepdims=True))/30).reshape(-1,2)
+    else:stream['uv']=(xy+30)/60
     tangent=np.tile(np.array([1,0,0,1,0,0,-1,1],'<i2')*32766,(len(x),1))
     ix=np.arange(len(x),dtype='<u2').reshape(-1,3)[:,[0,2,1]]
-    (field/'AbyssBasalt.mesh').write_bytes(ix.tobytes()+stream.tobytes()+tangent.tobytes())
+    (field/(name+'.mesh')).write_bytes(ix.tobytes()+stream.tobytes()+tangent.tobytes())
 
 def shadow(name):
     data=(field/(name+'.mesh')).read_bytes()
@@ -50,22 +52,21 @@ def noise(k):
     return cv.resize(rng.standard_normal((k,k),dtype='f'),(N,N),interpolation=cv.INTER_CUBIC)
 
 def save(slot,pixels):
-    # Across the rim, sample clean slate in world space, never mirrored prop shadows.
-    # One continuous UV per vertex, one-to-one world density at the centre.
-    axis=np.interp(np.arange(N)+.5,[0,192,N-192,N],[-80,-24.375,24.375,80]).astype('f')
-    xx,zz=np.meshgrid(axis,axis)
-    fade=np.clip((np.maximum(abs(xx),abs(zz))-24.375)/5,0,1)[...,None]
-    clean=raw_tone[...,None]*np.array([10,41,60],'f') if slot=='d' else pixels
-    remote=cv.remap(blur(clean,1.3),(xx+80)*(N/160)-.5,(zz+80)*(N/160)-.5,cv.INTER_LINEAR,borderMode=cv.BORDER_REPLICATE)
-    local=cv.remap(pixels,xx*ppm+N/2-.5,zz*ppm+N/2-.5,cv.INTER_LINEAR,borderMode=cv.BORDER_REPLICATE)
-    # Fade to unpatterned wet rock before the low-density outer apron.
-    edge=np.clip((np.maximum(abs(xx),abs(zz))-23)/3,0,1)[...,None]
-    slate=np.array(dict(d=[10,41,60],n=[128,128,255],m=[191,8,255])[slot],'f')
-    pixels=(local*(1-fade)+remote*fade)*(1-edge)+slate*edge
-    pixels[:2]=pixels[-2:]=pixels[:,:2]=pixels[:,-2:]=dict(d=[10,41,60],n=[128,128,255],m=[191,8,255])[slot]
+    # Wrap a 30 m seamless tile at the same world density as the arena.
+    remote=raw_tone[...,None]*np.array([13,44,62],'f') if slot=='d' else pixels
+    tile=remote[:1088,:1088].copy()
+    for axis in [0,1]:
+        tile=np.swapaxes(tile,0,axis)
+        blend=np.linspace(0,1,64)[:,None,None]
+        tile[:64]=tile[:64]*blend+tile[1024:1088]*(1-blend)
+        tile=np.swapaxes(tile[:1024],0,axis)
+    Image.fromarray(np.clip(tile,0,255).astype('u1')).save(field/('Shelf_'+slot+'.png'))
+    fade=np.clip((np.maximum(abs(x),abs(y))-20)/8,0,1)[...,None]
+    pixels=pixels*(1-fade)+np.tile(tile,(2,2,1))*fade
     Image.fromarray(np.clip(pixels,0,255).astype('u1')).save(field/('AbyssBasalt_'+slot+'.png'))
 
-plane()
+plane('AbyssBasalt',(-30,-24.375,24.375,30),.012)
+plane('Shelf',(-60,-30,0,30,60),.006)
 j,i=np.indices((N,N),dtype='f')
 x,y=(i+.5-N/2)/ppm,-(j+.5-N/2)/ppm
 # Jittered slate joints with a thin chipped shoulder. Only one set of plates over the arena.

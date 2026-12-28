@@ -38,6 +38,7 @@ for index,key in ipairs(variants) do
     local r=require('ui_v4').inventory[cell]
     local lines=assert(require('tooltip').read(r[1]+50,941-r[2]-17,1672))
     assert(lines[1]:find('探针'..index) and lines[5]:find('修复'))
+    ctl('KEY_5') -- explicitly choose the hero slot before equipping by key
     fireEvent('键盘-按下:'..key)
     assert(hero:get_attr('移动速度')==520)
     ctl('V')

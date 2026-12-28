@@ -2,8 +2,8 @@ local lights={}
 return function(player,trace)
     -- Non-targetable, collision-free carriers for the ground and moving batches.
     -- Created only at map boot, outside the round reset path.
-    local function layer(id)
-        local carrier=assert(y3.unit.create_unit(player,520020,y3.point.create(0,0),0))
+    local function layer(id,x,y)
+        local carrier=assert(y3.unit.create_unit(player,520020,y3.point.create(x or 0,y or 0),0))
         carrier:set_name_show_type('无')
         carrier:set_blood_bar_type('无')
         carrier:set_alert_range(0)
@@ -20,6 +20,19 @@ return function(player,trace)
     end
     require('scenery_cells')(require('wall').blockScenery,trace)
     local basalt=layer(134293103)
+    -- Unit carriers outside the camera can be culled independently of their
+    -- meshes. Keep a nearby copy of the same phase-aligned 30 m stone tiles.
+    -- Shelf and forest are static. Neither joins the per-frame wind loop.
+    local sector=134293129
+    for x=-3000,3000,3000 do
+        for y=-3000,3000,3000 do
+            layer(134293128,x,y)
+            if x~=0 or y~=0 then
+                layer(sector,x,y)
+                sector=sector+1
+            end
+        end
+    end
     local banks={}
     for i=1,6 do
         local id=i==1 and 134293104 or 134293113+3*(i-2)

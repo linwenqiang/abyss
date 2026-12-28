@@ -185,6 +185,17 @@ local function forPlayer(player_id)
         end
         return inserted and '已装入 '..M.name(inserted)..(already and '（同类不叠加）' or '') or M.name(removed)..'已回包'
     end
+    -- A world hit identifies a carrier only. Replacing a slot needs its own gesture.
+    function M.insert(w,k,hero)
+        for i,slot in ipairs(M.slots(w)) do
+            if slot.open and not slot.item then
+                local result=M.swap(w,k,hero,i)
+                if slot.item==k then w.activeSlot=i end
+                return result
+            end
+        end
+        return '已解锁槽位已满，请点花瓣槽替换'
+    end
     function M.description(w)
         local e=M.effects(w)
         if w.rescue then return '救急囊已充满 · 残血自动释放' end

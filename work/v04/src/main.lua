@@ -271,6 +271,7 @@ local function reset()
     grove.stop()
     builderVisual.reset()
     wall.reset()
+    input.explicitSlot=nil
     input.arming=nil
     tide.reset()
     pointer.clear()
@@ -389,6 +390,7 @@ local function settle(result)
     require('depth').reset()
     events.reset()
     for _,u in ipairs(enemies) do tide.depart(u) end
+    input.explicitSlot=nil
     input.arming=nil
     wall.wave(nil)
     stage, input.order, input.dest, input.aim = result, 'idle', nil, false
@@ -545,6 +547,7 @@ end
 local function selecting() return stage == 'ready' or stage == 'prep' or stage == 'rest' end
 
 local function command(k,index)
+    input.explicitSlot=nil
     input.pending = {}
     if k == 'INTERNAL_CAMERA' then camera.toggle('camera'); return end
     if k == 'INTERNAL_TOGGLE_GRID' then input.grid=not input.grid; return end
@@ -584,6 +587,7 @@ local function command(k,index)
         local w=input.selected=='hero' and meme.hero or buildingSelected(input.selected) and wall.selection()
         if w and meme.slots(w)[number].open then
             w.activeSlot=number
+            input.explicitSlot=w
             if input.arming then return command(input.arming,number) end
             say('当前槽位 '..number)
         else say('请先点轮盘解锁该槽') end
@@ -785,11 +789,21 @@ local function hoverTick()
     wall.diagnostics(explorer.player,cursor,input.grid,input.bounds,u,(tide.get(u) or book.kinds[book.default]).size)
 end
 
+local function memeHotkey(key)
+    local selected=input.selected=='hero' and meme.hero or buildingSelected(input.selected) and wall.selection()
+    if selected and input.explicitSlot==selected then
+        command(key,selected.activeSlot)
+    else
+        command('PICK_'..key)
+    end
+end
+
 local function click(button, d)
     if not mine(d) or d.blocked or not live(explorer.hero) then return end
     if camera.typing() then camera.escape() end
     if not selecting() and stage ~= 'fight' then return end
     local p = d.pointing_world_pos or d.fallback
+    input.explicitSlot=nil
     if input.arming and button=='RIGHT' then input.arming=nil;input.notice=nil;refresh();return end
     if button=='RIGHT' and input.aim then input.aim=false;refresh();return end
     if button=='RIGHT' and (wall.quote() or wall.action()) then cancelBuild(); return end
@@ -850,7 +864,10 @@ local function click(button, d)
             local key=input.arming
             input.arming,input.focus,input.selected=nil,nil,target and target.kind or 'hero'
             wall.select(target)
-            command(key)
+            if target then
+                say(meme.insert(target,key,explorer.hero))
+                refresh()
+            else command(key) end
             return
         end
         wall.select(target)
@@ -900,13 +917,13 @@ local function queue(button, d, is_unit)
                     local result=wall.unlock(target,socket)
                     say(result)
                     if info.boss then meme.flash(target,result) end
-                    if target.slots[socket].open then target.activeSlot=socket end
+                    if target.slots[socket].open then target.activeSlot=socket;input.explicitSlot=target end
                     refresh()
                 else
                     local active=(target.activeSlot or 1)==socket
                     target.activeSlot=socket
                     if input.arming or active and target.slots[socket].item then command(input.arming or 'V',socket)
-                    else say('当前槽位 '..socket);refresh() end
+                    else input.explicitSlot=target;say('当前槽位 '..socket);refresh() end
                 end
                 input.pending.LEFT={blocked=true}
                 return
@@ -1180,7 +1197,11 @@ local function start()
     local keys={ 'SPACE', 'V', 'KEY_6', 'KEY_7', 'KEY_8', 'KEY_9', 'KEY_0', 'M', 'S', 'B', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
         'NUM_1', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5' }
     for _,a in ipairs(catalog.actions) do keys[#keys+1]=a.key end
-    for _,k in ipairs(meme.keys) do keys[#keys+1]=k end
+    for _,k in ipairs(meme.keys) do
+        y3.game:event('键盘-按下', k, function(_,d)
+            if mine(d) then memeHotkey(k) end
+        end)
+    end
     for _,k in ipairs(keys) do
         y3.game:event('键盘-按下', k, function(_, d) if mine(d) then command(k) end end)
     end

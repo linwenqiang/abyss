@@ -12,9 +12,7 @@ local vx,vy,outAt=0,0,nil
 local status='自动保存'
 local saved,preview,historyStack=nil,nil,{}
 local minDistance,maxDistance=100,4200
--- Keep the field carrier within the camera frustum at the four corners.
--- This is a view constraint only. Build and navigation coordinates stay unchanged.
-local LIMIT=850
+local LIMIT=require('buildings').limit
 local zoom,zoomTarget,overHud
 
 local function now() return y3.game.current_game_run_time() end

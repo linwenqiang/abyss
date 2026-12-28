@@ -23,6 +23,8 @@ def instrument(files, scene, manifest, queue=False):
     return .5,.5""")
     replace('camera02.lua','y3.camera.set_moving_with_mouse(player,edgeArmed and not panelInput and not panelDrag and not anchor and not preview and settings.edge==1 and settings.speed==0)','y3.camera.set_moving_with_mouse(player,false)')
     replace('wall.lua','local ok,p=pcall(d.player.get_mouse_pos,d.player)','local ok,p=true,at(325,125)')
+    if scene.name=='insert_scene.lua':
+        replace('camera02.lua', "player:is_key_pressed('F1')", "require('battle_layout').followProbe")
     if scene.name=='bench_scene.lua':
         replace('scorpion.lua','if #group>1 then spacing.assign(group) end','local since=python.debug_ns_timestamp(); if #group>1 then spacing.assign(group) end; spacing.cost=(python.debug_ns_timestamp()-since)/1e6')
         replace('wall.lua','        attacks=live(builder)', '        local since=python.debug_ns_timestamp(); attacks=live(builder)')

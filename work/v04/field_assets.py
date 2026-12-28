@@ -13,6 +13,10 @@ GROTTO=json.loads((FIELD/'grotto.json').read_bytes())
 MODELS.update({134293104:'Veil',134293105:'Dew',134293106:'Fronds',134293107:'Crags',134293108:'Hearth'})
 MOTION=json.loads((FIELD/'motion.json').read_bytes())
 MODELS.update({134293109:'Wick',134293110:'Spark',134293111:'MistA',134293112:'MistB'})
+MODELS[134293128]='Shelf'
+RIM=json.loads((FIELD/'rim.json').read_bytes())
+assert list(RIM)==[f'Rim{i}' for i in range(8)] and sum(RIM.values())<40000
+MODELS.update({134293129+i:name for i,name in enumerate(RIM)})
 MIX = '6fca116f-f66d-4f4e-8d5f-fe490db75f75'
 
 # Split only at whole connected components, keeping the original one-piece
@@ -28,7 +32,7 @@ for i in range(6):
 def mesh_data(name):
     source,index=WIND.get(name,(name,0))
     data=(FIELD/(source+'.mesh')).read_bytes()
-    n=dict(HollowCairnField=5880,AmberrootField=6820,AbyssBasalt=18,**GROTTO,**MOTION)[source]
+    n=dict(HollowCairnField=5880,AmberrootField=6820,AbyssBasalt=18,Shelf=32,**RIM,**GROTTO,**MOTION)[source]
     assert len(data)==126*n
     if name not in WIND:return data
     groups=(FIELD/(source+'.wind')).read_bytes()
@@ -80,7 +84,8 @@ def register(root,repo):
             path=folder/typ/guid[:2]/('{'+guid+'}')
             if typ=='Texture':
                 slot={'tBaseMap':'d','tNormalMap':'n','tMixMap':'m'}[item.findtext('Name').split('_')[-1]]
-                tex=FIELD/(WIND.get(name,(name,0))[0]+'_'+slot+'.png')
+                source='Rim' if name in RIM else WIND.get(name,(name,0))[0]
+                tex=FIELD/(source+'_'+slot+'.png')
                 item.find('Annotation/MD5').text=bundle.md5(tex.read_bytes())
                 item.find('Annotation/SourcePath').text=tex.name
                 with Image.open(tex) as im:
@@ -146,7 +151,14 @@ def verify(root,repo):
             for x,h,z,u,v in struct.iter_unpack('<3f4x2f',data[2*n:26*n]):
                 assert abs(h-.012)<1e-6
                 for pos,uv in [(x,u),(-z,v)]:
-                    assert abs(uv-{-80:0,-24.375:192/2048,24.375:1856/2048,80:1}[pos])<1e-6
+                    assert abs(uv-(pos+30)/60)<1e-6
+        if name=='Shelf':
+            assert n==96
+            for x,h,z,u,v in struct.iter_unpack('<3f4x2f',data[2*n:26*n]):
+                assert abs(h-.006)<1e-6 and x%30==z%30==0 and u in (0,1) and v in (0,1)
+            for i in range(0,n,6):
+                pane=list(struct.iter_unpack('<3f4x2f',data[2*n+i*24:2*n+(i+6)*24]))
+                assert len({(x-u*30,-z-v*30) for x,_,z,u,v in pane})==1
         assert max(struct.unpack_from('<%dH'%n,data))<n
         for t in struct.iter_unpack('<8h',data[n*26:]):
             for v in (t[:3],t[4:7]):
@@ -156,6 +168,6 @@ def verify(root,repo):
         assert set(slots)=={'tBaseMap','tNormalMap','tMixMap'}
         for slot,guid in slots.items():
             texture,=[i for i in items if i.findtext('GUID')==guid and i.findtext('Name').endswith(slot)]
-            size=256 if name in GROTTO or name in MOTION or name in WIND else (2048 if name=='AbyssBasalt' else 1024)
+            size=512 if name in RIM else 256 if name in GROTTO or name in MOTION or name in WIND else (2048 if name=='AbyssBasalt' else 1024)
             assert struct.unpack_from('<HH',file(texture,'texture').read_bytes(),12)==(size,size)
         print('PASS',name,mid,n//3,'triangles, T4H_B4H and three PBR slots')

@@ -21,7 +21,7 @@ do
         local t=3+(i-1)*2
         at(t,function()
             layout.probe={.5,.5}
-            camera.panTo(point(d[1]*620,d[2]*620))
+            camera.panTo(point(d[1]*3100,d[2]*3100))
         end)
         at(t+.35,function()
             layout.probe={.5+d[1]*.498,.5-d[2]*.498}
@@ -31,5 +31,5 @@ do
             privateFrame(i)
         end)
     end
-    at(20,function() trace('ISOLATED_COMPLETE RIM') end)
+    at(22,function() trace('ISOLATED_COMPLETE RIM') end)
 end

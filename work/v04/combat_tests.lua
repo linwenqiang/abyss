@@ -1312,7 +1312,7 @@ do
     for i=1,18 do wheel(true) end
     step(1);assert(zoomed==1800 and cam.snapshot().distance==4200)
     cam.panTo(makePt(-9000,4500))
-    assert(centered:get_x()==-850 and centered:get_y()==850)
+    assert(centered:get_x()==-3500 and centered:get_y()==3500)
     fireEvent('键盘-按下:F1');fireEvent('键盘-抬起:F1')
     assert(centered:get_x()==-260 and centered:get_y()==105)
     step(.5)
@@ -1582,4 +1582,29 @@ do
         ('mixed same peak count=%d hero=%g monster=%g wall=%g'):format(count,hero:get_hp(),b:get_hp(),w.hp))
     apply('game.defaults')
     print('PASS 9201 simultaneous structure and hero hits precede lethal splash')
+end
+
+do
+    apply('game.defaults');apply('game.pause',true);apply('build.instant',true)
+    local w=place('base',225,125)
+    local p=makePt(225,125)
+    for _,k in ipairs({'Z','X','C','G'}) do meme.grant(k) end
+    local function tap(k)
+        fireEvent('键盘-按下:'..k,{player=playerObj})
+        press(p)
+    end
+    cmd('PICK_Z');press(p)
+    tap('X')
+    local slots=meme.slots(w)
+    assert(slots[1].item=='Z' and slots[2].item=='X','physical hotkey must fill second open slot')
+    local old=meme.bag.C
+    cmd('PICK_C');press(p)
+    assert(meme.bag.C==old and slots[1].item=='Z' and slots[2].item=='X','full must not replace')
+    wall.setWood(40)
+    wall.unlock(w,3)
+    cmd('PICK_C');press(p)
+    assert(slots[3].item=='C' and meme.bag.C==old-1 and slots[1].item=='Z' and slots[2].item=='X')
+    cmd('PICK_G');cmd('KEY_6')
+    assert(slots[2].item=='G' and slots[1].item=='Z' and slots[3].item=='C')
+    print('PASS 9503 world auto-insert 1/2 2/3 full refusal and explicit replacement')
 end
