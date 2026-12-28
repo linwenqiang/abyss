@@ -1,0 +1,12 @@
+{
+  "intent": {
+    "id": "storm.v1", "kind": "map_scene", "role": "雷潮迫使队伍寻找掩体",
+    "signal": "天幕变色后落雷",
+    "tags": ["telegraph"], "criteria": {"warning_min_ms": 2000}
+  },
+  "tracks": {
+    "form": {"zone": "ridge"},
+    "behavior": {"impact_ms": 3000},
+    "feedback": {"warning_ms": 500}
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "intent": {
+    "id":"B4.9501", "kind":"monster", "role":"寒渊骨鲸以体积封路，冲墙后迫使侧移绕背",
+    "signal":"直线浪脊向前卷起时侧移，环潮升起时退到外圈，骨白光环出现时抢攻",
+    "tags":["solid","wall_attack","telegraph","phase_change","arena"],
+    "criteria":{"radius_delta_max":0,"angle_max_deg":0,"warning_min_ms":1200,
+      "phases":["charge","sweep","weak"],"min_hz":27,"crowd":30}
+  },
+  "tracks":{
+    "form":{"footprint_radius":330,"asset":"GlacialDrifter","clips":["idle1","walk","attack1","die"]},
+    "behavior":{"collision_radius":330,"target_deg":180,"impact_ms":1200,"phases":["charge","sweep","weak"]},
+    "feedback":{"facing_deg":180,"warning_ms":0,"phase_cues":["charge","sweep","weak"]}
+  }
+}

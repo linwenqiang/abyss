@@ -1,0 +1,62 @@
+"""Capability-specific interfaces and assertions for the example pool."""
+from math import isfinite
+
+from pipeline import Plugin
+
+
+def number(source, key, *, positive=False):
+    value = source[key]
+    if type(value) not in (int, float) or not isfinite(value) or value < 0 or (positive and value == 0):
+        raise ValueError(f"{key}={value!r}")
+    return value
+
+
+def collision(c, t):
+    delta = abs(number(t["form"], "footprint_radius", positive=True)
+                - number(t["behavior"], "collision_radius", positive=True))
+    limit = number(c, "radius_delta_max")
+    if delta > limit:
+        return f"radius delta {delta} > {limit}"
+
+
+def facing(c, t):
+    target = number(t["behavior"], "target_deg")
+    actual = number(t["feedback"], "facing_deg")
+    limit = number(c, "angle_max_deg")
+    if max(target, actual) >= 360 or limit > 180:
+        return "invalid angle range"
+    error = abs((actual - target + 180) % 360 - 180)
+    if error > limit:
+        return f"facing error {error}° > {limit}°"
+
+
+def warning(c, t):
+    lead = number(t["behavior"], "impact_ms") - number(t["feedback"], "warning_ms")
+    minimum = number(c, "warning_min_ms", positive=True)
+    if lead < minimum:
+        return f"warning lead {lead} ms < {minimum} ms"
+
+
+def clips(c, t):
+    available = t["form"]["clips"]
+    if not isinstance(available, list) or not {"hit", "death"} <= set(available):
+        return "expected hit and death clips"
+
+
+def phases(c, t):
+    expected = c["phases"]
+    if (not isinstance(expected, list) or len(expected) < 2
+            or not all(isinstance(x, str) and x.strip() for x in expected)
+            or len(set(expected)) != len(expected)):
+        return "invalid phase sequence"
+    if expected != t["behavior"]["phases"] or expected != t["feedback"]["phase_cues"]:
+        return f"expected phase and cue order {expected}"
+
+
+POOL = (
+    Plugin("collision", {"solid"}, ("form", "behavior"), collision, ("radius_delta_max",)),
+    Plugin("facing", {"wall_attack"}, ("behavior", "feedback"), facing, ("angle_max_deg",)),
+    Plugin("warning", {"telegraph"}, ("behavior", "feedback"), warning, ("warning_min_ms",)),
+    Plugin("clips", {"mortal"}, ("form",), clips),
+    Plugin("phases", {"phase_change"}, ("behavior", "feedback"), phases, ("phases",)),
+)

@@ -1,0 +1,13 @@
+{
+  "intent": {
+    "id": "burrow.v1", "kind": "monster", "role": "潜地首领二阶段逼迫转移",
+    "signal": "地裂预警，出土后转入狂暴",
+    "tags": ["telegraph", "phase_change"],
+    "criteria": {"warning_min_ms": 750, "phases": ["hidden", "rage"]}
+  },
+  "tracks": {
+    "form": {"anchors": ["rift"]},
+    "behavior": {"impact_ms": 900, "phases": ["hidden", "rage"]},
+    "feedback": {"warning_ms": 150, "phase_cues": ["hidden", "rage"]}
+  }
+}

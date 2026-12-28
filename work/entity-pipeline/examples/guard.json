@@ -1,0 +1,13 @@
+{
+  "intent": {
+    "id": "guard.v1", "kind": "monster", "role": "重甲守卫压迫墙角",
+    "signal": "举锤后可侧移躲避，锤落后有反击窗口",
+    "tags": ["solid", "wall_attack", "telegraph", "mortal"],
+    "criteria": {"radius_delta_max": 4, "angle_max_deg": 8, "warning_min_ms": 400}
+  },
+  "tracks": {
+    "form": {"footprint_radius": 48, "clips": ["hit", "death"]},
+    "behavior": {"collision_radius": 46, "target_deg": 1, "impact_ms": 600},
+    "feedback": {"facing_deg": 359, "warning_ms": 100, "recovery_ms": 350}
+  }
+}
