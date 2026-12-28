@@ -20,6 +20,13 @@ do
         trace('INSERT step=%d via=%s base=%d slots=%s unlocked=%d bagG=%d bagX=%d bagC=%d',i,via,w.id,
             actual,meme.capacityOf(w),meme.bag.G,meme.bag.X,meme.bag.C)
         assert(w==wall.at(p) and actual==items)
+        if i==1 or i==3 then
+            local ui=require 'ui_v4'
+            local width=1920/layout.scale(2560,1440)
+            local r=ui.inventory[i==1 and 1 or 2]
+            layout.probe={.5+(r[1]+r[3]/2-ui.canvas[1]/2)/width,1-(r[2]+r[4]/2)/ui.canvas[2]}
+            at(.8,function() layout.probe={.5,.5} end)
+        end
         at(.3,function() privateFrame(i) end)
     end
     at(2,function()

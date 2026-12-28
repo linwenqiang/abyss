@@ -42,7 +42,14 @@ for name in ['Private30.cs','Window.cs','Probe.csproj']:
     (vision/name).write_text(data,encoding='utf8')
 subprocess.run(['dotnet','build',vision/'Probe.csproj','-c','Release','-o',vision/'bin/app','-p:NuGetAudit=false'],check=True)
 wait_idle()
-subprocess.run(['dotnet',vision/'bin/app/Probe.dll',folder,proof['gmp'].upper(),*mode],check=True)
+cmd=['dotnet',vision/'bin/app/Probe.dll',folder,proof['gmp'].upper(),*mode]
+if proof['scene']=='sound_scene.lua':
+    from sound_meter import observe
+    with subprocess.Popen(cmd) as guard:
+        observe(folder,guard)
+        assert guard.wait()==0
+else:
+    subprocess.run(cmd,check=True)
 s=(folder/'90.session').read_text()
 assert 'workWindows=0 empty=True closed=True' in s and 'input=internal-scene-only' in s
 log=(mp/'script/.log/lua_player01_test_account1.log').read_text(encoding='utf8')

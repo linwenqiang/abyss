@@ -6,6 +6,10 @@ do
         trace('SOUNDPROBE channel=%s bg=%s',tostring(GameAPI.get_battle_volume()),tostring(GameAPI.get_bgm_volume()))
         assert(GameAPI.get_battle_volume()==0 and GameAPI.get_bgm_volume()==0)
         trace('SOUNDPROBE enabled=%s',tostring(GameAPI.get_battle_bgm_state()))
+        for _,key in ipairs({100001,112951,112978,100198,129149,100005,100021,100219,100350,100008,100013,99999999}) do
+            local ok,value=pcall(GameAPI.audio_key_to_str,key)
+            trace('SOUNDKEY id=%s ok=%s value=%s',key,tostring(ok),tostring(value))
+        end
         local localPlayer=y3.player.get_local()
         trace('SOUNDPROBE owner=%s local=%s',tostring(explorer.player:get_id()),tostring(localPlayer:get_id()))
         GameAPI.set_battle_music_volume(player,2)

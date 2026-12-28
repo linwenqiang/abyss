@@ -290,7 +290,7 @@ return function(player, command)
             local k=meme.pageKey(i)
             icon:set_visible(k~=nil)
             if not k then state(false,false);count('');hint('');return end
-            icon:set_image(art[badges[k]].id)
+            if icon.lastBadge~=k then icon:set_image(art[badges[k]].id);icon.lastBadge=k end
             local picked=arming==meme.name(k)
             state(meme.bag[k]>0,picked)
             count(meme.name(k)..' ×'..meme.bag[k])
@@ -317,7 +317,7 @@ return function(player, command)
                 glow:set_visible(not not target)
                 glow:set_image(k and meme.catalog[k].base.reflect and not arming and art.wheel_petal_glow_amber.id or art.wheel_petal_glow_cyan.id)
                 badge:set_visible(k~=nil and k~=false)
-                if k then badge:set_image(art[badges[k]].id) end
+                if k and badge.lastBadge~=k then badge:set_image(art[badges[k]].id);badge.lastBadge=k end
                 local active=target and not target.enemy and (target.activeSlot or 1)==s.v4_index
                 local titleText=arming and '装入' or k and meme.name(k) or target and target.enemy and '空' or tostring((s.v4_index+4)%10)
                 title(target and ((active and '◆ ' or '')..titleText) or '')
@@ -382,6 +382,8 @@ return function(player, command)
     local card=image(root,images.white,0,0,tips.width,tips.height,120).node
     card:set_image_color(8,20,31,248)
     card:set_visible(false)
+    local tipIcon=image(card,nil,14,0,27,27,3).node
+    tipIcon:set_ui_9_enable(false)
     local stripe=image(card,images.white,0,0,3,tips.height,1).node
     stripe:set_image_color(73,211,198,255)
     local lines={}
@@ -464,13 +466,18 @@ return function(player, command)
             else lines[1]:set_text_color(255,213,130,255) end
             local h=#tip*31+20
             local left,bottom=tips.anchor(x*width,width,height,h,isWorld and y*height,require('structure_health').layout)
+            tipIcon:set_visible(tip.badge~=nil)
+            if tip.badge then
+                tipIcon:set_image(art[tip.badge].id)
+                tipIcon:set_pos(14*scale,(h-39)*scale)
+            end
             card:set_pos(left*scale,bottom*scale)
             card:set_ui_size(tips.width*scale,h*scale)
             stripe:set_ui_size(3*scale,h*scale)
             for i,n in ipairs(lines) do
                 n:set_visible(tip[i]~=nil)
                 if tip[i] then
-                    n:set_pos(17*scale,(h-10-i*31)*scale)
+                    n:set_pos((i==1 and tip.badge and 48 or 17)*scale,(h-10-i*31)*scale)
                     n:set_text(tip[i])
                 end
             end

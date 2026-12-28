@@ -50,8 +50,18 @@ function Start-AbyssSession {
         ',lua_dummy@sp ce" --plugin-config=Plugins-PyQt'
     $logPath = Join-Path $scriptDir '.log\abyss_exit.log'
     $client = $null
+    $mix = $null
+    $track = Join-Path $scriptDir "abyss_mix_$token.txt"
+    $source = Join-Path $PSScriptRoot 'CampMix.cs'
     try {
         $client = Start-Process -FilePath $game -WorkingDirectory ([IO.Path]::GetDirectoryName($game)) -ArgumentList $opts -PassThru
+        if ([IO.File]::Exists($source)) {
+            try {
+                Add-Type -Path $source
+                $mix = [CampMix]::new()
+                $mix.Start($track,$false)
+            } catch { Write-AbyssEvent $logPath 'MIX_UNAVAILABLE' }
+        }
         Watch-AbyssSession $client $signal $token $logPath
         Write-AbyssEvent $logPath 'EXIT'
     }
@@ -60,7 +70,12 @@ function Start-AbyssSession {
         throw
     }
     finally {
+        if ($mix) {
+            $mix.Dispose()
+            Write-AbyssEvent $logPath "MIX $($mix.State) blocks=$($mix.Blocks) peak=$($mix.Peak)"
+        }
         if ($client) { $client.Dispose() }
+        if ([IO.File]::Exists($track)) { [IO.File]::Delete($track) }
         if ([IO.File]::Exists($signal)) { [IO.File]::Delete($signal) }
     }
 }

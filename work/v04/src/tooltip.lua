@@ -47,7 +47,7 @@ function T.read(x,y,width,carrier,quote,busy,arming)
     if not k then return end
     local d=meme.catalog[k].help
     return {meme.name(k)..'   [ '..k..' ]     背包 × '..meme.bag[k],
-        '【装在基础构筑】'..d[1],'【装在人物】'..d[2],'【敌方携带】'..d[3],'【双槽联动】'..d[4],status}
+        '【装在基础构筑】'..d[1],'【装在人物】'..d[2],'【敌方携带】'..d[3],'【双槽联动】'..d[4],status,badge=meme.badges[k]}
 end
 -- 先取可操作对象，再取其下方的事件区域。提示与点击共用命中测试。
 function T.world(p,u,t,event,entries,hero)
