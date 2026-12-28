@@ -59,6 +59,7 @@ function Start-AbyssSession {
             try {
                 Add-Type -Path $source
                 $mix = [CampMix]::new()
+                $mix.Load((Join-Path $PSScriptRoot 'samples'))
                 $mix.Start($track,$false)
             } catch { Write-AbyssEvent $logPath 'MIX_UNAVAILABLE' }
         }

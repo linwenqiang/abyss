@@ -17,6 +17,7 @@ def instrument(folder,name,source,bench=False):
         var token=System.Text.RegularExpressions.Regex.Match(cmd.ToString(),@"lua_abyss_quit@([a-f0-9]{32}),").Groups[1].Value;
         Need(token.Length==32,"missing session token");
         var track=Path.Combine(dir,"maps","EntryMap","script","abyss_mix_"+token+".txt");
+        mix.Load(Path.Combine(Path.GetDirectoryName(dir),"samples"));
         mix.Start(track,true);
 '''+start).replace(end,end+r'''
         mix.Dispose();

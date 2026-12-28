@@ -192,7 +192,7 @@ def build(outputs, tag, scene=None, queue=False, scratch=None):
     assert len(textures)==63
     header = root / 'header.project'
     meta = json.loads(header.read_bytes())
-    meta.update(project_name='AbyssV016', project_id=211563490203674704987853668231905189601)
+    meta.update(project_name='AbyssV016', project_id=211563490203674704987853668231905189602)
     header.write_text(json.dumps(meta, ensure_ascii=False, indent=4), encoding='utf8')
     sc = root / MAP / 'script'
     (sc / '.log').mkdir()

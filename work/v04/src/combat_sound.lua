@@ -7,7 +7,7 @@ local bank={
     expose={100013,49,.5}
 }
 local owner,ready,seen=nil,{},{}
-local cooldown={wood=.36,build=.25,shot=.115}
+local cooldown={wood=.36,build=.25,shot=.115,line=0,fan=0,warning=0,cut=.16,slot=.08,insert=.07,ore=.65,fuse=.32,overload=.14,breakwall=.25,wave=1,win=1,lose=1,eel=.22,injury=.25,cancel=0,hurt=.10}
 local stream
 function M.setup(player)
     owner,ready=player,{}
@@ -19,6 +19,19 @@ function M.setup(player)
         local root=script_path:match('^(.-)%?')
         if root then stream=io.open(root:gsub('[/\\]+$','')..'/abyss_mix_'..token..'.txt','ab') end
         if stream then stream:write('camp\n');stream:flush() end
+    end
+end
+-- Gameplay time only. The area object is unique to one cast.
+function M.warn(area,t)
+    if area and not area.audioStarted then
+        area.audioStarted=true
+        M.play(area.shape=='line' and 'line' or area.shape=='fan' and 'fan' or 'warning',nil,t)
+    end
+end
+function M.cancel(area)
+    if area and area.audioStarted then
+        area.audioStarted=nil
+        if stream then stream:write('cancel\n');stream:flush() end
     end
 end
 function M.play(key,p,t)

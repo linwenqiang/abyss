@@ -42,3 +42,21 @@ audio.setup(nil)
 io.open=original
 assert(stream[1]=='camp\n' and #stream==14)
 print('PASS 8 distinct badges, 8 collocated labels clear of health bar, bounded placement, camp and 13 throttled cues')
+io.open=function() return {write=function(_,...) stream[#stream+1]=table.concat({...}) end,flush=function() end,close=function() end} end
+audio.setup({})
+audio.play('charge',nil,5)
+local area={shape='circle'}
+audio.warn(area,5.3)
+audio.warn(area,5.31)
+audio.cancel(area)
+assert(table.concat(stream,'',#stream-2)=='charge\nwarning\ncancel\n')
+for _,key in ipairs({'line','fan'}) do
+    audio.warn({shape=key},6)
+    assert(stream[#stream]==key..'\n')
+end
+for _,key in ipairs({'win','lose','injury','overload','cut','slot','insert','wave','ore','fuse','breakwall','eel'}) do
+    audio.play(key,nil,8)
+    assert(stream[#stream]==key..'\n')
+end
+io.open=original
+print('PASS warning not suppressed by 0.9 s charge, per cast once, cancel and gameplay cues')

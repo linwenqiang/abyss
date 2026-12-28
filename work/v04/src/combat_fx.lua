@@ -50,7 +50,7 @@ function F.expose(u,t)
     audio.play('expose',p,t)
 end
 function F.charge(u,t,id)
-    audio.play(id=='eel' and 'snap' or 'charge',u:get_point(),t)
+    audio.play(id=='eel' and 'eel' or 'charge',u:get_point(),t)
 end
 function F.blast(b,t)
     local p=y3.point.create(b.x,b.y)
@@ -58,6 +58,8 @@ function F.blast(b,t)
         particle(101734,p,1.32,.43)
         particle(105180,p,1.4,.36)
         audio.play('blast',p,t)
+    else
+        audio.play('overload',p,t)
     end
     push('blast',b.x,b.y,t,b.hostile and violet or cyan,b.r)
 end
@@ -261,7 +263,6 @@ local function cast(b,t,x,y)
     if not a then return end
     if not a.lit then
         a.lit=true
-        audio.play('charge',b.unit:get_point(),t)
         particle(105630,b.unit,.82,math.min(.85,a.skill.windup))
     end
     local f=math.max(0,1-math.max(0,b.due-t)/a.skill.windup)

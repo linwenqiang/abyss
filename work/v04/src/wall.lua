@@ -144,6 +144,7 @@ function M.unlock(w,i,player_id)
     if who.account.balance<cost then return ('还差 %d 建材'):format(cost-who.account.balance) end
     who.account.credit(-cost,'扩槽 '..i)
     w.slots[i].open=true
+    require('combat_sound').play('slot',nil,now())
     return ('解锁第 %d 槽 (-%d 建材)'):format(i,cost)
 end
 function M.ledger(player_id) return slot(player_id).account.entries end
@@ -1233,6 +1234,7 @@ local function resolveMelee(t,pending)
     for _,a in ipairs(pending) do
         if not live(builder) then break end
         local actual,before,after=deal(a.source,builder,'真实',a.damage)
+        if actual>=50 then require('combat_sound').play('injury',nil,t) end
         a.received=actual>0
         if a.received then fx.hit(a.source,tide.get(a.source),builder:get_point(),t) end
         trace('MELEE_PEAK source=%d seq=%d t=%.3f due=%.3f before=%.2f actual=%.2f after=%.2f',
@@ -1281,7 +1283,10 @@ local function apply(w,hit)
     history[#history+1]=hit
     trace('HIT round=%d t=%.3f source=%d seq=%d target=%d before=%g actual=%g after=%g lethal=%s interval=%g',
         round,hit.time,hit.source,hit.seq,w.id,hit.before,hit.actual,w.hp,tostring(hit.lethal),hit.interval)
-    if hit.lethal then w.state='已摧毁' end
+    if hit.lethal then
+        w.state='已摧毁'
+        require('combat_sound').play('breakwall',nil,now())
+    end
 end
 
 local function afterHit(w,u,hit)
@@ -1402,6 +1407,7 @@ function M.smash(u,area)
             if area.shape=='fan' then depth.push(builder,area.fx,area.fy,280) end
             local hp=builder:get_hp()-meme.reduce(area.skill.hero)
             fx.number(p,builder:get_hp()-math.max(0,hp),false,now())
+            if builder:get_hp()-hp>=50 then require('combat_sound').play('injury',nil,now()) end
             if hp<=0 then builder:kill_by(u) else builder:set_hp(hp) end
             M.interrupt(builder)
             meme.reflect(meme.hero,u,builder)

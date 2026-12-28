@@ -56,6 +56,7 @@ function M.skill(b)
 end
 function M.cancel(b)
     if not b.area then return end
+    require('combat_sound').cancel(b.area)
     b.area,b.energy=nil,nil
     if b.unit:is_exist() then
         b.unit:remove_state('禁止转向')
@@ -85,6 +86,7 @@ function M.tick(b,t,target,summon,smash,pose)
         pose.releaseFacing(u)
         b.area=M.area(skill,p:get_x(),p:get_y(),target.x,target.y)
         b.due,b.winding,b.castPhase=t+skill.windup,false,b.phase
+        require('combat_sound').warn(b.area,t)
         b.energy=skill.energy
         if skill.energy then
             b.area.x,b.area.y=p:get_x(),p:get_y()

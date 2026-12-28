@@ -1,3 +1,4 @@
+y3={game={current_game_run_time=function() return 1 end}}
 package.path='src/?.lua;'..package.path
 local m=require 'meme'
 for _,key in ipairs(m.keys) do

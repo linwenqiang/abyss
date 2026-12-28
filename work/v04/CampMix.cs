@@ -28,10 +28,10 @@ public sealed class CampMix : IDisposable {
     [DllImport("winmm.dll")] static extern int waveOutReset(IntPtr h);
     [DllImport("winmm.dll")] static extern int waveOutClose(IntPtr h);
     readonly Dictionary<string,double[]> bank=new Dictionary<string,double[]>();
-    readonly Random rng=new Random(9601);
+
     readonly List<Voice> voices=new List<Voice>();
-    class Voice { public double[] clip; public int index; }
-    double air,swell;
+    class Voice { public double[] clip; public double index,speed,gain; public int layer,fade=-1; public string key; }
+
     long clock;
     bool camp;
     volatile bool stop;
@@ -39,57 +39,114 @@ public sealed class CampMix : IDisposable {
     public int Peak {get; private set;}
     public int Blocks {get; private set;}
     public string State {get; private set;}="idle";
-    public CampMix(){
-        Clip("shot",.145,740,125,.53,.10);
-        Clip("wood",.15,285,172,.32,.095);
-        Clip("build",.36,163,84,.24,.115);
-        Clip("fin",.18,422,94,.7,.07);
-        Clip("ram",.50,155,43,.55,.16);
-        Clip("bell",.27,474,235,.17,.085);
-        Clip("charge",.83,65,272,.42,.093,true);
-        Clip("burst",.84,182,46,.66,.165);
-        Clip("blast",.47,370,61,.80,.125);
-        Clip("hurt",.12,186,87,.75,.065);
-        Clip("death",.48,193,49,.52,.09);
-        Clip("snap",.18,672,167,.42,.08);
-        Clip("expose",.37,455,731,.18,.065);
-    }
-    void Clip(string name,double seconds,double start,double end,double hiss,double level,bool rise=false){
-        var clip=bank[name]=new double[(int)(Rate*seconds)];
-        double phase=0,low=0;
-        for(int i=0;i<clip.Length;i++){
-            double x=(double)i/clip.Length;
-            phase+=2*Math.PI*(end+(start-end)*(rise?1-x*x:Math.Exp(-6*x)))/Rate;
-            low+=(2*rng.NextDouble()-1-low)*(.32-.21*x);
-            double body=.69*Math.Sin(phase)+.31*Math.Sin(phase*2.038);
-            double env=(1-Math.Exp(-i/68.0))*(rise?x:Math.Exp(-4*x))*Math.Min(1,(1-x)*12);
-            clip[i]=level*env*((1-hiss)*body+hiss*low*1.6);
+    // Samples are 48 kHz PCM16 masters. Low-pass before conversion to the 9601 output rate.
+    readonly Random variation=new Random(412);
+    readonly int[] limits={5,5,3,2};
+
+    int rotation, duckHold, emberAt;
+    double duck;
+    public double MinimumGain {get;private set;}=1;
+    public int Hits {get;private set;}
+    public int Warnings {get;private set;}
+    long hitAt=-100000;
+    public void Load(string path){
+        foreach(string key in new[]{"bell","bellb","blast","breakwall","build","burst","camp","charge","cut","death","deathb","eel","eelb","ember","expose","fan","fin","finb","fuse","hit1","hit2","hit3","injury","injuryb","insert","line","lose","ore","overload","ram","shot","shotb","slot","snap","snapb","warning","wave","win","wood","woodb"}){
+            var bytes=File.ReadAllBytes(Path.Combine(path,key+".wav"));
+            if(System.Text.Encoding.ASCII.GetString(bytes,0,4)!="RIFF" ||
+               System.Text.Encoding.ASCII.GetString(bytes,8,8)!="WAVEfmt " ||
+               BitConverter.ToInt16(bytes,20)!=1 || BitConverter.ToInt16(bytes,22)!=1 ||
+               BitConverter.ToInt32(bytes,24)!=48000 || BitConverter.ToInt16(bytes,34)!=16 ||
+               System.Text.Encoding.ASCII.GetString(bytes,36,4)!="data" ||
+               BitConverter.ToInt32(bytes,40)!=bytes.Length-44)throw new InvalidDataException(key);
+            int n=(bytes.Length-44)/2;
+            double[] dst=new double[n/2], taps=new double[41];
+            for(int j=-20;j<=20;j++)taps[j+20]=(j==0?.45:Math.Sin(Math.PI*.45*j)/(Math.PI*j))*(.5+.5*Math.Cos(Math.PI*j/20));
+            for(int i=0;i<dst.Length;i++){
+                for(int j=-20;j<=20;j++){
+                    int k=i*2+j;
+                    if(key=="camp") k=(k+n)%n;
+                    if(k>=0 && k<n) dst[i]+=taps[j+20]*BitConverter.ToInt16(bytes,44+k*2)/32768.0;
+                }
+            }
+            bank[key]=dst;
         }
+
     }
+    public static bool Warning(string key)=>key=="warning"||key=="line"||key=="fan";
     public void Cue(string key){
-        if(key=="camp"){camp=true;clock=0;voices.Clear();return;}
-        if(bank.TryGetValue(key,out var clip) && voices.Count<16) voices.Add(new Voice{clip=clip});
+        if(key=="camp"){
+            camp=true;clock=0;voices.Clear();duck=duckHold=rotation=0;hitAt=-100000;
+            emberAt=Rate;return;
+        }
+        if(key=="cancel"){
+            foreach(var v in voices)if(Warning(v.key)&&v.fade<0)v.fade=Rate/40;
+            return;
+        }
+        bool warning=Warning(key), danger=warning||key=="injury"||key=="fuse"||key=="breakwall"||key=="cut";
+        bool interaction=key=="ore"||key=="wood"||key=="slot"||key=="insert"||key=="build";
+        int layer=danger?0:interaction||key=="win"||key=="lose"||key=="wave"?2:key=="ember"?3:1;
+        if(key=="hurt"){
+            if(clock-hitAt<Rate/10)return;
+            hitAt=clock;Hits++;
+        }
+        string asset=key;
+        double speed=danger||key=="win"||key=="lose"?1:.978+.044*variation.NextDouble();
+        if(key=="hurt")asset="hit"+(1+rotation++%3);
+        else if(bank.ContainsKey(key+"b")&&variation.Next(2)==1)asset+="b";
+        if(!bank.TryGetValue(asset,out var clip))return;
+        double gain=key switch {
+            "shot"=>.074,"hurt"=>.118,"wood"=>.083,"ember"=>.058,
+            "fin" or "bell" or "eel" or "charge"=>.106,
+            "blast" or "burst" or "ram" or "cut" or "expose"=>.236,
+            "wave"=>.133,"overload"=>.147,"win" or "lose"=>.243,
+            _=>danger?.226:.162
+        };
+        if(key=="shot"||key=="hurt"||key=="fin")gain*=.83+.29*variation.NextDouble();
+        if(warning)Warnings++;
+        if(danger)duckHold=Rate/4;
+        if(key=="win"||key=="lose")foreach(var v in voices)if(v.fade<0)v.fade=Rate/40;
+        // Retire on a short ramp. The reserved warning voice cannot be stolen by a lesser cue.
+        int count=0;
+        Voice first=null;
+        foreach(var v in voices){
+            if(v.layer!=layer||v.fade>=0)continue;
+            if(danger&&v.key==key){v.fade=Rate/40;continue;}
+            count++;
+            if(first==null&&!Warning(v.key))first=v;
+        }
+        if(count>=limits[layer]&&first!=null)first.fade=Rate/40;
+        voices.Add(new Voice{clip=clip,key=key,layer=layer,gain=gain,speed=speed});
     }
+
     public short[] Render(){
         var data=new short[Block];
         for(int i=0;i<Block;i++){
+            if(duckHold>0){duck=Math.Min(1,duck+1.0/(Rate*.020));duckHold--;}
+            else duck=Math.Max(0,duck-1.0/(Rate*.200));
+            double atten=Math.Pow(10,-.2*duck);
+            MinimumGain=Math.Min(atten,MinimumGain);
             double sample=0;
             if(camp){
-                air+=.041*(rng.NextDouble()*2-1-air);
-                swell+=.016*(air-swell);
-                double t=(double)clock++/Rate;
-                sample=(air*.022+swell*.046)*(.77+.17*Math.Sin(t*.82)+.06*Math.Sin(t*1.3))*Math.Min(1,t*.65);
+                var airLoop=bank["camp"];
+                sample=airLoop[clock%airLoop.Length]*.065*Math.Min(1,clock/(Rate*.44))*atten;
+                if(clock>=emberAt){Cue("ember");emberAt+=(int)(Rate*(2.1+variation.NextDouble()*2.3));}
             }
+            clock++;
             for(int n=voices.Count-1;n>=0;n--){
                 var v=voices[n];
-                sample+=v.clip[v.index++];
-                if(v.index==v.clip.Length) voices.RemoveAt(n);
+                if(v.layer==0)duckHold=Rate/4;
+                int j=(int)v.index;
+                double value=v.clip[j]+(v.index-j)*(v.clip[Math.Min(j+1,v.clip.Length-1)]-v.clip[j]);
+                sample+=value*v.gain*(v.layer==1||v.layer==3?atten:1)*(v.fade<0?1:v.fade/(Rate*.025));
+                v.index+=v.speed;
+                if(v.index>=v.clip.Length || (v.fade>=0 && --v.fade==0))voices.RemoveAt(n);
             }
-            data[i]=(short)(10500*Math.Tanh(sample*3));
+            data[i]=(short)(17200*Math.Tanh(sample*3));
             Peak=Math.Max(Peak,Math.Abs((int)data[i]));
         }
         return data;
     }
+
     public void Start(string path,bool silent){
         worker=new Thread(()=>Pump(path,silent)){IsBackground=true};
         worker.Start();

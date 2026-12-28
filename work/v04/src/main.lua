@@ -380,6 +380,7 @@ local function release(t)
     info.authority=nil
     spawnGroup(total,false)
     stage = 'fight'
+    require('combat_sound').play('wave',nil,now())
     info.eta = 0
     info.wave = waveIndex
     info.total = total
@@ -387,6 +388,7 @@ local function release(t)
 end
 
 local function settle(result)
+    require('combat_sound').play(result,nil,now())
     require('depth').reset()
     events.reset()
     for _,u in ipairs(enemies) do tide.depart(u) end

@@ -157,6 +157,7 @@ local function forPlayer(player_id)
         if old then M.grant(old) end
         if k then M.bag[k]=M.bag[k]-1 end
         slot.item=k
+        require('combat_sound').play('insert',nil,y3.game.current_game_run_time())
         w.socket,w.flash=w.slots[1].item,nil
         -- 只按换装前后的有效差额修改状态。同类多枚的首装、末卸都只结算一次。
         local after=M.effects(w)

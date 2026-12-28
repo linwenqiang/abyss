@@ -96,10 +96,12 @@ function D.hit(u,t,amount,e,source)
         b.energy=math.max(0,b.energy-amount-(e.cutCast and 42 or 0))
         if b.energy==0 then
             require('boss_skills').cancel(b)
+            require('combat_sound').play('cut',nil,t)
             b.next,b.index=t+3.5,1
             stun(u,k,t,2.5,true)
         end
     elseif k.cast and (e.cutCast or e.relay or k.id=='bell' and e.rangeBonus) then
+        if e.cutCast then require('combat_sound').play('cut',nil,t) end
         stun(u,k,t,1,false)
         k.nextCast=t+4
         if k.id=='bell' then wound(u,38,source,t) end
@@ -108,6 +110,7 @@ function D.hit(u,t,amount,e,source)
 end
 local function schedule(x,y,t,r,damage,hostile,source)
     local b={x=x,y=y,due=t+1.2,r=r,damage=damage,hostile=hostile,source=source}
+    if hostile then require('combat_sound').play('fuse',nil,t) end
     blasts[#blasts+1]=b
     emit('fuse',source,t,1.2,b)
 end
