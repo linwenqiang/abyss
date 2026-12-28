@@ -19,6 +19,8 @@ from compare import hybrid_score, score
 from evidence import Images, Incomplete, chronology, fields, gestures, isolation, stamp
 from judge import combat, controls, hud
 
+ARCHIVE = Path(os.environ.get('Y3_VERIFY_ARCHIVE', run.RUNS))
+
 
 def marker():
     seed=[0xab,0xcd,0x12,0x34,5,26]
@@ -113,9 +115,9 @@ class RealReceiptTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         reference=read(run.HERE/'cases.json')['samples']['B'][0]
-        cls.folder=Path(os.environ.get('Y3_VERIFY_SAMPLE',run.RUNS/reference))
+        cls.folder=Path(os.environ.get('Y3_VERIFY_SAMPLE',ARCHIVE/reference))
         if not (cls.folder/'checksums.json').exists():
-            if 'Y3_VERIFY_SAMPLE' in os.environ:
+            if 'Y3_VERIFY_SAMPLE' in os.environ or 'Y3_VERIFY_ARCHIVE' in os.environ:
                 raise ValueError('supplied sample unavailable')
             raise unittest.SkipTest('supply a clean paired or fast sample in Y3_VERIFY_SAMPLE')
         cls.meta=read(cls.folder/'manifest.json')
@@ -246,7 +248,7 @@ class RealReceiptTests(unittest.TestCase):
         self.assertIn('motion.attackChanged',bad)
 
     def test_empty_review_trace_cannot_be_scored(self):
-        if not (run.RUNS/'hybrid.json').exists():
+        if not (ARCHIVE/'hybrid.json').exists() and 'Y3_VERIFY_ARCHIVE' not in os.environ:
             self.skipTest('requires archived blinded review inputs')
         original=Path.read_text
         def missing(path,*args,**kwargs):
@@ -255,7 +257,7 @@ class RealReceiptTests(unittest.TestCase):
         primary={samples[k][0]:samples[k][2] for k in 'ABCD'}
         with patch.object(Path,'read_text',missing):
             with self.assertRaisesRegex(Incomplete,'hybrid'):
-                hybrid_score(run.RUNS,primary)
+                hybrid_score(ARCHIVE,primary)
 
     def test_no_fake_isolation(self):
         bad={**self.meta,'source':'0'*64}
