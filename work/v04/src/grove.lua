@@ -140,13 +140,12 @@ end
 
 local function makeNode(pos,stock,expires,group)
     local rich=expires or group and group.name~="菌林"
-    local u=y3.unit.create_unit(owner,520020,pos,50)
+    local u=y3.unit.create_unit(owner,rich and 520028 or 520027,pos,50)
     if not u then return end
     u:set_name_show_type('无')
     u:set_blood_bar_type('无')
     u:set_alert_range(0)
-    u:set_collision_radius(0)
-    for _,state in ipairs({'禁止普攻','禁止移动','无敌','无法被选中','无法被攻击','无视动态碰撞','AI无视'}) do
+    for _,state in ipairs({'禁止普攻','禁止移动','无敌','无法被选中','无法被攻击','AI无视'}) do
         u:add_state(state)
     end
     u:replace_model(woodCfg.model)

@@ -201,6 +201,27 @@ function M.viewport(aspect)
     if not focus or not zoom then return end
     local p=focus()
     if not p then return end
+    -- 以地面上三个纵向点反解透视分式，水平取焦点截线，避免名义视距代替实际镜头。
+    local x,y=p:get_x(),p:get_y()
+    if y3.game.world_pos_to_camera_pos then
+        local function screen(dx,dy)
+            return y3.game.world_pos_to_camera_pos(y3.point.create(x+dx,y+dy,0))
+        end
+        local w,h=y3.ui.get_window_width(),y3.ui.get_window_height()
+        local cx,cy=screen(0,0)
+        local r=screen(400,0)
+        local _,a=screen(0,400)
+        local _,b=screen(0,-400)
+        if r and a and b and cx and cy and math.abs(r-cx)>1 and math.abs(a-b)>2 then
+            local skew=(2*cy-a-b)/(400*(a-b))
+            local scale=(a-cy)*(1+400*skew)/400
+            local top=-cy/(scale+cy*skew)
+            local bottom=(h-cy)/(scale-(h-cy)*skew)
+            if math.abs(top)<6000 and math.abs(bottom)<6000 and math.abs(top-bottom)>100 then
+                return x+(w/2-cx)*400/(r-cx),y+(top+bottom)/2,math.abs(200*w/(r-cx)),math.abs(top-bottom)/2
+            end
+        end
+    end
     local half=zoom*math.tan(math.rad(17.5))
     return p:get_x(),p:get_y(),half*aspect,half/math.sin(math.rad(69))
 end
@@ -703,9 +724,7 @@ function M.init(owner,heroGetter,blockedByChecklist,onRestart,onSwitchWindow)
     y3.game:event(prefix..'鼠标-抬起','MIDDLE',function(_,d)
         if mine(d) then stopDrag() end
     end)
-    y3.game:event('玩家-点击小地图','鼠标左键',function(_,d)
-        if mine(d) and not M.blocked() then M.panTo(d.mini_map_touched_world_pos) end
-    end)
+    -- 唯一点击入口在 field_hud 的不透明地图面板。
     if not solo then return end
     -- Keyboard panning follows the same projection as mouse panning.
     if y3.camera.set_keyboard_move_camera_speed then y3.camera.set_keyboard_move_camera_speed(player,0) end

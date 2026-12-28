@@ -6,7 +6,7 @@ local function apply(id,v)
 end
 local function actors(key)
     local list={}
-    for _,u in pairs(units) do if u:get_key()==key and u._owner==(key==520020 and enemyObj or playerObj) and u:is_alive() then list[#list+1]=u end end
+    for _,u in pairs(units) do if (u:get_key()==key or key==520020 and require("tide").get(u)) and u._owner==(key==520020 and enemyObj or playerObj) and u:is_alive() then list[#list+1]=u end end
     return list
 end
 local function kill()
@@ -604,6 +604,8 @@ do
     local before=fin:get_hp()
     wall.defend(nowTime,true,{})
     assert(fin:get_attr('移动速度')<200 and fin:get_attr('攻击速度')<45)
+    assert(fin:get_hp()==before-9 and back.shot)
+    wall.defend(nowTime+.16,true,{})
     assert(fin:get_hp()==before-15-9 and ram:get_hp()==190.5,'splash and pulse')
     assert(back.ready==nowTime+.5)
     apply('game.boss')
@@ -718,7 +720,7 @@ do
     assert(wall.wood()==14 and n.left==11)
     cmd('V');step(.15)
     assert(foe:get_attr('移动速度')==210)
-    cmd('X');step(.6)
+    cmd('X');step(.75)
     assert(foe:get_hp()==123 and meme.role(w)=='采集+疾锋')
     cmd('V');cmd('KEY_5');cmd('V')
     local wood,hp=wall.wood(),foe:get_hp()
@@ -926,10 +928,12 @@ do
     local units=actors(520020)
     for i,u in ipairs(units) do u:set_point(makePt(225+i*200,125)) end
     wall.defend(nowTime,true,{})
+    wall.defend(nowTime+.16,true,{})
     assert(units[1]:get_hp()<68 and units[2]:get_hp()<68 and units[3]:get_hp()<68 and units[4]:get_hp()==68)
     meme.swap(tower,'C',hero,2)
     wall.defend(nowTime+1.01,true,{})
-    wall.defend(nowTime+1.06,true,{})
+    wall.defend(nowTime+1.17,true,{})
+    wall.defend(nowTime+1.22,true,{})
     assert(units[3]:get_attr('移动速度')<200 and units[4]:get_attr('移动速度')==345)
     meme.swap(tower,'V',hero)
     meme.swap(meme.hero,'F',hero)

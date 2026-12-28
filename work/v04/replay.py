@@ -1,5 +1,6 @@
 """Exercise construction and sustained siege against the current game with the frozen v02 adapter."""
 from pathlib import Path
+from native_adapter import simulate
 import subprocess
 import sys
 import tempfile
@@ -31,6 +32,7 @@ dofile(mainPath)''')
 adapter = adapt(adapter, "    function u:get_attr(k)", "    function u:remove_state(k) self._states[k]=nil end; function u:get_attr(k)")
 src = here / "src"
 
+adapter=simulate(adapter)
 adapter = adapter.replace('function p:get_x()', 'function p:get_z() return 0 end; function p:get_x()')
 # The legacy adapter has no rendering engine. Keep this separate from field_tests.lua.
 adapter = adapter.replace('dofile(mainPath)', "require('ecology').legacy=true; package.loaded.field_environment=function() end; dofile(mainPath)")

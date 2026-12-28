@@ -1,4 +1,38 @@
 {
+  "native_review": {
+    "goal": {
+      "observable": "举锤后可侧移躲避，锤落后有反击窗口",
+      "counterexample": "取消仍扣血"
+    },
+    "evidence": {
+      "prototype": "collision_radius_2 / dynamic_collision_r",
+      "sdk": "unit.lua get_collision_radius",
+      "engine": "api_get_unit_collision_radius",
+      "runtime": "离线样例，无启动值"
+    },
+    "authority": {
+      "owner": "守卫命中帧",
+      "duplicates": "按轮次和动作序号去重"
+    },
+    "sync": {
+      "scope": "single",
+      "clock": "游戏逻辑帧",
+      "sender": "所属玩家校验",
+      "replay": "单端无重连证据"
+    },
+    "cleanup": {
+      "host": "guard",
+      "exit": "死亡与重开取消订阅和动作",
+      "rollback": "回退原场景"
+    },
+    "comparison": {
+      "scene": "guard",
+      "baseline": "原示例脚本",
+      "native": "unit.lua get_collision_radius",
+      "hybrid": "保留规则与反例断言",
+      "decision": "candidate"
+    }
+  },
   "intent": {
     "id": "guard.v1", "kind": "monster", "role": "重甲守卫压迫墙角",
     "signal": "举锤后可侧移躲避，锤落后有反击窗口",

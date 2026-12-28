@@ -125,11 +125,12 @@ local function forPlayer(player_id)
         ratio=ratio or nil
         if ratio==true then ratio=M.hero.drainRate end
         if ratio==M.hero.drainRate then return end
-        local base=hero:get_attr('移动速度','基础')+(M.hero.drain or 0)
+        local base=hero:get_attr('移动速度','基础')
+        local previous=M.hero.drain or 0
         M.hero.drainRate=ratio
         M.hero.drain=ratio and base*ratio or nil
         local speed=base-(M.hero.drain or 0)
-        hero:set_attr('移动速度',speed)
+        hero:add_attr('移动速度',previous-(M.hero.drain or 0),'增益')
         return speed
     end
     function M.reduce(damage) return damage*(M.effects(M.hero).taken or 1) end
@@ -161,6 +162,7 @@ local function forPlayer(player_id)
         w.socket,w.flash=w.slots[1].item,nil
         -- 只按换装前后的有效差额修改状态。同类多枚的首装、末卸都只结算一次。
         local after=M.effects(w)
+        if not after.shoot then w.shot=nil end
         if not after.reserve then w.rescue,w.fullTicks=nil,nil end
         if not after.spikes then w.impacts=nil end
         if not after.seed then w.volley=nil end
@@ -182,7 +184,7 @@ local function forPlayer(player_id)
                     w.job.amount=math.min(w.maxHp-w.hp,math.floor(w.maxHp*w.spec.repairFraction))
                 end
             end
-            if w.lastShot then w.ready=w.lastShot+M.interval(w,w.spec.interval) end
+            -- 已出手的冷却保留，换装只影响下一发。
         end
         return inserted and '已装入 '..M.name(inserted)..(already and '（同类不叠加）' or '') or M.name(removed)..'已回包'
     end

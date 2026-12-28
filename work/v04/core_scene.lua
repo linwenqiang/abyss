@@ -23,6 +23,7 @@ do
         for i,n in ipairs(grove.nodes) do
             if not n.group then trace('CORE TREE i=%d x=%.1f y=%.1f',i,n.p:get_x(),n.p:get_y()) end
         end
+        trace('VIEW DEFAULT %.2f %.2f %.2f %.2f',camera.viewport(16/9))
         privateFrame(1)
     end)
     at(3,function()
@@ -77,6 +78,7 @@ do
     end)
     at(13,function()
         trace('CORE ZOOM zoom=%.1f gather=%s',camera.zoomState(),tostring(grove.isHarvesting()))
+        trace('VIEW ZOOM %.2f %.2f %.2f %.2f',camera.viewport(16/9))
         privateFrame(5)
     end)
     at(13.6,function() right(pt(-260,105)) end)
@@ -103,7 +105,7 @@ do
             started,release,anchor,face,drift,turn=t,k.planted,u:get_point(),u:get_facing(),0,0
             local p=h:get_point()
             local r=dist(p,anchor)
-            right(pt(p:get_x()+(p:get_x()-anchor:get_x())*390/r,p:get_y()+(p:get_y()-anchor:get_y())*390/r))
+            right(pt(p:get_x()-390,p:get_y()))
             privateFrame(6)
         end
         if started and t<release then

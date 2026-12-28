@@ -176,7 +176,42 @@ function E.start(round,spawn,trace)
     world.boss=world.groups[1].units[1].u
     return world
 end
+-- 订阅归本轮地图所有。进出事件锁存短暂穿越，低频校正处理创建时已在圈内的单位。
+function E.close(world)
+    if not world or world.closed then return end
+    world.closed=true
+    local count=0
+    for _,g in ipairs(world.groups) do
+        if g.area then
+            g.enter:remove()
+            g.leave:remove()
+            g.area:remove()
+            g.area,g.enter,g.leave=nil,nil,nil
+            count=count+1
+        end
+    end
+    world.trace('AREA_CLEAR count=%d',count)
+    if E.current==world then E.current=nil end
+end
+function E.watch(world,hero)
+    if not y3.area or not y3.area.create_circle_area then return end
+    for _,g in ipairs(world.groups) do
+        local function sense(inside)
+            return function(_,d)
+                if world.closed or d.unit~=hero then return end
+                g.inside=inside
+                if inside then g.crossed=true end
+                world.trace('AREA_EVENT group=%d enter=%s',g.index,tostring(inside))
+            end
+        end
+        g.area=assert(y3.area.create_circle_area(point(g),900))
+        g.enter=g.area:event('区域-进入',sense(true))
+        g.leave=g.area:event('区域-离开',sense(false))
+    end
+    world.trace('AREA_CREATE count=%d',#world.groups)
+end
 function E.step(world,hero,t,parts)
+    if world.closed then return end
     local h=hero:get_point()
     local pos={x=h:get_x(),y=h:get_y()}
     local cleared,active=0,0
@@ -189,10 +224,15 @@ function E.step(world,hero,t,parts)
                 if hp<p.hp then reason='damage' end
                 p.hp=hp
                 local k=p.kind
-                if k.planted or k.cast or k.stunned or k.encounter and k.encounter.area then engaged=true end
+                if k.pushed or k.planted or k.cast or k.stunned or k.encounter and k.encounter.area then engaged=true end
             elseif not p.dead then p.dead=true;reason='kill' end
         end
-        if gap(pos,g)<900^2 then reason='hero' end
+        if not g.area or t>=(g.verifyAt or 0) then
+            g.inside=gap(pos,g)<900^2
+            g.verifyAt=t+1
+        end
+        if g.inside or g.crossed then reason='hero' end
+        g.crossed=nil
         for _,w in ipairs(parts) do if gap(w,g)<890^2 then reason='build' end end
         for _,p in ipairs(g.resources) do
             if p.node.total>(p.taken or 0) then reason='harvest' end
@@ -236,7 +276,7 @@ function E.step(world,hero,t,parts)
                                 if (dest:get_x()-a:get_x())^2+(dest:get_y()-a:get_y())^2>110^2
                                     and require('wall').enemySpace(a,dest,85) then
                                     wildlife.enter(p.u,p.kind,'PATROL')
-                                    p.u:move_to_pos(dest,0)
+                                    wildlife.move(p.u,p.kind,'PATROL',dest)
                                     p.walking=t+5
                                     p.nextWalk=t+.3
                                     if not p.seenWalk then

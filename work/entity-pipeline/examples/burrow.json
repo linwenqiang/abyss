@@ -1,4 +1,38 @@
 {
+  "native_review": {
+    "goal": {
+      "observable": "地裂预警，出土后转入狂暴",
+      "counterexample": "中断后仍出土"
+    },
+    "evidence": {
+      "prototype": "ability_cast_point",
+      "sdk": "ability.lua stop_cast",
+      "engine": "ET_ABILITY_CAST_START",
+      "runtime": "离线样例，无启动值"
+    },
+    "authority": {
+      "owner": "首领阶段机",
+      "duplicates": "按轮次和动作序号去重"
+    },
+    "sync": {
+      "scope": "single",
+      "clock": "游戏逻辑帧",
+      "sender": "所属玩家校验",
+      "replay": "单端无重连证据"
+    },
+    "cleanup": {
+      "host": "burrow",
+      "exit": "死亡与重开取消订阅和动作",
+      "rollback": "回退原场景"
+    },
+    "comparison": {
+      "scene": "burrow",
+      "baseline": "原示例脚本",
+      "native": "ability.lua stop_cast",
+      "hybrid": "保留规则与反例断言",
+      "decision": "candidate"
+    }
+  },
   "intent": {
     "id": "burrow.v1", "kind": "monster", "role": "潜地首领二阶段逼迫转移",
     "signal": "地裂预警，出土后转入狂暴",

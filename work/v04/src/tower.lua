@@ -37,12 +37,27 @@ local function deal(w,u,t,damage,record,shot)
     return actual
 end
 local function shoot(w,units,t,record,owner,e)
-    local u=nearest(w,units)
-    if not u then return end
+    local pending=w.shot
+    if not pending then
+        if t+.00001<(w.ready or 0) then return end
+        local u=nearest(w,units)
+        if not u then return end
+        local interval=meme.interval(w,w.spec.interval)*((w.slowUntil or 0)>t and 1.6 or 1)
+        w.ready=t+interval
+        w.shot={target=u,started=t,due=t+math.min(.16,interval*.4)}
+        return
+    end
+    local u=pending.target
+    if not live(u) or distance2(w.x,w.y,u:get_point())>meme.radius(w,w.spec.radius)^2 then
+        w.shot=nil
+        return
+    end
+    if t+.00001<pending.due then return end
+    w.shot=nil
+    w.lastShot=pending.started
     local impact=u:get_point()
     require('combat_sound').play('shot',impact,t)
     local spec=w.spec
-    w.lastShot,w.ready=t,t+meme.interval(w,spec.interval)*((w.slowUntil or 0)>t and 1.6 or 1)
     local arc=e.hops
     if arc then ring.arc(y3.point.create(w.x,w.y),impact,t)
     else ring.fire(owner,w,impact,t) end
@@ -96,17 +111,11 @@ local function pulse(w,units,t,record,e)
     end
 end
 function T.tick(parts,units,time,fight,record,owner,selected,preview,reason)
-    if fight then
-        for _,w in ipairs(parts) do
-            local e=meme.enabled(w)
-            if e and live(w.unit) then
-                if e.shoot then
-                    if time+.00001>=(w.ready or 0) then shoot(w,units,time,record,owner,e) end
-                end
-                if e.pulse and time>=(w.nextPulse or 0) then
-                    pulse(w,units,time,record,e)
-                end
-            end
+    for _,w in ipairs(parts) do
+        local e=fight and live(w.unit) and meme.enabled(w)
+        if e and e.shoot then shoot(w,units,time,record,owner,e) else w.shot=nil end
+        if e and e.pulse and time>=(w.nextPulse or 0) then
+            pulse(w,units,time,record,e)
         end
     end
     local radius

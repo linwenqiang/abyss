@@ -203,7 +203,7 @@ function C.init(ctx)
             if not u then return settings[key] or default end
             if key=='interval' then return y3.helper.tonumber(u.handle:api_get_unit_attack_interval()) end
             if key=='speed' and settings==C.hero then
-                return u:get_attr('移动速度','基础')+(meme.hero.drain or 0)-(meme.effects(meme.hero).speed or 0)
+                return u:get_attr('移动速度','基础')-(meme.effects(meme.hero).speed or 0)
             end
             return u:get_attr(attrs[key])
         end

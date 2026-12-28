@@ -1,5 +1,6 @@
 """Reuse the v02 harness with v03/replay.py's D6 movement and native attack seams."""
 from pathlib import Path
+from native_adapter import simulate
 import subprocess
 import sys
 import tempfile
@@ -32,6 +33,7 @@ adapt("    function u:get_attr(k)", """    function u:remove_state(k) self._stat
 adapt("local function step(dt)", "local movedAt=nowTime\nlocal function step(dt)")
 adapt("260 * 0.05", "u:get_attr('移动速度') * (nowTime - movedAt)")
 adapt("        best.fn()", "        movedAt=nowTime\n        best.fn()")
+adapter=simulate(adapter)
 adapter = adapter.replace('function p:get_x()', 'function p:get_z() return 0 end; function p:get_x()')
 # The legacy adapter has no rendering engine. Keep this separate from field_tests.lua.
 adapter = adapter.replace('dofile(mainPath)', "require('ecology').legacy=true; package.loaded.field_environment=function() end; dofile(mainPath)")

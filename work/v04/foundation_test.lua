@@ -54,3 +54,48 @@ assert(grid.occupied(p) and #changes==1 and changes[1])
 grid.remove(building)
 assert(not grid.occupied(p) and #changes==2 and not changes[2])
 print('PASS cancel, cooldown, single impact, skipped frame, independent sensing, return home, shared cells')
+
+-- 缺确认的底层写入必须显式报告，同时保留导航掩码。明确失败不能登记。
+local cell=pt(275,-375)
+local missed=grid.unconfirmed
+assert(grid.register(minerals,cell)==false and grid.unconfirmed==missed+1 and grid.occupied(cell))
+grid.remove(minerals)
+y3.ground.set_collision=function()return false end
+assert(not pcall(grid.register,minerals,cell) and not grid.occupied(cell))
+y3.ground.set_collision=function()return true end
+assert(grid.register(minerals,cell)==true)
+grid.remove(minerals)
+local calls=0
+u.follow=function(self,h)
+    calls=calls+1
+    self.dest=h
+end
+assert(ai.enter(u,k,'CHASE'))
+ai.follow(u,k,target,6)
+ai.follow(u,k,target,6.2)
+assert(calls==1 and k.following==target)
+ai.release(u,k)
+assert(not k.following and not u.dest and ai.chase(u,k,target,6.3))
+k.pushed=true
+assert(not ai.move(u,k,'CHASE',target) and not ai.enter(u,k,'RETURN_HOME'))
+k.pushed=nil
+local E=require 'ecology'
+local events,cleared={},0
+local function drop() cleared=cleared+1 end
+y3.area={create_circle_area=function(_,r)
+    assert(r==900)
+    return {event=function(_,name,fn) events[name]=fn;return {remove=drop} end,remove=drop}
+end}
+local g={index=1,x=0,y=0}
+local world={groups={g},trace=noop}
+E.watch(world,u)
+events['区域-进入'](nil,{unit=target})
+assert(not g.inside)
+events['区域-进入'](nil,{unit=u})
+events['区域-离开'](nil,{unit=u})
+assert(g.crossed and not g.inside)
+E.close(world)
+E.close(world)
+events['区域-进入'](nil,{unit=u})
+assert(cleared==3 and not g.inside and not g.area)
+print('PASS collision negative controls, native follow handoff, mover exclusion, area cleanup')

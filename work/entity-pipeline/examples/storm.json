@@ -1,4 +1,38 @@
 {
+  "native_review": {
+    "goal": {
+      "observable": "天幕变色后落雷",
+      "counterexample": "退出区域仍受雷击"
+    },
+    "evidence": {
+      "prototype": "区域半径 900 cm",
+      "sdk": "area.lua create_circle_area",
+      "engine": "ET_AREA_LEAVE",
+      "runtime": "离线样例，无启动值"
+    },
+    "authority": {
+      "owner": "雷潮逻辑钟",
+      "duplicates": "按轮次和动作序号去重"
+    },
+    "sync": {
+      "scope": "single",
+      "clock": "游戏逻辑帧",
+      "sender": "所属玩家校验",
+      "replay": "单端无重连证据"
+    },
+    "cleanup": {
+      "host": "storm",
+      "exit": "死亡与重开取消订阅和动作",
+      "rollback": "回退原场景"
+    },
+    "comparison": {
+      "scene": "storm",
+      "baseline": "原示例脚本",
+      "native": "area.lua create_circle_area",
+      "hybrid": "保留规则与反例断言",
+      "decision": "candidate"
+    }
+  },
   "intent": {
     "id": "storm.v1", "kind": "map_scene", "role": "雷潮迫使队伍寻找掩体",
     "signal": "天幕变色后落雷",

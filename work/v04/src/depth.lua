@@ -17,7 +17,20 @@ local function emit(name,subject,t,duration,state)
     log.info(('[Depth] %s t=%.2f duration=%g'):format(name,t,duration))
 end
 D.signal=emit
-function D.reset() blasts={} end
+local pushes={}
+function D.moving(u) return pushes[u]~=nil end
+function D.removeMover(u)
+    local m=pushes[u]
+    if not m then return end
+    pushes[u]=nil
+    local k=tide.get(u)
+    if k then k.pushed=nil end
+    m:remove()
+end
+function D.reset()
+    blasts={}
+    for u in pairs(pushes) do D.removeMover(u) end
+end
 function D.pending() return #blasts>0 end
 function D.warnings(t,pop)
     for _,b in ipairs(blasts) do
@@ -38,6 +51,7 @@ local function lock(u,k)
     u:stop()
 end
 local function stun(u,k,t,duration,expose)
+    require('attack_clock').cancel(u)
     lock(u,k)
     if k.id=='eel' and k.cast then vfx.snap(u,t) end
     if k.windup and k.windup.rateNow then u:set_animation_speed(1) end
@@ -67,13 +81,30 @@ local function wound(u,amount,source,t)
     if hp>0 then tide.hurt(u,t) end
     if hp<=0 and u.kill_by then u:kill_by(live(source) and source or u) else u:set_hp(math.max(0,hp)) end
 end
-function D.push(u,dx,dy,length)
+function D.push(u,dx,dy,length,done)
     local x,y=xy(u)
     local d=math.max(1,math.sqrt(dx*dx+dy*dy))
+    if dx==0 and dy==0 then return end
     local pad=(tide.get(u) or {}).radius or 65
     for step=length,20,-20 do
         local p=y3.point.create(x+dx*step/d,y+dy*step/d)
-        if require('wall').enemySpace(u:get_point(),p,pad) then u:set_point(p,false);return end
+        if require('wall').enemySpace(u:get_point(),p,pad) then
+            local k=tide.get(u)
+            D.removeMover(u)
+            require('attack_clock').cancel(u)
+            if u.stop then u:stop() end
+            local function release(m)
+                if pushes[u]~=m then return end
+                pushes[u]=nil
+                if k then k.pushed=nil end
+                if done and u:is_exist() then done() end
+            end
+            local m=u:mover_line{angle=u:get_point():get_angle_with(p),speed=1050,distance=step,
+                terrain_block=true,face_angle=false,on_remove=release,on_finish=release,on_break=release}
+            pushes[u]=m
+            if k then k.pushed=m end
+            return m
+        end
     end
 end
 function D.parry(u,w,t)
@@ -142,16 +173,22 @@ local function burst(x,y,r,amount,hostile,source,units,t)
                     k.armor=math.max(0,k.armor-3)
                     u:set_attr('物理防御',k.armor)
                     meme.flash(k,'爆裂 · 削甲')
-                elseif hostile then D.push(u,dx,dy,200) end
+                end
                 local before=u:get_hp()
                 wound(u,amount,source,t)
                 local origin=tide.get(source)
+                local report
                 if hostile and origin and origin.home and k and k.home then
                     local after=live(u) and u:get_hp() or 0
-                    local q=u:get_point()
-                    log.info(('CHAIN group=%d target=%d kind=%s hp=%.1f->%.1f push=%.1f'):format(
-                        origin.home.index,k.home.index,k.id,before,after,((a-q:get_x())^2+(b-q:get_y())^2)^.5))
+                    report=function()
+                        local q=u:get_point()
+                        log.info(('CHAIN group=%d target=%d kind=%s hp=%.1f->%.1f push=%.1f'):format(
+                            origin.home.index,k.home.index,k.id,before,after,((a-q:get_x())^2+(b-q:get_y())^2)^.5))
+                    end
                 end
+                -- 回调在运动结束时量实际距离。未起动时同步记录零位移。
+                local moving=hostile and live(u) and not (k and k.boss) and D.push(u,dx,dy,200,report)
+                if report and not moving then report() end
             end
         end
     end
@@ -208,7 +245,7 @@ local function active(w,t)
 end
 D.active=active
 local function engage(u,k,t,parts,strike,units)
-    if k.planted then return end
+    if k.planted or k.pushed then return end
     local x,y=xy(u)
     local c=k.cast
     if c then

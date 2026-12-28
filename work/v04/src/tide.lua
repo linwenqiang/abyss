@@ -108,12 +108,13 @@ function T.hurt(u,t,source)
 end
 function T.charging(u)
     local k=types[u]
-    return k and (k.cast or k.stunned or k.encounter and k.encounter.area)
+    return k and (k.pushed or k.cast or k.stunned or k.encounter and k.encounter.area)
 end
 function T.depart(u)
     local k=types[u]
     T.releaseFacing(u)
     require('attack_clock').cancel(u,true)
+    if k and k.pushed then require('depth').removeMover(u) end
     if k then require('depth').release(u,k) end
     if k and k.encounter then
         skills.cancel(k.encounter)

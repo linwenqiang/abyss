@@ -1,5 +1,6 @@
 """Offline plan inspection. No engine or production imports."""
 import json
+from native_contract import check_native
 from copy import deepcopy
 from dataclasses import dataclass
 from typing import Callable
@@ -22,9 +23,10 @@ def names(values):
     return all(isinstance(x, str) and x.strip() for x in values)
 
 
-def inspect_plan(plan, pool):
+def inspect_plan(plan, pool, *, evidence_root=None):
     if not isinstance(plan, dict) or not isinstance(plan.get("intent"), dict):
         raise ValueError("missing intent")
+    decision = check_native(plan.get("native_review"), evidence_root)
     intent, tracks = plan["intent"], plan.get("tracks")
     if intent.get("kind") not in ("monster", "construct", "meme_skill", "map_scene"):
         raise ValueError("unknown kind")
@@ -62,5 +64,5 @@ def inspect_plan(plan, pool):
             reason = f"invalid or missing input: {exc}"
         if reason is not None:
             failures.append(dict(plugin=p.id, owners=p.owners, reason=reason))
-    return dict(scope="offline", id=intent["id"], selected=[p.id for p in selected],
+    return dict(scope="offline", native=decision, id=intent["id"], selected=[p.id for p in selected],
                 failures=failures)

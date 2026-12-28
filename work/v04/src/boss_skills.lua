@@ -79,7 +79,7 @@ function M.tick(b,t,target,summon,smash,pose)
             summon(group.count,group.kind,center)
         elseif group then b.called=true;summon(group.count,group.kind) end
     end
-    if b.kind.stunned or b.kind.planted then return end
+    if b.kind.stunned or b.kind.planted or b.kind.pushed then return end
     local skill=M.skill(b)
     if not b.area and t>=b.next and target then
         local p=u:get_point()

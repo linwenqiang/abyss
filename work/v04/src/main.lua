@@ -220,10 +220,12 @@ local function refresh()
     outlines()
     paint()
 end
+local species={fin=520025,boss=520026,ram=520029,bell=520030,sac=520031,eel=520032}
 local function spawn(owner, key, x, y, yaw, size, health, atk, kind)
     local u = assert(y3.unit.create_unit(owner, key, y3.point.create(x, y), yaw))
     u:set_name_show_type('无')
-    u:set_alert_range(0)
+    u:set_alert_range(kind and 900 or 0)
+    if kind and u.set_cancel_alert_range then u:set_cancel_alert_range(2100) end
     u:add_state('禁止普攻')
     u:set_scale(size)
     if key==520010 then u:set_blood_bar_type('无') end
@@ -264,6 +266,7 @@ end
 local function reset()
     finalKill,cleared=nil,false
     stage = 'reset'
+    ecology.close(info and info.world)
     events.reset()
     input.hovered,input.worldKey,input.worldSince=nil,nil,nil
     if updateTooltip then updateTooltip(false) end
@@ -306,11 +309,12 @@ local function reset()
     if not ecology.legacy then
         info.world=ecology.start(round,function(p)
             local k=tide.create(p.id,p.keys)
-            local u=spawn(enemy,520020,p.x,p.y,90,k.size,k.hp,k.power,k)
+            local u=spawn(enemy,species[k.id] or 520025,p.x,p.y,90,k.size,k.hp,k.power,k)
             enemies[#enemies+1] = u
             wall.arrive(u,t)
             return u,k
         end,trace)
+        ecology.watch(info.world,explorer.hero)
     end
     grove.reset(explorer.player, explorer.hero, say,info.world)
     stage, input.order, input.selected = 'prep', 'idle', 'hero'
@@ -366,7 +370,7 @@ local function spawnGroup(n,custom,forced,offset,origin)
         x,y=freeSpawn(x,y,kind)
         if not x then trace("SPAWN_BLOCKED index=%d",i);break end
         local yaw=y3.point.create(x,y):get_angle_with(explorer.hero:get_point())
-        local u=spawn(enemy,520020,x,y,yaw,kind.size,kind.hp,kind.power,kind)
+        local u=spawn(enemy,species[kind.id] or 520025,x,y,yaw,kind.size,kind.hp,kind.power,kind)
         enemies[#enemies+1]=u
         wall.arrive(u,now())
         lastUnit=u
@@ -412,6 +416,7 @@ end
 local function settle(result)
     require('combat_sound').play(result,nil,now())
     require('depth').reset()
+    ecology.close(info and info.world)
     events.reset()
     for _,u in ipairs(enemies) do tide.depart(u) end
     input.explicitSlot=nil
@@ -833,7 +838,7 @@ local function memeHotkey(key)
 end
 
 local function click(button, d)
-    if not mine(d) or d.blocked or not live(explorer.hero) then return end
+    if not mine(d) or d.blocked or not live(explorer.hero) or require('depth').moving(explorer.hero) then return end
     if camera.typing() then camera.escape() end
     if not selecting() and stage ~= 'fight' then return end
     local p = d.pointing_world_pos or d.fallback
@@ -1025,6 +1030,7 @@ local function on_hit(_, d)
 end
 local function heroStep(t)
     local h,u=explorer.hero,input.beast
+    if require('depth').moving(h) then return end
     local a=clock.update(h,t)
     if not live(h) or not battling() or input.order~='attack' or input.building or not live(u)
         or input.pending.RIGHT and not input.pending.RIGHT.blocked then
@@ -1260,6 +1266,10 @@ local function start()
         end
         if not wall.resolving() then finish() end
     end)
+    if not ecology.legacy and GameAPI.set_enable_war3_ai_features then
+        GameAPI.set_enable_war3_ai_features(true)
+        trace('NATIVE WAR3 features requested')
+    end
     reset()
     y3.timer.loop(1/30,function()
         tide.reap(now())

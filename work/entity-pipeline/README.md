@@ -62,3 +62,19 @@ python -B -X utf8 -m unittest discover -s $d -v
 3. 同时提交坏例、修后好例与无关内容对照。复跑共享池和原始场景，保留证据后关闭缺陷。不得用删除标签消除失败。
 
 [test_defect_replay](test_pipeline.py) 演示将守卫后摇置零，旧池放行，临时追加同时要求 wall_attack 与 telegraph 的 recovery 后拦截，恢复 350 ms 通过，潜地首领不装配。该规则仅作扩展示范，未写入默认池。
+
+
+## 新系统原生优先硬门禁
+
+本机只读索引位于 `F:\AIspace\来自深渊-3D工具与源资产\y3-native-capabilities-audit\`。先读《一页审计速览.md》《全模块一页速览.md》，再按《Y3全模块原生基础设定白皮书.md》A–D 章节和附录 1–5 查字段、事件、接口、实物与调用。审计基于 9602，须复查当前交付版。
+
+所有计划必须提供顶层 `native_review`，由 native_contract.py 在标签插件前无条件检查。缺字段、删标签规避或证据摘要错误均阻断。见 examples/guard.json。
+
+1. 目标与反例 goal 写可见结果及能推翻结果的操作。
+2. 物编及接口 evidence 写原型实际值、SDK、引擎签名及启动覆盖值。没有合法样本时记录检索范围和缺口。
+3. 唯一结算 authority 写唯一提交者、重复回调处置。禁止原生与 Lua 双发。
+4. 同步边界 sync 写单端或多人、时钟、发送者校验、重放与观战权限。
+5. 清理与回滚 cleanup 写宿主、死亡/移除/重开、撤回方式。
+6. 原生同场对照 comparison 写同一场景下现状、原生、混合观察及改选条件。严禁跳过原生对照直接另建平行实现。
+
+离线样例只列 candidate。交付运行 `python verify.py --require-evidence 计划.json`，仅接受 native 或 hybrid。proof 中 baseline、native、hybrid 各含相对计划目录的 path 与 sha256，允许同一日志承载三组。工具检查完整性与指纹，验真者另核同场条件、唯一结算和证据语义，不能由接口存在推断通过。

@@ -5,18 +5,19 @@ local tide=require 'tide'
 local meme=require 'meme'
 local M={}
 local whiteColor={243,255,255}
+local center,extent=112,82
 local function axis(v)
     local d=math.min(limit,math.abs(v))
-    local a=d*82/limit
-    return 112+(v<0 and -a or a)
+    local a=d*extent/limit
+    return center+(v<0 and -a or a)
 end
 -- 9999 镜头的 +Y 在屏幕下方。地图、点击、方位和离屏指示使用同一方向。
 function M.project(x,y) return axis(x),axis(-y) end
 function M.unproject(x,y)
     local function coord(v)
-        local d=math.min(82,math.abs(v-112))
-        local delta=d*limit/82
-        return v<112 and -delta or delta
+        local d=math.min(extent,math.abs(v-center))
+        local delta=d*limit/extent
+        return v<center and -delta or delta
     end
     return y3.point.create(coord(x),-coord(y))
 end

@@ -53,7 +53,21 @@ def phases(c, t):
         return f"expected phase and cue order {expected}"
 
 
+def native_body(c, t):
+    # Readbacks are sampled after model scale, not inferred from editor fields.
+    observed = t["behavior"]["native_bodies"]
+    required = c["native_radii"]
+    if not isinstance(observed, dict) or not isinstance(required, dict) or not required or required.keys()!=observed.keys():
+        return "missing runtime prototype"
+    for key in required:
+        expected = number(required, key, positive=True)
+        actual = number(observed, key, positive=True)
+        if abs(expected - actual) > expected * .1:
+            return "runtime radius outside tolerance for " + key
+
+
 POOL = (
+    Plugin("native-body-readback", {"native_body"}, ("form","behavior"), native_body, ("native_radii",)),
     Plugin("collision", {"solid"}, ("form", "behavior"), collision, ("radius_delta_max",)),
     Plugin("facing", {"wall_attack"}, ("behavior", "feedback"), facing, ("angle_max_deg",)),
     Plugin("warning", {"telegraph"}, ("behavior", "feedback"), warning, ("warning_min_ms",)),

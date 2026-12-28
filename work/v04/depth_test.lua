@@ -31,6 +31,10 @@ local function unit(id,x,y)
     function u:is_exist()return true end
     function u:get_point()return self.p end
     function u:set_point(p) self.p=p end
+    function u:mover_line(d)
+        local a=math.rad(d.angle)
+        self.p=y3.point.create(self.p:get_x()+math.cos(a)*d.distance,self.p:get_y()+math.sin(a)*d.distance)
+    end
     function u:get_hp()return self.hp end
     function u:get_attr()return k.hp end
     function u:set_hp(h) self.hp=h end

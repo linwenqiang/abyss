@@ -194,7 +194,7 @@ end
 function M.setInterval(value)
     B.runtime.base.interval=value
     for _,w in ipairs(built.base or {}) do
-        if w.lastShot then w.ready=w.lastShot+meme.interval(w,value) end
+        if w.lastShot then w.ready=math.max(w.ready or 0,w.lastShot+meme.interval(w,value)) end
     end
 end
 function M.yaw() return input.draft and input.draft.yaw end
@@ -472,7 +472,7 @@ local function advance(u,path)
         if path.via then u:stop() end
         return
     end
-    if (clock.get(u) or {}).locked then return end
+    if depth.moving(u) or (clock.get(u) or {}).locked then return end
     local a,b=u:get_point(),path.dest or path.target:get_point()
     local pad=path.clearance
     local layout=navigation()
@@ -644,10 +644,11 @@ function M.hunt(beast,hero,context)
             end
             if far then
                 if not k.approach then brain.forget(beast) end
-                require('wildlife').chase(beast,k,b,t,.32)
+                require('wildlife').follow(beast,k,hero,t)
                 k.approach=true
                 return
             end
+            require('wildlife').release(beast,k)
             k.approach=nil
         end
         return brain.hunt(beast,hero,wall,now(),context)
@@ -820,10 +821,9 @@ local function build(w,d)
         w.unit=u
         u:set_name_show_type('无')
         u:set_alert_range(0)
-        u:set_collision_radius(0)
         u:replace_model(w.spec.model)
         u:set_scale(w.spec.scale)
-        for _,state in ipairs({'禁止普攻','无法被选中','无视动态碰撞'}) do
+        for _,state in ipairs({'禁止普攻','无法被选中'}) do
             u:add_state(state)
         end
         -- 若引擎另做寻位，校正后再读；仍偏离时不留下错位实体与碰撞。
@@ -1485,8 +1485,8 @@ function M.releaseSlow(u)
     local slow=slows[u]
     if not slow then return end
     if live(u) then
-        u:set_attr('移动速度',u:get_attr('移动速度','基础')+slow.speed)
-        u:set_attr('攻击速度',u:get_attr('攻击速度','基础')+slow.rate)
+        u:add_attr('移动速度',slow.speed,'增益')
+        u:add_attr('攻击速度',slow.rate,'增益')
     end
     slows[u]=nil
     return slow
@@ -1502,8 +1502,8 @@ function M.applySlow(u,e,untilTime)
         local speed,rate=u:get_attr('移动速度','基础'),u:get_attr('攻击速度','基础')
         slow={speed=(speed-(k and k.surge or 0))*(e.moveLoss or 0),rate=rate*(e.attackLoss or 0),stats=e}
         slows[u]=slow
-        u:set_attr('移动速度',speed-slow.speed)
-        u:set_attr('攻击速度',rate-slow.rate)
+        u:add_attr('移动速度',-slow.speed,'增益')
+        u:add_attr('攻击速度',-slow.rate,'增益')
     end
     slow.untilTime=math.max(slow.untilTime or 0,untilTime)
 end
