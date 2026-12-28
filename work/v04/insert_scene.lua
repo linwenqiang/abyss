@@ -23,6 +23,9 @@ do
         at(.3,function() privateFrame(i) end)
     end
     at(2,function()
+        local rock=y3.point.create(-2975,425)
+        assert(not wall.lineClear(rock,rock))
+        trace('SHELF_BLOCK tested=-2975,425')
         assert(R.apply('game.pause',true))
         assert(R.apply('build.instant',true))
         require('camera_panel').show(false)

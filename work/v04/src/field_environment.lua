@@ -19,6 +19,7 @@ return function(player,trace)
         return carrier
     end
     require('scenery_cells')(require('wall').blockScenery,trace)
+    require('shelf_cells')(require('wall').blockScenery,trace)
     local basalt=layer(134293103)
     -- Unit carriers outside the camera can be culled independently of their
     -- meshes. Keep a nearby copy of the same phase-aligned 30 m stone tiles.

@@ -297,3 +297,15 @@ assert(not wall.lineClear(left,right) and not wall.lineClear(right,left))
 setup()
 assert(not wall.lineClear(left,right) and wall.lineClear(makePt(-100,0),makePt(100,0)))
 print('PASS 2821 native scenery cells, blocked attacks both ways and reset')
+
+local rock=makePt(-2975,425)
+assert(wall.lineClear(rock,rock))
+local rimCount=0
+require('shelf_cells')(function(x,y)
+    assert(math.abs(x)<3500 and math.abs(y)<3500)
+    wall.blockScenery(x,y)
+    rimCount=rimCount+1
+end,function() end)
+assert(rimCount==1425 and not wall.lineClear(rock,rock))
+assert(wall.lineClear(makePt(2780,2520),makePt(2780,2520)))
+print('PASS shelf native collision in Rim1 and open near-camera tracking point')
