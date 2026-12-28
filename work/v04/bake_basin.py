@@ -12,8 +12,8 @@ rng=np.random.default_rng(92)
 vertex=np.dtype([('pos','<3f'),('normal','4u1'),('uv','<2f')])
 
 def plane():
-    # Reflect only the outer 8.5 m of stone. Keep the hero island and baked AO registered.
-    edges=(-64,-55.5,-47,-38.5,-30,30,38.5,47,55.5,64)
+    # A unique apron surrounds the original 1664-square central island.
+    edges=(-64,-24.375,24.375,64)
     points=[]
     for a,b in zip(edges,edges[1:]):
         for c,d in zip(edges,edges[1:]):
@@ -23,9 +23,7 @@ def plane():
     stream['pos']=np.c_[x,np.full(len(x),.012),-z]
     stream['normal']=[128,255,128,0]
     xy=np.array(points)
-    d=np.maximum(np.abs(xy)-30,0)
-    reflected=np.sign(xy)*(30-8.5+np.abs(d%17-8.5))
-    stream['uv']=np.clip(np.where(d>0,reflected,xy)/span+.5,1/N,1-1/N)
+    stream['uv']=np.interp(xy,edges,[0,192/N,1-192/N,1])
     tangent=np.tile(np.array([1,0,0,1,0,0,-1,1],'<i2')*32766,(len(x),1))
     ix=np.arange(len(x),dtype='<u2').reshape(-1,3)[:,[0,2,1]]
     (field/'AbyssBasalt.mesh').write_bytes(ix.tobytes()+stream.tobytes()+tangent.tobytes())
@@ -52,6 +50,16 @@ def noise(k):
     return cv.resize(rng.standard_normal((k,k),dtype='f'),(N,N),interpolation=cv.INTER_CUBIC)
 
 def save(slot,pixels):
+    # Across the rim, sample clean slate in world space, never mirrored prop shadows.
+    # One continuous UV per vertex, one-to-one world density at the centre.
+    axis=np.interp(np.arange(N)+.5,[0,192,N-192,N],[-64,-24.375,24.375,64]).astype('f')
+    xx,zz=np.meshgrid(axis,axis)
+    fade=np.clip((np.maximum(abs(xx),abs(zz))-24.375)/5,0,1)[...,None]
+    clean=raw_tone[...,None]*np.array([10,41,60],'f') if slot=='d' else pixels
+    remote=cv.remap(blur(clean,1.3),(xx+64)*(N/128)-.5,(zz+64)*(N/128)-.5,cv.INTER_LINEAR,borderMode=cv.BORDER_REPLICATE)
+    local=cv.remap(pixels,xx*ppm+N/2-.5,zz*ppm+N/2-.5,cv.INTER_LINEAR,borderMode=cv.BORDER_REPLICATE)
+    pixels=local*(1-fade)+remote*fade
+    pixels[:2]=pixels[-2:]=pixels[:,:2]=pixels[:,-2:]=dict(d=[10,41,60],n=[128,128,255],m=[191,8,255])[slot]
     Image.fromarray(np.clip(pixels,0,255).astype('u1')).save(field/('AbyssBasalt_'+slot+'.png'))
 
 plane()
@@ -78,6 +86,7 @@ seam=np.exp(-dist*1.52)
 bevel=np.exp(-dist*.45)
 grain=noise(140)*.46+noise(320)*.31+noise(675)*.19+noise(N)*.12
 tone=1+sample(values)*.061+grain*.114+noise(31)*.04-seam*.32-bevel*.08
+raw_tone=tone.copy()
 height=.47*grain+noise(57)*.71-bevel*2.35-seam*.46
 gy,gx=np.gradient(blur(height,.62))
 save('n',np.dstack([128-42*gx,128+42*gy,np.sqrt(np.maximum(0,1-(gx**2+gy**2)*.109))*127+128]))
