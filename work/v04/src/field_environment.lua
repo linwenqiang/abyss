@@ -73,7 +73,7 @@ return function(player,trace)
     end
     local fires={}
     for i=1,2 do
-        local f={body=layer(134293109),sparks={}}
+        local f={body=layer(134293109),tip=layer(134293109),sparks={}}
         fires[i]=f
         for j=1,3 do f.sparks[j]=layer(134293110) end
     end
@@ -90,6 +90,11 @@ return function(player,trace)
             local a=t+i*1.73
             local flicker=.53*sin(a*5.6)+.31*sin(a*8.7)+.16*sin(a*13.2)
             move(f.body,c[1]+7*sin(4*a),c[2]+5*sin(a*5.5))
+            local breeze=sin(t*1.34)+.42*sin(3.8*a)
+            move(f.tip,c[1]+13*breeze,c[2]+6*sin(3*a))
+            f.tip:set_height(146+11*flicker,0)
+            f.tip:set_scale(.47+.11*sin(7*a)-.08*flicker)
+            f.tip:set_facing((a*73+90)%360,0)
             f.body:set_height(110,0)
             f.body:set_scale(1.08+.235*flicker)
             f.body:set_facing((a*117+25*sin(a*5))%360,0)
@@ -99,9 +104,9 @@ return function(player,trace)
             for j,s in ipairs(f.sparks) do
                 local age=(t*(.54+.063*j)+.31*i+j/3)%1
                 local drift=age*age
-                move(s,c[1]+drift*42+18*sin(a*3+j*2),c[2]+18*sin(a*2+j*5))
-                s:set_height(140+age*236,0)
-                s:set_scale(.03+1.2*sin(age*pi)^.75)
+                move(s,c[1]+drift*(30+19*breeze)+18*sin(a*3+j*2),c[2]+18*sin(a*2+j*5))
+                s:set_height(140+age*(165+j*23),0)
+                s:set_scale(.03+(1.21-.13*j)*sin(age*pi)^.85)
             end
         end
         for i,u in ipairs(dust) do

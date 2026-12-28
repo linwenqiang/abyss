@@ -27,7 +27,7 @@ end
 local function seats(c,others,waiting)
     local w,o=c.target,c.center
     local best,cost
-    local ax,ay,ox,oy=c.a:get_x(),c.a:get_y(),o:get_x(),o:get_y()
+    local ax,ay,ox,oy=c.x,c.y,o:get_x(),o:get_y()
     local center=(ax-ox)^2+(ay-oy)^2
     local function offer(x,y)
         local px,py=ox+x,oy+y
@@ -86,20 +86,20 @@ end
 local function steer(c,others)
     local a,p=c.a,c.seat or c.leg
     if not p or c.speed<=0 then return end
-    local dx,dy=p:get_x()-a:get_x(),p:get_y()-a:get_y()
-    local d=math.max(.001,dist(a,p))
+    local dx,dy=p:get_x()-c.x,p:get_y()-c.y
+    local d=math.max(.001,(dx^2+dy^2)^.5)
     local step=math.min(d,math.max(12,c.speed*.16))
-    local ax,ay=a:get_x(),a:get_y()
+    local ax,ay=c.x,c.y
+    local function test(vx,vy,rx,ry,gap)
+        local t=math.min(1,math.max(0,(vx*rx+vy*ry)/math.max(.001,rx*rx+ry*ry)))
+        return (vx-t*rx)^2+(vy-t*ry)^2>=gap
+    end
     local function safe(x,y)
         for _,v in ipairs(others) do
             if v~=c then
                 local vx,vy=v.x-ax,v.y-ay
                 local minGap=math.min(vx*vx+vy*vy,(c.r+v.r+margin)^2)-.001
-                local function test(rx,ry)
-                    local t=math.min(1,math.max(0,(vx*rx+vy*ry)/math.max(.001,rx*rx+ry*ry)))
-                    return (vx-t*rx)^2+(vy-t*ry)^2>=minGap
-                end
-                if not test(x,y) or v.next and not test(x-v.nx+v.x,y-v.ny+v.y) then return end
+                if not test(vx,vy,x,y,minGap) or v.next and not test(vx,vy,x-v.nx+v.x,y-v.ny+v.y,minGap) then return end
             end
         end
         local q=at(ax+x,ay+y)
@@ -157,7 +157,7 @@ function M.assign(group)
             if c.seat then
                 s.lease={key=c.key,layout=s.layout,point=c.seat,center=c.center,wait=c.wait}
                 s.sample,s.stuck=nil,0
-                c.hold=dist(c.a,c.seat)<11 and (c.wait or c.hit(c.a))
+                c.hold=(c.x-c.sx)^2+(c.y-c.sy)^2<121 and (c.wait or c.hit(c.a))
             end
             s.d.slot,s.d.waiting=c.seat,c.wait
             if not c.seat and not c.wait and c.hit(c.a) then c.hold=true end

@@ -70,7 +70,7 @@ function F.hurt(u,t,source)
         local q=hero:get_point()
         a,b=q:get_x(),q:get_y()
     end
-    push('hurt',x,y,t,cyan,45,x-(a or x-1),y-(b or y))
+    push('hurt',x,y,t,cyan,53,x-(a or x-1),y-(b or y))
 end
 function F.death(u,t,k)
     local p=u:get_point()
@@ -228,8 +228,9 @@ end
 local function label(x,y,text,size,c)
     local layout=require 'structure_health'
     if layout.layout then
-        local a,b=layout.label(x,y,text and 112 or 68,size and 38 or 27,125)
-        if a then x,y=a,b end
+        local a,b=layout.label(x,y,120,44,146)
+        if not a then return end
+        x,y=a,b
     end
     labels=labels+1
     local m=marks[labels]
@@ -243,9 +244,9 @@ local function label(x,y,text,size,c)
         marks[labels]=m
     end
     c=c or {255,206,85}
-    m:set_font_size(size or 19)
-    m:set_text_color(c[1],c[2],c[3],255)
-    m:set_text(text or '破绽')
+    if m.font~=size then m:set_font_size(size);m.font=size end
+    if m.tint~=c then m:set_text_color(c[1],c[2],c[3],255);m.tint=c end
+    if m.caption~=text then m:set_text(text);m.caption=text end
     draw(foam,x,y,118,43,9,{8,16,34},245)
     m:set_pos(x,y)
     m:set_visible(true)
@@ -254,7 +255,7 @@ local function cast(b,t,x,y)
     if b.kind.exposed and t<b.kind.exposed then
         glow(x,y+28,42+10*sin(t*8),{255,187,57})
         glow(x+21,y+28,23-6*sin(t*8),cyan)
-        label(x-45,y-41)
+        -- depth.label already places the timed vulnerability above the boss.
     end
     local a=b.area
     if not a then return end
@@ -336,10 +337,10 @@ local function actor(u,k,t)
     end
     if hurt then
         local f=(k.hurtUntil-t)/.16
-        if k.id=='ram' then size=size+.025*sin(12*f)
+        if k.id=='ram' then size=size+.037*sin(12*f)
         else
-            size=size-(k.boss and .02 or .06)*f
-            lift=lift+(k.id=='fin' and 11 or 5)*sin(f*pi)
+            size=size-(k.boss and .02 or .082)*f
+            lift=lift+(k.id=='fin' and 12 or 8)*sin(f*pi)
         end
     end
     if size~=1 or k.fxScale then u:set_scale(k.size*size);k.fxScale=size~=1 end
@@ -365,10 +366,10 @@ local function paint(e,t,dense)
         return
     elseif e.id=='death' then
         local fade=1-age/1.5
-        draw(foam,x,y,r*(1.15+age*.32),r*.52,3,e.c,187*fade)
+        draw(foam,x,y,r*(1.15+age*.32),r*.52,3,e.c,205*fade)
         for i=1,3 do
             local a=i*2.09+age*.8
-            draw(foam,x+r*.23*cos(a),y+r*.13*sin(a)+age*14,r*.64,r*.35,4,cyan,99*fade*fade,-i*47)
+            draw(foam,x+r*.23*cos(a),y+r*.13*sin(a)+age*14,r*.64,r*.35,4,cyan,113*fade*fade,-i*47)
         end
         if age<.4 then draw(foam,x,y+24+30*age,r*1.4,r*.85,6,{189,237,207},147*(1-age/.4)) end
         return
@@ -396,6 +397,10 @@ local function paint(e,t,dense)
     end
     if e.id~='hurt' then draw(foam,x,y,r*(.85+f),r*.56,5,e.c,158*(1-f)) end
     local angle=u and math.atan(y-v,x-u) or 0
+    if e.id=='hurt' and f<.34 then
+        local q=1-f/.34
+        draw(foam,x-9*q*math.cos(angle),y-5*q*math.sin(angle),40*q+15,22,6,pearl,215*q)
+    end
     local count=dense and 3 or e.id=='ram' and 15 or 8
     for i=1,count do
         local a=e.id=='hurt' and angle+sin(i*2)*.85 or i*2.4

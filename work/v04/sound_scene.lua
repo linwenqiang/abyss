@@ -1,4 +1,4 @@
--- 单独验证音频初始化。游戏内部通道音量为零，当次立即停播。
+-- 单独验证音频初始化。背景为零，游戏内战斗声道 2、单次 3，当次立即停播。
 do
     y3.timer.wait(3,function()
         local p=explorer.hero:get_point()
@@ -8,16 +8,16 @@ do
         trace('SOUNDPROBE enabled=%s',tostring(GameAPI.get_battle_bgm_state()))
         local localPlayer=y3.player.get_local()
         trace('SOUNDPROBE owner=%s local=%s',tostring(explorer.player:get_id()),tostring(localPlayer:get_id()))
-        GameAPI.set_battle_music_volume(player,35)
+        GameAPI.set_battle_music_volume(player,2)
         y3.timer.wait(.4,function()
-            trace('SOUNDPROBE gamechannel=%d gain=0',GameAPI.get_battle_volume())
+            trace('SOUNDPROBE gamechannel=%d gain=3',GameAPI.get_battle_volume())
             for _,id in ipairs({100001,112951,112978,100198,129149,100005,100021,100219,100350,100008,100013}) do
                 for i=1,4 do
                     local h
-                    if i==1 then h=GameAPI.play_3d_sound_for_player(player,id,p.handle,65,0,0,true,false,0)
-                    elseif i==2 then h=GameAPI.play_sound_for_player(player,id,false,0,0,0)
-                    elseif i==3 then h=GameAPI.play_sound_for_player(player,id,true,0,0,0)
-                    else h=GameAPI.follow_object_play_3d_sound_for_player(player,id,explorer.hero.handle,0,0,true,false,0,0,0,0) end
+                    if i==1 then h=GameAPI.play_3d_sound_for_player(player,id,p.handle,65,0,0,true,false,3)
+                    elseif i==2 then h=GameAPI.play_sound_for_player(player,id,false,0,0,3)
+                    elseif i==3 then h=GameAPI.play_sound_for_player(player,id,true,0,0,3)
+                    else h=GameAPI.follow_object_play_3d_sound_for_player(player,id,explorer.hero.handle,0,0,true,false,0,0,0,3) end
                     trace('SOUNDPROBE id=%d mode=%s handle=%s',id,({'3d','2d','loop','follow'})[i],tostring(h))
                     if h then GameAPI.stop_sound(player,h,true) end
                 end

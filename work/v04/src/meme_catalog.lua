@@ -1,4 +1,4 @@
--- 模因目录。新增已有机制的变体只需填一行，图标复用 V4 白名单。
+-- 模因目录。新增已有机制的变体只需填一行，图标由 V4 资源表登记。
 -- 同类仅计一次。不同种类提供相同属性时取较强值，随后按表顺序应用组合覆盖。
 local C={keys={},byKey={},badges={},revision=0,price={[3]=6,[4]=12,[5]=20,[6]=30}}
 local reserved={Q=true,R=true,D=true,V=true,M=true,S=true,B=true,T=true}
@@ -51,12 +51,12 @@ C.register{
 }
 
 C.register{
-    key='O',id='overload',name='过载',badge='icon_hammer_red',elite='sac',
+    key='O',id='overload',name='过载',badge='meme_overload',elite='sac',
     base={health=1.15},hero={splash=8,splashRadius=180},enemy={health=1.1},
     help={'耐久 +15% · 棘甲挨三击爆刺','近身溅射 8','生命 +10%，爆囊死后 1.2 秒炸裂','疾锋三射挂爆，链弧分爆，生机满血三拍存救急囊'},
 }
 C.register{
-    key='L',id='siphon',name='汲能',badge='wheel_energy_ring',elite='eel',
+    key='L',id='siphon',name='汲能',badge='meme_siphon',elite='eel',
     base={heal=2,healEvery=1,healRadius=120},hero={heal=3,healEvery=1},enemy={heal=2,healEvery=1},
     help={'每秒修复 2 · 棘甲顶重击减速自修','每秒自愈 3','每秒恢复 2，灯鳗吸附抽速','疾锋截蓄能，链弧传断拍，采集自动护林'},
 }

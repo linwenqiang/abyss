@@ -120,7 +120,19 @@ do
             end
         end)
     end)
-    at(50,function()
+    at(49.45,function()
+        -- Reproduce simultaneous statuses using the normal display handlers after timing.
+        local w=assert(wall.at(site))
+        meme.flash(w,'棘甲反伤 -24')
+        local k=tide.get(enemies[2])
+        k.stunned=now()+.8
+        local b=tide.boss
+        b.kind.exposed=now()+1.2
+        for i=2,6 do tide.hurt(enemies[i],now(),w) end
+        trace('DENSE actors=%d cues=reflect,stun,expose,hurt',#enemies)
+        at(.083,function() shot(13) end)
+    end)
+    at(51,function()
         command('INTERNAL_RESET')
         assert(#enemies==0 and not tide.boss and not require('depth').pending())
         trace('ISOLATED_COMPLETE TIDE')

@@ -33,6 +33,8 @@ def instrument(files, scene, manifest, queue=False):
         replace('field_environment.lua','if frame==60 then','wall.profileDecor=(python.debug_ns_timestamp()-since)/1e6; if frame==60 then')
         replace('main.lua','        wall.defend(now()', '        local since=python.debug_ns_timestamp(); wall.defend(now()')
         replace('main.lua','        grove.draw(now())','        wall.profileDefense=(python.debug_ns_timestamp()-since)/1e6; grove.draw(now())')
+    if scene.name in ('natural_scene.lua','insert_scene.lua'):
+        replace('combat_sound.lua','local token=args and args.lua_abyss_quit',"local token=string.rep('b',32)")
     if scene.name=='sound_scene.lua':
         replace('main.lua','    enemy = y3.player(players.enemy_id)', '''    GameAPI.set_background_music_volume(explorer.player.handle,0)
     GameAPI.set_battle_music_volume(explorer.player.handle,0)

@@ -32,7 +32,42 @@ def make(folder):
         name=f'rift{i}'
         paths[name]=folder/(name+'.png')
         tide(i).save(paths[name])
+    for name in ('meme_overload','meme_siphon'):
+        paths[name]=folder/(name+'.png')
+        badge(name).save(paths[name])
     return paths
+
+def badge(name):
+    # Two mirrored carapace halves or inward curling hooks framing a suspended drop.
+    from PIL import ImageDraw
+    im=Image.new('RGBA',(512,512))
+    pen=ImageDraw.Draw(im)
+    def shape(color,*points):
+        pen.polygon([(8*x,8*y) for x,y in points],fill='#'+color)
+    for sign in (1,-1):
+        def half(color,*coords):
+            shape(color,*[(32+sign*x,y) for x,y in coords])
+        if name=='meme_overload':
+            half('39143d',(0,62),(24,45),(31,12),(16,22),(9,6),(0,27))
+            half('ac52f5',(1,57),(21,43),(27,19),(15,28),(10,13),(2,30))
+            half('edaaff',(21,40),(26,20),(16,29))
+            half('7025a9',(2,55),(18,42),(14,33),(8,39))
+            half('ff9830',(0,58),(16,40),(10,28),(0,34))
+        else:
+            half('06274b',(0,62),(19,52),(30,33),(28,9),(12,20),(18,21),(19,32),(12,41),(0,44))
+            half('16c2d3',(1,57),(17,49),(27,32),(26,15),(18,19),(23,22),(21,34),(13,44),(1,47))
+            half('a0ffff',(2,55),(17,47),(25,31),(14,45),(3,49))
+            half('1774bc',(5,59),(25,49),(31,36),(18,51))
+    if name=='meme_overload':
+        shape('56163f',(36,1),(18,33),(30,33),(26,54),(46,23),(34,23))
+        shape('ffda52',(34,8),(22,30),(33,30),(29,47),(42,26),(31,26))
+        shape('fffac0',(33,16),(26,29),(33,27))
+    else:
+        shape('05395d',(32,1),(18,29),(23,39),(32,43),(41,39),(46,29))
+        shape('53f4ed',(32,7),(21,29),(25,36),(32,40),(39,36),(43,29))
+        shape('e1ffff',(32,13),(23,29),(29,33))
+        shape('0993cf',(32,39),(41,29),(32,23))
+    return im.resize((64,64),Image.Resampling.LANCZOS)
 
 import numpy as np
 def tide(i):

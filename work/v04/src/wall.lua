@@ -675,9 +675,12 @@ local function projector(pool,player,base)
         local x,y=y3.game.world_pos_to_camera_pos(p)
         if wh<=0 or not x or not y or x<0 or y<0 or x>ww or y>wh then n:set_visible(false); return end
         n:set_pos(x*1080/wh+(shift or 0),y*1080/wh+(offset or 0))
-        n:set_font_size(size)
-        n:set_text_color(r,g,b,alpha or 255)
-        n:set_text(text)
+        if n.font~=size then n:set_font_size(size);n.font=size end
+        if n.r~=r or n.g~=g or n.b~=b or n.opacity~=alpha then
+            n:set_text_color(r,g,b,alpha or 255)
+            n.r,n.g,n.b,n.opacity=r,g,b,alpha
+        end
+        if n.caption~=text then n:set_text(text);n.caption=text end
         n:set_visible(true)
     end
 
@@ -876,6 +879,7 @@ local function commit(d)
     w.hp,w.maxHp,w.blocks=d.spec.maxHp,d.spec.maxHp,d.spec.blocks
     w.parts={w.unit}
     w.state='完工'
+    require('combat_sound').play('build',nil,now())
     instances[w.id]=w
     for _,u in ipairs(w.parts) do byPart[u]=w end
     local parts=built[d.kind] or {}
@@ -1318,7 +1322,7 @@ local function drawSockets(t)
     local mark=projector(tags,owner,22)
     local i=0
     local function pop(p,label,offset,shift,heal,gold)
-        local left,bottom=health.float(p,offset,shift,math.min(280,math.max(88,#label*8)),27)
+        local left,bottom=health.float(p,offset,shift,math.min(286,math.max(88,utf8.len(label)*22+8)),32)
         if not left then return end
         i=i+1
         shade(i,p,label,21,14,19,25,bottom-1.5,nil,left)
@@ -1597,8 +1601,8 @@ function M.defend(t,fight,attacks,ended,receive)
     end
     if not ended and live(builder) then sustain(t,fight) end
     health.draw(owner,wall.parts,live(builder) and builder or nil,t,STEP,enemies)
-    fx.draw(owner,t,enemies,tide)
     drawSockets(t)
+    fx.draw(owner,t,enemies,tide)
 end
 
 function M.transients()

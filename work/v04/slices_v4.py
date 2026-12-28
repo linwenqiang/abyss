@@ -41,6 +41,8 @@ def compile_art():
         assert im.getchannel('A').getextrema()[0] == 0 and im.getbbox()
         atlas[name] = dict(id=ids[name], x=a['x'], y=a['y'], w=a['logical_w'], h=a['logical_h'],
                            right=a['anchor']=='bottom_right')
+    for i,key in enumerate(('meme_overload','meme_siphon'),134291061):
+        atlas[key]=dict(id=i,x=0,y=0,w=32,h=32,right=False)
     # Alpha runs keep the transparent corners and holes out of the world input guard.
     frame = atlas['hud_bottom_frame']
     alpha = Image.open(paths['hud_bottom_frame']).getchannel('A').resize((frame['w'], frame['h']))

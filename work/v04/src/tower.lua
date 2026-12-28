@@ -40,6 +40,7 @@ local function shoot(w,units,t,record,owner,e)
     local u=nearest(w,units)
     if not u then return end
     local impact=u:get_point()
+    require('combat_sound').play('shot',impact,t)
     local spec=w.spec
     w.lastShot,w.ready=t,t+meme.interval(w,spec.interval)*((w.slowUntil or 0)>t and 1.6 or 1)
     local arc=e.hops

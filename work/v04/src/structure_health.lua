@@ -107,7 +107,10 @@ function M.draw(player,parts,hero,time,step,enemies)
             label:set_ui_size(98*scale,16*scale)
             label.v4scale=scale
         end
-        label:set_pos(x*scale,y*scale)
+        if label.left~=x or label.bottom~=y or label.lastScale~=scale then
+            label:set_pos(x*scale,y*scale)
+            label.left,label.bottom,label.lastScale=x,y,scale
+        end
         if label.v4text~=value then label:set_text(value);label.v4text=value end
     end
     local dense=enemies and #enemies>12

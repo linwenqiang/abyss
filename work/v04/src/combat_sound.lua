@@ -7,11 +7,31 @@ local bank={
     expose={100013,49,.5}
 }
 local owner,ready,seen=nil,{},{}
-function M.setup(player) owner,ready=player,{} end
+local cooldown={wood=.36,build=.25,shot=.115}
+local stream
+function M.setup(player)
+    owner,ready=player,{}
+    if stream then stream:close();stream=nil end
+    if not player or not script_path then return end
+    local args=require 'y3.develop.arg'
+    local token=args and args.lua_abyss_quit
+    if type(token)=='string' and #token==32 and token:match('^[a-f0-9]+$') then
+        local root=script_path:match('^(.-)%?')
+        if root then stream=io.open(root:gsub('[/\\]+$','')..'/abyss_mix_'..token..'.txt','ab') end
+        if stream then stream:write('camp\n');stream:flush() end
+    end
+end
 function M.play(key,p,t)
     local spec=bank[key]
-    if not owner or not GameAPI or not GameAPI.play_3d_sound_for_player or not spec or t<(ready[key] or 0) then return end
-    ready[key]=t+spec[3]
+    local gap=cooldown[key] or spec and spec[3]
+    if not owner or not gap or t<(ready[key] or 0) then return end
+    ready[key]=t+gap
+    if stream then
+        stream:write(key,'\n')
+        stream:flush()
+        return
+    end
+    if not spec or not GameAPI or not GameAPI.play_3d_sound_for_player then return end
     local id,volume=spec[1],spec[2]
     local h,mode
     if key~='expose' then

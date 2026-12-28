@@ -378,19 +378,21 @@ function S.new(nav)
     local function pack(list,hero,plan)
         local group,attacks={},{}
         for _,u in ipairs(list) do
-            if live(u) and require('tide').charging(u) then
+            local alive=live(u)
+            if alive and tide.charging(u) then
                 local p=u:get_point()
                 group[#group+1]={u=u,a=p,seat=p,stationary=true}
                 local s=state(u)
                 s.sent,s.review,s.sample=nil,nil,nil
-            elseif live(u) and u:is_enemy(hero) then
+            elseif alive and u:is_enemy(hero) then
                 if spacing.profile(u).ranged then
                     local target=plan(u,hero)
                     if target then attacks[#attacks+1]={source=u,target=target} end
                 else group[#group+1]={u=u,a=u:get_point()} end
             end
         end
-        table.sort(group,function(a,b) return a.u:get_id()<b.u:get_id() end)
+        for _,c in ipairs(group) do c.uid=c.u:get_id() end
+        table.sort(group,function(a,b) return a.uid<b.uid end)
         for _,c in ipairs(group) do
             if not c.stationary then c.targetHit=plan(c.u,hero,#group>1 and c or nil) end
         end

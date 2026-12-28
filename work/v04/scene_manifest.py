@@ -1,5 +1,5 @@
 """Single allowlist for instrumented local copies. Legacy probes do not count as V0.12 evidence."""
-SCENES={'insert':6,'bench':1,'rim':8,'living':2,'traverse':8,'sound':1,'tide':12,'world':16,'interaction':12,'loop':37,'natural':None,'contact':11,'stress':19,'lifecycle':19}
+SCENES={'insert':6,'bench':1,'rim':8,'living':2,'traverse':8,'sound':1,'tide':13,'world':16,'interaction':12,'loop':37,'natural':None,'contact':11,'stress':19,'lifecycle':19}
 LIVE={name+'_scene.lua' for name in SCENES}
 LEGACY={'visual.lua','feedback.lua','socket_scene.lua','native_probe.lua','siege_probe.lua'}
 ALLOWED=LIVE|LEGACY

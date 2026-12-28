@@ -41,7 +41,7 @@ local spawnPaused = false
 local manual, cleared = {}, false
 
 local function trace(fmt, ...)
-    log.info('[AbyssV015] ' .. string.format(fmt, ...))
+    log.info('[AbyssV016] ' .. string.format(fmt, ...))
 end
 local function now() return y3.game.current_game_run_time() end
 
@@ -997,6 +997,7 @@ local function on_hit(_, d)
     if ((tide.get(u) or {}).exposed or 0)>now() then require('combat_fx').number(u:get_point(),d.damage,true,now()) end
     require('depth').hit(u,now(),d.damage,meme.effects(meme.hero),explorer.hero)
     meme.splash(u,enemies,explorer.hero,now())
+    require('combat_sound').play('shot',u:get_point(),now())
     meme.hero.lastShot=now()
     wall.recordDamage(nil,u,now(),d.damage)
     trace('HERO_ATTACK attr=%s actual=%.1f',tostring(explorer.hero:get_attr('物理攻击')),d.damage)
