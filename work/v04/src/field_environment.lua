@@ -1,27 +1,35 @@
 local lights={}
 return function(player,trace)
-    local ground=assert(y3.unit.create_unit(player,520020,y3.point.create(0,0),0))
-    ground:set_name_show_type('无')
-    ground:set_blood_bar_type('无')
-    ground:set_alert_range(0)
-    ground:set_collision_radius(0)
-    for _,state in ipairs({'禁止普攻','禁止移动','无敌','无法被选中','无法被攻击','无视动态碰撞','AI无视'}) do
-        ground:add_state(state)
+    -- One non-targetable, collision-free carrier per static material batch.
+    -- Created only at map boot, outside the round reset path.
+    local function layer(id)
+        local carrier=assert(y3.unit.create_unit(player,520020,y3.point.create(0,0),0))
+        carrier:set_name_show_type('无')
+        carrier:set_blood_bar_type('无')
+        carrier:set_alert_range(0)
+        carrier:set_collision_radius(0)
+        for _,state in ipairs({'禁止普攻','禁止移动','无敌','无法被选中','无法被攻击','无视动态碰撞','AI无视'}) do
+            carrier:add_state(state)
+        end
+        carrier:replace_model(id)
+        carrier:set_scale(1)
+        carrier.handle:api_hide_head_bar(true)
+        carrier.handle:api_set_unit_is_mini_map_show(false)
+        trace('GROTTO model=%s',carrier:get_model())
+        return carrier
     end
-    ground:replace_model(134293103)
-    ground:set_scale(1)
-    ground.handle:api_hide_head_bar(true)
-    ground.handle:api_set_unit_is_mini_map_show(false)
-    y3.game.set_day_night_time(18.5)
+    local basalt=layer(134293103)
+    for id=134293104,134293108 do layer(id) end
+    y3.game.set_day_night_time(18.86)
     y3.game.set_day_night_speed(0)
     -- 创建高度使用米，位置和范围回读为厘米。首帧读到的是默认值。
     local config={
-        {-520,-80,700,460,250,98,40},
-        {180,170,600,380,255,122,54},
-        {-260,920,600,260,12,186,214},
+        {-580,315,1050,1820,255,106,48},
+        {45,355,1000,1570,255,120,54},
+        {-260,970,850,420,12,174,222},
     }
     for i,c in ipairs(config) do
-        local light=assert(y3.light.create_point_light_at_point(y3.point.create(c[1],c[2]),1.7))
+        local light=assert(y3.light.create_point_light_at_point(y3.point.create(c[1],c[2]),3.05))
         lights[i]=light
         y3.timer.wait(.3,function()
             light:set_shadow_casting_status(false)
@@ -36,5 +44,5 @@ return function(player,trace)
                 get('light_color_r'),get('light_color_g'),get('light_color_b'),tostring(light:get_light_cast_shadow_state()))
         end)
     end
-    trace('BASALT model=%s lights=%d terrain=%s',ground:get_model(),#lights,y3.game.get_point_texture(y3.point.create(0,0)))
+    trace('BASALT model=%s lights=%d terrain=%s',basalt:get_model(),#lights,y3.game.get_point_texture(y3.point.create(0,0)))
 end

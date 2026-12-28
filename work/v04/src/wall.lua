@@ -779,6 +779,19 @@ local function refreshLayout(changed)
         for _,w in pairs(instances) do
             if w.blocks then wall.parts[#wall.parts+1]=w end
         end
+        -- Only shrink the rendered shell where two 150 cm footprints touch.
+        for _,w in ipairs(wall.parts) do
+            if w.unit and w.kind=='base' then
+                local width=w.spec.scale*75
+                for _,other in ipairs(wall.parts) do
+                    if other~=w then
+                        width=math.min(width,math.max(math.abs(w.x-other.x),math.abs(w.y-other.y)))
+                    end
+                end
+                w.visualScale=math.min(w.spec.scale,width/75)
+                w.unit:set_scale(w.visualScale)
+            end
+        end
         if input.draft then input.draft.test=nil end
         for u,path in pairs(paths) do
             path.via,path.stalled=nil,nil

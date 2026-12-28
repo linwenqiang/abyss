@@ -9,9 +9,13 @@ from PIL import Image
 
 FIELD = Path(__file__).parent/'field'
 MODELS = {134293101:'HollowCairnField',134293102:'AmberrootField',134293103:'AbyssBasalt'}
+GROTTO=json.loads((FIELD/'grotto.json').read_bytes())
+MODELS.update({134293104:'Veil',134293105:'Dew',134293106:'Fronds',134293107:'Crags',134293108:'Hearth'})
 MIX = '6fca116f-f66d-4f4e-8d5f-fe490db75f75'
 
 def register(root,repo):
+    assert set(GROTTO.values()) and sum(GROTTO.values())<70000
+    assert set(GROTTO)=={'Veil','Dew','Fronds','Crags','Hearth'}
     import bundle
     folder=root/'custom/CustomImportRepo.local'
     samples=[e for e in repo.findall('.//Item') if e.findtext('Package')=='custom_model/134234139'
@@ -21,7 +25,7 @@ def register(root,repo):
     for mid,name in MODELS.items():
         data=(FIELD/(name+'.mesh')).read_bytes()
         count=len(data)//42
-        assert count==3*{134293101:5880,134293102:6820,134293103:2}[mid]
+        assert count==3*dict(HollowCairnField=5880,AmberrootField=6820,AbyssBasalt=2,**GROTTO)[name]
         vertices=list(struct.iter_unpack('<3f12x',data[2*count:26*count]))
         box=[fn(axis) for fn in (min,max) for axis in zip(*vertices)]
         extent=[(b-a)/2 for a,b in zip(box,box[3:])]
@@ -95,6 +99,8 @@ def verify(root,repo):
         def file(item,filename):
             guid=item.findtext('GUID')
             return root/'custom/CustomImportRepo.local'/item.findtext('Type')/guid[:2]/('{'+guid+'}')/filename
+        table=json.loads((root/f'editor_table/model/{mid}.json').read_bytes())
+        assert table['physics_meshes']==[] and table['model_id']==mid
         mesh,=[i for i in items if i.findtext('Type')=='Mesh']
         xml=ET.parse(file(mesh,'resource.xml'))
         assert xml.findtext('.//VertexFormat/Element[@index="1"]')=='T4H_B4H'
@@ -110,6 +116,6 @@ def verify(root,repo):
         assert set(slots)=={'tBaseMap','tNormalMap','tMixMap'}
         for slot,guid in slots.items():
             texture,=[i for i in items if i.findtext('GUID')==guid and i.findtext('Name').endswith(slot)]
-            size=2048 if name=='AbyssBasalt' else 1024
+            size=256 if name in GROTTO else (2048 if name=='AbyssBasalt' else 1024)
             assert struct.unpack_from('<HH',file(texture,'texture').read_bytes(),12)==(size,size)
         print('PASS',name,mid,n//3,'triangles, T4H_B4H and three PBR slots')

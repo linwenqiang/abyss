@@ -86,9 +86,9 @@ def prototypes(root, original, probe):
     def encode(v):
         return zstandard.ZstdCompressor().compress(msgpack.packb(v,use_bin_type=True))
     env=check.unpack(parts[26])
-    env['fog'].update(height_fog=True,height_fog_density=.035,height_fog_end=-.5)
-    env['fog']['height_fog_color']=[72,94,112,1]
-    env['sky_light']['sky_light_const_tod_time']=18.5
+    env['fog'].update(height_fog=True,height_fog_density=.052,height_fog_end=-.5)
+    env['fog']['height_fog_color']=[47,78,112,1]
+    env['sky_light']['sky_light_const_tod_time']=18.86
     env['sky_light']['sky_light_enable_time_of_day']=True
     env['bloom']['bloom_strength']=.45
     loose=root/MAP/'engineeffectdata.json'
@@ -126,7 +126,7 @@ def verify(root, original, variants, isolated):
     env=check.unpack(after[26])
     assert env['fog_war']==check.unpack(before[26])['fog_war']
     assert env['fog']['height_fog'] and env['sky_light']['sky_light_enable_time_of_day']
-    assert env['fog']['height_fog_density']==.035
+    assert env['fog']['height_fog_density']==.052
     assert before[88][::2] == after[88][::2]
     slices_v4.verify(root, original.parents[2], before[116], after[116])
     for section in (20,25880):
@@ -172,7 +172,7 @@ def build(outputs, tag, scene=None, queue=False, scratch=None):
         assert (base / MAP / 'script' / p.name).read_text(encoding='utf8') == p.read_text(encoding='utf8')
         assert p.name in files
     notes = files['release_notes.lua'].decode('utf8')
-    version = re.search(r"'V0\.13 · Native-([0-9]+)'", notes)
+    version = re.search(r"'V0\.13\.1 · Native-([0-9]+)'", notes)
     assert version and (scene or version[1] == tag), 'Update release notes for this build'
     for name, data in files.items():
         check.no_qa(name, data)
@@ -191,7 +191,7 @@ def build(outputs, tag, scene=None, queue=False, scratch=None):
     assert len(textures)==40
     header = root / 'header.project'
     meta = json.loads(header.read_bytes())
-    meta.update(project_name='AbyssV013', project_id=211563490203674704987853668231905189301)
+    meta.update(project_name='AbyssV013', project_id=211563490203674704987853668231905189302)
     header.write_text(json.dumps(meta, ensure_ascii=False, indent=4), encoding='utf8')
     sc = root / MAP / 'script'
     (sc / '.log').mkdir()

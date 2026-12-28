@@ -453,7 +453,7 @@ end
 local fence=place('base',225,125)
 local turret=place('base',75,-225)
 press(makePt(296,195))
-assert(state().selected=='base' and fence.unit._scale==2)
+assert(state().selected=='base' and fence.unit._scale==3)
 local function petal()
     local s=require('ui_v4').sockets[6]
     assert(s.v4_index==1)
