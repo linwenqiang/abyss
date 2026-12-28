@@ -31,7 +31,7 @@ from idle_y3 import wait_idle
 vision.mkdir(exist_ok=True)
 for name in ['Private30.cs','Window.cs','Probe.csproj']:
     data=(here.parent/'y3-vision'/name).read_text('utf8')
-    data=data.replace('Thread.Sleep(60);','Thread.Sleep(24);').replace('if((!stress || shots>observedShot)', 'if(!text.Contains("LOAD_BEGIN") && (!stress || shots>observedShot)')
+    data=data.replace('Thread.Sleep(60);','Thread.Sleep(24);').replace('if((!stress || shots>observedShot)', 'if((!text.Contains("LOAD_BEGIN") || text.Contains("LOAD_END")) && (!stress || shots>observedShot)')
     data=data.replace('last=shot;','bool pair=shot!=last;last=shot;').replace('TickCount64+350','TickCount64+'+('50' if not mode else '440'))
     data=data.replace('bmp.Save(Path.Combine(folder,$"p{++samples:D3}.png"),System.Drawing.Imaging.ImageFormat.Png);','''samples++;
     if(pair)bmp.Save(Path.Combine(folder,$"p{samples:D3}.png"),System.Drawing.Imaging.ImageFormat.Png);
@@ -39,6 +39,9 @@ for name in ['Private30.cs','Window.cs','Probe.csproj']:
     if proof['scene']=='sound_scene.lua' and name=='Private30.cs':
         assert 'GameAPI.set_battle_music_volume(explorer.player.handle,0)' in (mp/'script/main.lua').read_text('utf8')
         data=data.replace(' -nosound --dx11',' --dx11')
+    if proof['scene']=='bench_scene.lua':
+        from mix_guard import instrument
+        data=instrument(vision,name,data,True)
     (vision/name).write_text(data,encoding='utf8')
 subprocess.run(['dotnet','build',vision/'Probe.csproj','-c','Release','-o',vision/'bin/app','-p:NuGetAudit=false'],check=True)
 wait_idle()

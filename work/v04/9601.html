@@ -1,0 +1,43 @@
+﻿<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>来自深渊 · 9601 实战对照</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1450px;padding:3.4vw;background:#08151c;color:#e6ecec;font:16px/1.65 system-ui,"Microsoft Yahei",sans-serif}a{color:#77dfd8;text-underline-offset:4px}h1{font-size:clamp(28px,4vw,58px);letter-spacing:.04em;margin:5px 0 12px}h2{margin:28px 0 10px}p,small{color:#a4c1c6}header,nav,footer{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}b{color:#f1bb6a}button,select{font:inherit;background:#142e38;color:inherit;border:1px solid #35525d;border-radius:6px;padding:6px 13px;cursor:pointer}button:hover,button[aria-pressed=true]{color:#071318;background:#7ce4d8}nav{justify-content:start;margin:12px 0}figure{margin:0;overflow:hidden;aspect-ratio:16/9;position:relative;border:1px solid #33525c;border-radius:8px;background:#021016}img{width:100%;display:block;position:absolute}#before{clip-path:inset(0 50% 0 0)}#slide{width:100%;accent-color:#f0bc69}section{display:grid;grid-template-columns:1fr 1fr;gap:4vw}table{width:100%;text-align:right;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid #304954;padding:9px 4px}td:first-child,th:first-child{text-align:left}code{overflow-wrap:anywhere;font-size:12px}audio{max-width:100%}footer{border-top:1px solid #33525c;padding:20px 0;margin-top:25px}@media(max-width:850px){section{display:block}table{font-size:13px}}
+</style>
+<header><b>来自深渊　/　第 1 关</b><a href="验收报告.md">打开完整验收报告 ↗</a></header>
+<h1>营地与潮群</h1><p>V0.16　·　Native-9601　/　2560 × 1440 实机双源　/　默认视距 4200</p>
+<nav id="tabs"></nav>
+<header><nav><select id="route" aria-label="正常经济四波"></select><button id="source">引擎帧</button><button id="zoom">查看局部</button></nav><a id="full" target="_blank">打开 2K 原图 ↗</a></header>
+<figure><img id="shot" alt="当前实机画面"><img id="before" hidden alt="9503 同机基线"></figure>
+<input type="range" min="0" max="100" value="50" hidden id="slide" aria-label="分隔基线与本版">
+<p id="caption"></p>
+<section><div><h2>30 怪逻辑间隔</h2><table><thead><tr><th>构建</th><th>Hz</th><th>均值</th><th>P95</th><th>P99</th><th>最长</th></tr></thead><tbody id="results"></tbody></table>
+<p>每轮 480 次回调，单位为毫秒。点击构建查看原始 CSV。本版加载静音混音线程，基线没有该线程。逻辑间隔不代表 GPU 呈现帧率。</p></div>
+<div><h2>听一遍音效</h2><audio controls preload="none" src="sound/cues.wav"></audio><p>14.4 秒原创混音试听。依次为营地、采木、建造、连射、受击、死亡、撞击、爆囊和首领招式。由正式混音器离线渲染，非实机录音。</p><p><a href="sound/engine.log">Y3 原生 48 次空句柄</a>　<a href="sound/meter.json">进程音频会话</a>　<a href="natural/events.txt">正常局声音事件</a>　<a href="natural/mix.log">静音输出</a></p></div></section>
+<footer><a href="offline/checks.json">离线检查</a><a href="natural/engine.log">四波日志</a><a href="启动复验/9601.session">启动隔离</a><code>GMP SHA-256　DIGEST</code></footer>
+<script>
+const $=id=>document.getElementById(id),labels=NATURAL_LABELS;
+const views=[
+['密集混战','tide',13,'30 怪专项场。计时结束后同时触发反伤、失衡、破绽与五次受击，观察血条和标签位置。',.59,.34,2],
+['底栏与花瓣','insert',2,'第二页过载与汲能已装进同一座构筑。底栏剩余数量均为零。',.77,.86,2.15],
+['过载说明','insert',1,'内部指针悬停在 O 格，查看紫橙裂囊和三种载体效果。',.62,.56,2.5],
+['汲能说明','insert',3,'内部指针悬停在 L 格。满槽时尝试装入感能，原配置保留。',.68,.56,2.5],
+['爆囊与截断','tide',10,'专项场击杀爆囊并打断灯鳗，检查倒计时、状态提示和构筑生命。',.61,.47,1.9],
+['潮雾','tide',11,'爆囊炸裂后的短时效果。双源存在采样时差。',.61,.48,1.9],
+['火盆对照','bench',1,'拖动分隔条。左侧 9503，右侧 9601。开局同机位、采样时刻略有差异。',.5,.54,2],
+['正常四波','natural',1,'正常经济自动路线，无补给、无跳波。下拉选择阶段。',.5,.5,1.45]];
+let active=0,src='e',closeup=false;
+function render(){
+ const [title,folder,n,note,x,y,k]=views[active],compare=folder==='bench',url=folder+'/'+src+n+'.png';
+ $('shot').src=url;$('full').href=url;$('before').hidden=$('slide').hidden=!compare;
+ if(compare)$('before').src='before/'+src+'1.png';
+ for(const id of ['shot','before']){const el=$(id);el.style.width=(closeup?k*100:100)+'%';el.style.left=(closeup?Math.max(1-k,Math.min(0,.5-x*k))*100:0)+'%';el.style.top=(closeup?Math.max(1-k,Math.min(0,.5-y*k))*100:0)+'%'}
+ $('slide').oninput({target:$('slide')});
+ $('caption').textContent=note;$('source').textContent=src==='e'?'引擎帧 ⇄':'窗口帧 ⇄';$('zoom').textContent=closeup?'恢复整屏':'查看局部';
+ [...$('tabs').children].forEach((b,i)=>b.setAttribute('aria-pressed',i===active));}
+views.forEach(([t],i)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>{active=i;closeup=false;render()};$('tabs').append(b)});
+$('slide').oninput=e=>{const im=$('before');const cut=(e.target.value-parseFloat(im.style.left))*100/parseFloat(im.style.width);im.style.clipPath='inset(0 '+(100-cut)+'% 0 0)'};
+$('source').onclick=()=>{src=src==='e'?'w':'e';render()};$('zoom').onclick=()=>{closeup=!closeup;render()};
+$('route').add(new Option('四波实拍 · 选阶段',''));labels.forEach((v,i)=>$('route').add(new Option(v,i+1)));
+$('route').onchange=e=>{if(e.target.value){active=views.length-1;views[active][2]=e.target.value;closeup=false;render()}};
+SAMPLES.forEach((row,i)=>{let r=$('results').insertRow();r.insertCell().innerHTML='<a href="'+['before','bench','repeat'][i]+'/cost.csv">'+['9503','9601 A','9601 B'][i]+'</a>';row.forEach(n=>r.insertCell().textContent=n)});render();
+</script></html>

@@ -88,6 +88,8 @@ def smoke(base,proof,info,dest,launcher_only=False):
     VISION.mkdir(parents=True,exist_ok=True)
     for name in ['Private30.cs','Window.cs','Probe.csproj']:
         text=(HERE.parent/'y3-vision'/name).read_text('utf8')
+        from mix_guard import instrument
+        text=instrument(VISION,name,text)
         (VISION/name).write_text(text.replace('9305','9601').replace('V0.13','V0.16').replace('V013','V016'),'utf8')
     subprocess.run(['dotnet','build','Probe.csproj','-c','Release','-o','bin/app','-p:NuGetAudit=false'],cwd=VISION,check=True)
     native=base/VERSION
