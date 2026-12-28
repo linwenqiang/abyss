@@ -79,7 +79,7 @@ def register(ids, *, root=root, base=base, paths=None, prefix='aby30_'):
         for k in ids.values():data['d'][f'ui/{k}' if opt else k]=(2147483647,len(data['d']))
         (root/f).write_text(header+'data = '+repr(data)+'\n',encoding='utf8')
 
-def pack_ui(ids,model_ids, *, mp=mp):
+def pack_ui(ids,model_ids, *, mp=mp, sound_ids=()):
     f,=mp.glob('*.gmp'); a=f.read_bytes()
     count=struct.unpack_from('>H',a,46)[0]
     pos=48+6*count;out=bytearray(a[:pos]);done=[]
@@ -97,6 +97,10 @@ def pack_ui(ids,model_ids, *, mp=mp):
             models=obj['editor_model']
             assert models[-1]==b'\x11' and not set(model_ids).intersection(models)
             models[-1:-1]=model_ids
+            if sound_ids:
+                sounds=obj['editor_sound']
+                assert sounds[-1]==b'\x11' and not set(sound_ids).intersection(sounds)
+                sounds[-1:-1]=sound_ids
             buf=msgpack.packb(obj,use_bin_type=True)
             assert msgpack.unpackb(buf,strict_map_key=False)==obj
             data=zstandard.ZstdCompressor(level=5).compress(buf)

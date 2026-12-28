@@ -1,6 +1,7 @@
 -- 独立变体只持有本体的战斗状态，静态动作、天性和阶段定义不写回。
 local book=require 'bestiary'
 local skills=require 'boss_skills'
+local fx=require 'combat_fx'
 local meme=require 'meme'
 local types=setmetatable({},{__mode='k'})
 local corpses={}
@@ -70,6 +71,9 @@ end
 function T.motion(u,t)
     local k=types[u]
     if not k or k.dying then return end
+    if k.exposed and t>=k.exposed then
+        k.exposed,T.visualDirty=nil,true
+    end
     if k.hurtUntil and t>=k.hurtUntil then k.hurtUntil,T.visualDirty=nil,true end
     if t<(k.untilTime or 0) then return end
     local pose=u:is_moving() and k.clips.walk or k.clips.idle
@@ -88,12 +92,16 @@ function T.attack(u,t,interval,peakAfter)
     local rate=peakAfter and peak/peakAfter or math.max(1,(peak+.28)/interval,peak/math.max(.01,interval-.07))
     local delay=peak/rate
     k.pose,k.untilTime=nil,t+delay+.22/rate
-    u:play_animation(k.clips.attack,rate,0,-1,false,true,.06,true)
+    k.windup={start=t,due=t+delay,rate=rate}
+    u:play_animation(k.clips.attack,k.id=='ram' and rate*.69 or rate,0,-1,false,true,.06,true)
     return delay
 end
-function T.hurt(u,t)
+function T.hurt(u,t,source)
     local k=types[u]
-    if k and not k.dying then k.hurtUntil,T.visualDirty=t+.16,true end
+    if k and not k.dying then
+        k.hurtUntil,T.visualDirty=t+.16,true
+        fx.hurt(u,t,source)
+    end
 end
 function T.charging(u)
     local k=types[u]
@@ -119,6 +127,10 @@ function T.die(u,t)
     k.dying=true
     if k.id=='sac' then require('depth').fuse(u,t) end
     if u:is_exist() then
+        fx.death(u,t,k)
+        if u.set_outline_visible then u:set_outline_visible(false) end
+        u:set_scale(k.size)
+        if u.set_height then u:set_height(0,0) end
         u:play_animation(k.clips.death,1,0,-1,false,true,.05,true)
         corpses[u]=t+k.deathSeconds
     end
@@ -137,6 +149,7 @@ function T.pendingDeaths()
     return n
 end
 function T.reset()
+    fx.reset()
     require('depth').reset()
     for _,b in ipairs(T.bosses) do skills.cancel(b) end
     T.boss,T.bosses,T.visualDirty=nil,{},nil

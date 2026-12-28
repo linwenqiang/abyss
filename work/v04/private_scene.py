@@ -23,6 +23,10 @@ def instrument(files, scene, manifest, queue=False):
     return .5,.5""")
     replace('camera02.lua','y3.camera.set_moving_with_mouse(player,edgeArmed and not panelInput and not panelDrag and not anchor and not preview and settings.edge==1 and settings.speed==0)','y3.camera.set_moving_with_mouse(player,false)')
     replace('wall.lua','local ok,p=pcall(d.player.get_mouse_pos,d.player)','local ok,p=true,at(325,125)')
+    if scene.name=='sound_scene.lua':
+        replace('main.lua','    enemy = y3.player(players.enemy_id)', '''    GameAPI.set_background_music_volume(explorer.player.handle,0)
+    GameAPI.set_battle_music_volume(explorer.player.handle,0)
+    enemy = y3.player(players.enemy_id)''')
     if scene.name=='interaction_scene.lua':
         replace('wall.lua','local ok,p=true,at(325,125)',"local ok,p=true,require('battle_layout').world")
         replace('main.lua','local ok, pt = pcall(explorer.player.get_mouse_pos, explorer.player)',"local ok, pt=true,require('battle_layout').world")

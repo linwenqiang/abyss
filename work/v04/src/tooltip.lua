@@ -57,7 +57,7 @@ function T.world(p,u,t,event,entries,hero)
         local k=require('tide').get(u)
         if k then
             local drop=meme.count(k)>0 and ('击杀掠夺 · '..meme.role(k)) or '无模因掉落'
-            local hint=k.boss and '注意顶栏蓄力，离开红区' or k.surge and '潮区内加速 · 引出边界可解除' or '左键查看模因 · 右键攻击'
+            local hint=k.boss and '注意顶栏蓄力，避开潮纹' or k.surge and '潮区内加速 · 引出边界可解除' or '左键查看模因 · 右键攻击'
             return {k.name,('生命 %d/%d · 攻击 %d'):format(math.ceil(u:get_hp()),math.ceil(u:get_attr('最大生命')),math.floor(u:get_attr('物理攻击'))),drop,hint},u
         end
     end
