@@ -1,4 +1,4 @@
--- 小地图与战场共用对象坐标。营地所在的 ±1600 cm 占主体，余下边带保留全图。
+-- 小地图与战场共用对象坐标。等比例映射全图，边缘群落保留间距。
 local limit=require('buildings').limit
 local white=require('ui_images').white
 local tide=require 'tide'
@@ -6,7 +6,7 @@ local meme=require 'meme'
 local M={}
 local function axis(v)
     local d=math.min(limit,math.abs(v))
-    local a=d<=1600 and d*.04 or 64+(d-1600)*18/(limit-1600)
+    local a=d*82/limit
     return 112+(v<0 and -a or a)
 end
 -- 9999 镜头的 +Y 在屏幕下方。地图、点击、方位和离屏指示使用同一方向。
@@ -14,7 +14,7 @@ function M.project(x,y) return axis(x),axis(-y) end
 function M.unproject(x,y)
     local function coord(v)
         local d=math.min(82,math.abs(v-112))
-        local delta=d<=64 and d*25 or 1600+(d-64)*(limit-1600)/18
+        local delta=d*limit/82
         return v<112 and -delta or delta
     end
     return y3.point.create(coord(x),-coord(y))
@@ -38,7 +38,7 @@ function M.scan(hero,parts,nodes,entries,enemies,event,ended,manual)
     local function point(kind,p) return add(kind,p:get_x(),p:get_y()) end
     for _,p in ipairs(entries) do point('gate',p) end
     for _,n in ipairs(nodes) do
-        if n.left>0 then point(n.rich and 'ore' or 'wood',n.p) end
+        if n.left>0 then point(n.group and n.group.name=='原质晶簇' and 'crystal' or n.rich and 'ore' or 'wood',n.p) end
     end
     for _,w in ipairs(parts) do if w.hp>0 then add('base',w.x,w.y) end end
     local q=hero:get_point()
@@ -54,7 +54,7 @@ function M.scan(hero,parts,nodes,entries,enemies,event,ended,manual)
             -- 余敌只统计波内怪。侧翼事件独立指路，不让离人更近的游荡精英改写主波来向。
             if manual and manual[u] then
                 if not extraDistance or d<extraDistance then extraDistance,extra=d,mark end
-            elseif not closest or d<closest then closest,view.enemy=d,mark end
+            elseif (not k or not k.home or k.home.alert) and (not closest or d<closest) then closest,view.enemy=d,mark end
         end
     end
     if not view.enemy and not (event and event.id=='raid') then view.enemy=extra end
@@ -88,7 +88,7 @@ function M.edge(x,y,width,height,margin)
 end
 local dark,cyan,gold,red={7,24,30},{85,232,245},{255,198,73},{255,57,68}
 local styles={
-    wood={5,{126,204,118},45},ore={8,gold,45},base={6,cyan},hero={8,{242,253,255},45},
+    crystal={8,{84,238,255},45},wood={5,{126,204,118},45},ore={8,gold,45},base={6,cyan},hero={8,{242,253,255},45},
     enemy={5,red},elite={7,red,45},boss={9,{255,46,74},45},gate={4,{249,128,61}},
 }
 local layers={enemy=58,elite=60,base=62,boss=64,hero=67}

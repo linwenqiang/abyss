@@ -41,7 +41,7 @@ local spawnPaused = false
 local manual, cleared = {}, false
 
 local function trace(fmt, ...)
-    log.info('[AbyssV016] ' .. string.format(fmt, ...))
+    log.info('[AbyssV017] ' .. string.format(fmt, ...))
 end
 local function now() return y3.game.current_game_run_time() end
 
@@ -88,6 +88,7 @@ local enemies, entries = {}, {}
 local total, last, info = combat.count(1), {}, {}
 local beginAt, arrival, nextSample, between
 local events
+local ecology=require 'ecology'
 
 local function feedbackContext(index)
     local w, h, sw, sh = dimensions()
@@ -163,8 +164,9 @@ local function paint()
     local slot=info.asset or input.selected=='hero' and meme.hero
     info.slot=slot and meme.name(meme.slots(slot)[slot.activeSlot or 1].item) or '不可装入'
     info.boss,info.fraction=tide.status(now())
+    if info.world and not info.world.groups[1].alert then info.boss=nil end
     info.event=events.snapshot(now())
-    info.map=battleMap.scan(explorer.hero,wall.structures(),grove.nodes,entries,enemies,info.event,stage=='win' or stage=='lose',manual)
+    info.map=battleMap.scan(explorer.hero,wall.structures(),grove.nodes,info.world and {} or entries,enemies,info.event,stage=='win' or stage=='lose',manual)
     info.arming=input.arming and meme.name(input.arming)
     info.inventory=meme.status()
     if meme.reward and now()<meme.untilTime then info.inventory=info.inventory..'  '..meme.reward end
@@ -297,10 +299,26 @@ local function reset()
     wall.configure(enemies, entries, #entries, explorer.hero:get_point(), explorer.player, explorer.hero)
     require('combat_fx').setup(explorer.hero,explorer.player)
     builderVisual.attach(explorer.hero)
-    grove.reset(explorer.player, explorer.hero, say)
+    if not ecology.legacy then
+        info.world=ecology.start(round,function(p)
+            local k=tide.create(p.id,p.keys)
+            local u=spawn(enemy,520020,p.x,p.y,90,k.size,k.hp,k.power,k)
+            enemies[#enemies+1] = u
+            wall.arrive(u,t)
+            return u,k
+        end,trace)
+    end
+    grove.reset(explorer.player, explorer.hero, say,info.world)
     stage, input.order, input.selected = 'prep', 'idle', 'hero'
+    if info.world then
+        stage,arrival,nextHeal='fight',t,t+1
+        info.eta,info.waveLimit,info.total=0,1,#enemies
+        ecology.step(info.world,explorer.hero,t,wall.structures())
+        trace('READY round=%d hero=%d hp=%d wood=%d ecology=%d',round,explorer.hero:get_id(),hp(explorer.hero),wall.wood(),info.world.seed)
+    end
     camera.reset()
     refresh()
+    if info.world then return end
     trace('READY round=%d hero=%d hp=%d wood=%d wave=%d prep=%d', round, explorer.hero:get_id(), hp(explorer.hero), wall.wood(), waveIndex, combat.prep)
 end
 
@@ -367,7 +385,7 @@ local function exhausted()
     return stage=='rest' and not combat.infinite and waveIndex>combat.total
 end
 local function release(t)
-    if exhausted() then return end
+    if info.world or exhausted() then return end
     if stage=='prep' and not combat.infinite and waveIndex>combat.total then waveIndex=combat.total end
     arrival,nextHeal,finalKill=t,t+1,nil
     input.hunting = false
@@ -424,10 +442,11 @@ local function finish()
         waveIndex,stage,info.waveLimit,info.eta=combat.total,'fight',combat.total,0
     end
     if stage=='fight' and require('depth').pending() then return end
-    if stage=='fight' and info.authority and waveIndex>=combat.total and not combat.infinite and not cleared then
+    if stage=='fight' and info.authority and (info.world or waveIndex>=combat.total and not combat.infinite) and not cleared then
         if not finalKill then
             finalKill=now()
         elseif now()>finalKill and not wall.resolving() then
+            if info.world then ecology.step(info.world,explorer.hero,now(),wall.structures()) end
             cleared=true
             clearEnemies()
             cleared=false
@@ -435,7 +454,7 @@ local function finish()
         end
         return
     end
-    if stage ~= 'fight' or cleared or aliveCount() > 0 then
+    if info.world or stage ~= 'fight' or cleared or aliveCount() > 0 then
         if input.focus and not live(input.focus) then input.focus, input.selected = nil, 'hero' end
         if input.beast and not live(input.beast) then
             input.beast = nil
@@ -615,6 +634,7 @@ local function command(k,index)
         return
     end
     if k == 'INTERNAL_RESET' then reset(); return end
+    if info.world and k=='INTERNAL_NEXT_WAVE' then return end
     if k == 'INTERNAL_NEXT_WAVE' then
         if selecting() then launch()
         elseif stage == 'fight' then
@@ -659,6 +679,14 @@ local function command(k,index)
         return
     end
     if k == 'INTERNAL_CLEAR_ENEMIES' then
+        if info.world then
+            for i=#enemies,1,-1 do
+                local u=enemies[i]
+                if manual[u] then clearEnemies(false,nil,u) end
+            end
+            refresh()
+            return
+        end
         events.clearRaid()
         cleared=stage=='fight'
         finalKill=nil
@@ -1046,7 +1074,7 @@ local function tick()
     if battling() then
         if t >= input.nextOrder then
             input.nextOrder = t + .15
-            if t - arrival >= 1 then
+            if t - arrival >= 1 and (not info.world or info.world.active>0) then
                 if not input.hunting then trace('HUNT round=%d count=%d', round, aliveCount()) end
                 input.hunting = true
             end
@@ -1076,7 +1104,7 @@ local function start()
     require 'release_notes'
     require 'build_debug'.init()
     combat.init{
-        restart=reset,now=function() launch() end,
+        ecological=not ecology.legacy,restart=reset,now=function() launch() end,
         event=function(id) events.trigger(id,now());paint() end,
         waiting=function() return selecting() and not exhausted(),'准备或休整时可用' end,
         fighting=function() return stage=='fight' and not finalKill,'当前无进行中的波次' end,
@@ -1112,7 +1140,7 @@ local function start()
                     info.eta=combat[stage]
                     phaseEnd=now()+info.eta
                 end
-            elseif stage=='fight' and not cleared and not finalKill then
+            elseif stage=='fight' and not info.world and not cleared and not finalKill then
                 info.waveLimit=combat.total
                 if not combat.infinite then waveIndex=math.min(waveIndex,combat.total) end
                 info.wave,info.waveRow=waveIndex,math.min(waveIndex,combat.total)
@@ -1127,7 +1155,7 @@ local function start()
             end
             refresh()
         end,
-        status=function() return ('第 %d 波 · 余 %d 只'):format(waveIndex,aliveCount()) end,
+        status=function() if info.world then return '生态种子 '..info.world.seed end; return ('第 %d 波 · 余 %d 只'):format(waveIndex,aliveCount()) end,
         clear=function() command('INTERNAL_CLEAR_ENEMIES') end,
         elite=function(k)
             if not battling() then arrival=now() end
@@ -1156,7 +1184,13 @@ local function start()
     camera.init(explorer.player, function() return explorer.hero end, onHud, function() command('INTERNAL_RESET') end, function() fitWindow(true) end)
     GameAPI.set_global_visibility_of_billboard(true)
     GameAPI.open_background_music(explorer.player.handle, false)
-    GameAPI.open_battle_music(explorer.player.handle, true)
+    local silent=not ecology.legacy and (require 'y3.develop.arg').lua_abyss_silent~=nil
+    GameAPI.open_battle_music(explorer.player.handle, not silent)
+    if silent then
+        GameAPI.set_background_music_volume(explorer.player.handle,0)
+        GameAPI.set_battle_music_volume(explorer.player.handle,0)
+        trace('AUDIO_OFF engine music and native effects')
+    end
     local ok, result, guard, hover = xpcall(function()
         return panel(explorer.player, function(k)
             if camera.typing() then camera.escape() end
@@ -1230,9 +1264,10 @@ local function start()
         local dead=d and find(d.unit)
         if dead and (manual[dead] or stage=='fight' and not cleared) then
             local kind=tide.get(dead)
-            if tide.boss and dead==tide.boss.unit and #tide.bosses==1 then info.authority=true end
+            if info.world and dead==info.world.boss or not info.world and tide.boss and dead==tide.boss.unit and #tide.bosses==1 then info.authority=true end
             tide.die(dead,now())
             meme.drop(kind)
+            if info.world then trace('LOOT kind=%s O=%d L=%d Z=%d E=%d',kind.id,meme.bag.O,meme.bag.L,meme.bag.Z,meme.bag.E) end
         end
         if not wall.resolving() then finish() end
     end)
@@ -1240,12 +1275,17 @@ local function start()
     y3.timer.loop(1/30,function()
         tide.reap(now())
         if live(explorer.hero) and (selecting() or stage=='fight') then
-            events.step(now(),stage,waveIndex,now()-beginAt,spawnPaused)
+            if info.world then
+                if now()>=(info.nextSurvey or 0) then
+                    info.nextSurvey=now()+.2
+                    ecology.step(info.world,explorer.hero,now(),wall.structures())
+                end
+            else events.step(now(),stage,waveIndex,now()-beginAt,spawnPaused) end
         end
         local ground=require 'tower_ring'
         ground.event(events.snapshot(now()))
-        ground.zones(entries,grove.nodes,stage=='win' or stage=='lose')
-        if stage=='fight' and live(explorer.hero) and tide.boss and combat.canAttack() then
+        ground.zones(info.world and {} or entries,grove.nodes,stage=='win' or stage=='lose')
+        if stage=='fight' and live(explorer.hero) and tide.boss and (not info.world or info.world.groups[1].alert) and combat.canAttack() then
             tide.tick(now(),wall.front,function(n,k,p)
                 local before=#enemies
                 spawnGroup(n,false,k,nil,p)

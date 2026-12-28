@@ -75,7 +75,8 @@ function T.world(p,u,t,event,entries,hero)
         local data=require('buildings').wood
         local wait=math.max(0,math.ceil((n.empty or t)+data.regen-t))
         local stock=('%d/%d 份'):format(n.left,n.capacity)
-        local status=n.rich and ('剩 %ds · 本次已获 %d 建材'):format(math.max(0,math.ceil(n.expires-t)),n.total)
+        local status=n.group and n.rich and ('%s · 已获 %d 建材'):format(n.group.name,n.total)
+            or n.rich and ('剩 %ds · 本次已获 %d 建材'):format(math.max(0,math.ceil(n.expires-t)),n.total)
             or n.left==0 and ('%ds 后再生'):format(wait) or '采尽后可再生'
         return {(n.rich and '原质富矿  ×2' or '活木')..' · '..stock,status,
             ('每份 %d 建材 · 装采集模因可持续采集'):format(data.yield*(n.rich and 2 or 1)),

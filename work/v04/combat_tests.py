@@ -34,7 +34,7 @@ adapt("260 * 0.05", "u:get_attr('移动速度') * (nowTime - movedAt)")
 adapt("        best.fn()", "        movedAt=nowTime\n        best.fn()")
 adapter = adapter.replace('function p:get_x()', 'function p:get_z() return 0 end; function p:get_x()')
 # The legacy adapter has no rendering engine. Keep this separate from field_tests.lua.
-adapter = adapter.replace('dofile(mainPath)', "package.loaded.field_environment=function() end; dofile(mainPath)")
+adapter = adapter.replace('dofile(mainPath)', "require('ecology').legacy=true; package.loaded.field_environment=function() end; dofile(mainPath)")
 with tempfile.TemporaryDirectory(dir=here) as tmp:
     case = Path(tmp) / "combat.lua"
     case.write_text(adapter + (here / "combat_tests.lua").read_text(encoding="utf8"), encoding="utf8")
@@ -48,3 +48,8 @@ with tempfile.TemporaryDirectory(dir=here) as tmp:
     case.write_text(extra + checks, encoding='utf8')
     subprocess.run([lua, case, 'local', src / 'main.lua', src / '?.lua', '1672', '941', tmp],
                    cwd=sdk, check=True)
+
+    # Replay the shipping game loop separately from the historical wave fixtures.
+    setup = adapter.replace("require('ecology').legacy=true;", "package.loaded['y3.develop.arg']={}; require('ecology').seed=17;")
+    case.write_text(setup + (here / 'ecology_replay.lua').read_text(encoding='utf8'), encoding='utf8')
+    subprocess.run([lua, case, 'local', src / 'main.lua', src / '?.lua', '1672', '941', tmp], cwd=sdk, check=True)

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>深渊生态探索 · 9701 实机对照</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:3vw;max-width:1720px;background:#07151d;color:#e3eee9;font:16px/1.7 "Microsoft YaHei",sans-serif}header,nav,footer{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}h1,h2,p{margin:.45em 0}h1{font-size:clamp(26px,3vw,54px);letter-spacing:.06em}h2{font-size:21px}small,b,a{color:#73e4cf}a{text-underline-offset:5px}p,footer{color:#acc5ce}strong{color:#ffca7c}button,select{background:#133442;color:inherit;font:inherit;border:1px solid #376470;border-radius:7px;padding:6px 14px;cursor:pointer}button:hover,button[aria-pressed=true]{background:#72e2ce;color:#10262e}nav{justify-content:flex-start;margin:20px 0}img{display:block;width:100%;border-radius:6px}figure{margin:0}figcaption{padding:8px 0}section,.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}section{padding:24px 0;border-top:1px solid #264452;margin-top:25px}.maps{display:flex;gap:10px}.maps figure{max-width:308px;flex:1}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:7px 5px;border-bottom:1px solid #25444d}code{font-size:12px;overflow-wrap:anywhere}footer{font-size:14px}#viewer.single{grid-template-columns:1fr}@media(max-width:800px){section,.pair{grid-template-columns:1fr}body{padding:16px}td{font-size:12px}}
+</style>
+<header><div><small>来自深渊　/　V0.17　/　NATIVE 9701</small><h1>从菌林走向母脉</h1></div><strong>单人探索　·　@seconds@ 秒通关　·　@health@ 生命</strong></header>
+<p>同一营地，重开后母脉从东南移到北侧。点击画面查看 2560 × 1440 原图。切换采样源可核对引擎帧与对应请求后的首张窗口图。</p>
+<nav><button id="pair">双局开场</button><button id="one">种子 72</button><button id="two">种子 17</button><button id="win">通关</button><select id="timeline" aria-label="回放时间">@options@</select><select id="source" aria-label="采集来源"><option value="e">引擎原图</option><option value="w">私桌窗口</option></select></nav>
+<div id="viewer" class="pair"></div>
+<section><div><h2>小地图原图局部</h2><div class="maps"><figure><img src="route/map1.png" alt="种子72"><figcaption>72 · 东南母脉</figcaption></figure><figure><img src="route/map2.png" alt="种子17"><figcaption>17 · 北侧母脉</figcaption></figure></div></div><div><h2>群落中心与资源点数</h2><table><thead><tr><th>类型与编号</th><th>种子 72</th><th>种子 17</th></tr></thead>@table@</table><p>单位为厘米，× 后为矿点数量。坐标取自实机创建记录。</p></div></section>
+<section><div><h2>引爆与掠夺</h2><p>先手采攒到 20 木，扩至四槽，再把第 6 群爆囊引到第 5 群镰鳍附近。两只镰鳍被炸死，吞垒兽被震退。拿到过载和汲能，造疾锋过载构筑，生机恢复后再攻母脉。</p><a href="route/engine.log">完整探索日志</a>　<a href="route/90.session">隔离记录</a>　<a href="验收报告.md">验收报告</a></div>
+<div><h2>30 怪 · @hz@ Hz</h2><p>480 个逻辑间隔，P95 @p95@ ms，P99 @p99@ ms，最长 @peak@ ms。数值反映逻辑更新，不能代表 GPU 帧率。</p><a href="bench/engine.log">压力日志</a>　<a href="bench/90.session">隔离记录</a>　<a href="启动复验/启动窗口.png">冷启动</a>　<a href="offline/checks.json">离线门禁</a></div></section>
+<footer><code>GMP SHA-256　@hash@</code>私桌自动回放 · 双源存在采样时间差</footer>
+<script>
+const el=id=>document.getElementById(id), time=el('timeline'),src=el('source'),viewer=el('viewer');
+let selected=0;
+function show(n){
+ selected=n;
+ if(n)time.value=n;
+ viewer.className=n?'pair single':'pair';
+ viewer.replaceChildren();
+ for(const i of n?[n]:[1,2]){
+ const link='route/'+src.value+i+'.png',label=(i===1?'种子 72':'种子 17')+'　·　'+time.options[i-1].text;
+ const f=document.createElement('figure');
+ f.innerHTML='<a href="'+link+'" target="_blank"><img alt="'+label+'" src="'+link+'"></a><figcaption>'+label+'</figcaption>';
+ viewer.append(f);
+ }
+ ['pair','one','two','win'].forEach((id,i)=>el(id).setAttribute('aria-pressed',n===[0,1,2,time.length][i]));
+}
+el('pair').onclick=()=>show(0);el('one').onclick=()=>show(1);el('two').onclick=()=>show(2);el('win').onclick=()=>show(time.length);
+time.onchange=()=>show(+time.value);src.onchange=()=>show(selected);show(0);
+</script></html>

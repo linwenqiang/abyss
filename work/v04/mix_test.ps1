@@ -25,7 +25,7 @@ try {
     if ($m.Peak -lt 3400) {throw 'burst missed after EOF'}
     $m.Dispose()
     if($m.State -ne 'played' -or $m.Blocks -lt 6 -or $m.Peak -lt 100) {throw "Silent output failure $($m.State)"}
-    Write-Output "PASS waveOut silent render peak=$($m.Peak) blocks=$($m.Blocks)"
+    Write-Output "PASS memory-only silent render peak=$($m.Peak) blocks=$($m.Blocks)"
 } finally { [IO.File]::Delete($track) }
 foreach($file in Get-ChildItem "$PSScriptRoot/samples/*.wav"){
     $m=[CampMix]::new()

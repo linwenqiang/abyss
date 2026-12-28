@@ -14,6 +14,7 @@ function M.setup(player)
     if stream then stream:close();stream=nil end
     if not player or not script_path then return end
     local args=require 'y3.develop.arg'
+    M.silent=args and args.lua_abyss_silent~=nil
     local token=args and args.lua_abyss_quit
     if type(token)=='string' and #token==32 and token:match('^[a-f0-9]+$') then
         local root=script_path:match('^(.-)%?')
@@ -44,7 +45,7 @@ function M.play(key,p,t)
         stream:flush()
         return
     end
-    if not spec or not GameAPI or not GameAPI.play_3d_sound_for_player then return end
+    if M.silent or not spec or not GameAPI or not GameAPI.play_3d_sound_for_player then return end
     local id,volume=spec[1],spec[2]
     local h,mode
     if key~='expose' then

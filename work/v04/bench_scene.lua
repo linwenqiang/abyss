@@ -1,5 +1,6 @@
 -- Only appended to an isolated build. No user input, no settings writes.
 do
+    ecology.seed=17
     local R=require 'debug_registry'
     local function at(t,fn)
         y3.timer.wait(t,function()
@@ -12,10 +13,10 @@ do
         trace('TIDE camera=%d alive=%d',i,#enemies)
         privateFrame(i)
     end
-    local site=y3.point.create(225,125)
+    local site=y3.point.create(-75,125)
     local function prepare(key)
         apply('game.defaults')
-        apply('game.pause',true)
+        -- 居民在重开时一次就位。
         apply('build.instant',true)
         apply('build.baseHp',1500)
         apply('build.showHealth',true)
@@ -37,8 +38,8 @@ do
     at(2,function() prepare('X') end)
     at(3,function() shot(1) end)
     at(5,function()
-        apply('game.boss')
-        for i=1,29 do add(({'fin','ram','bell','sac','eel'})[1+i%5],-1000+i%6*230,-600+math.floor(i/6)*265) end
+        for _,g in ipairs(info.world.groups) do g.alert=true end
+        for i=1,30-#enemies do add(({'fin','ram','bell','sac','eel'})[1+i%5],-1000+i%6*230,-600+math.floor(i/6)*265) end
         trace('LOAD_BEGIN count=%d',#enemies)
     end)
     at(7,function()
@@ -60,7 +61,7 @@ do
     end)
     at(24,function()
         command('INTERNAL_RESET')
-        assert(#enemies==0 and not tide.boss and not require('depth').pending())
+        assert(#enemies==16 and tide.boss and not info.world.groups[1].alert and not require('depth').pending())
         trace('ISOLATED_COMPLETE TIDE')
     end)
 end

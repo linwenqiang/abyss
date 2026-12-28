@@ -117,6 +117,9 @@ function C.init(ctx)
         number(id,label,min,max,1,unit,function() return C[id] end,set,function() set(default) end,when)
     end
     action('restart','重开本局',ctx.restart)
+    if ctx.ecological then
+        add('status','探索种子','text',{get=ctx.status})
+    else
     action('now','立即来敌',ctx.now,ctx.waiting)
     action('boss','跳至第 4 波（Boss 战）',ctx.boss,ctx.active)
     action('end','结束本波',ctx.finish,ctx.fighting,'只移除本波敌人，保留手动怪')
@@ -156,6 +159,7 @@ function C.init(ctx)
     end
     -- 类别恢复时清空隐藏波的数量覆盖。
     add('table','恢复波表','action',{run=resetTable,reset=resetTable,scope='一次'})
+    end
     local initial=require 'buildings'.initialWood
     group,scope='建材','本局'
     local woodLimit=999999
@@ -246,7 +250,8 @@ function C.init(ctx)
         action('elite'..k,'生成精英 · '..meme.name(k),function() ctx.elite(k) end,ctx.active)
     end
     action('spawn','生成逐热镰鳍',ctx.spawn,ctx.active,'首只位于指定点，其余分散排列，不计入波次')
-    action('clear','清除所有怪物',ctx.clear,ctx.active,'无奖励，清除后用结束本波继续')
+    if ctx.ecological then action('clear','清除手动怪物',ctx.clear,ctx.active,'保留群落守卫')
+    else action('clear','清除所有怪物',ctx.clear,ctx.active,'无奖励，清除后用结束本波继续') end
     group='现存及新生深渊怪'
     attr('max','最大生命',1,99999,1,'点',162)
     attr('power','攻击力',1,9999,1,'点',18)

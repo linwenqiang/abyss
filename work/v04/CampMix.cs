@@ -148,6 +148,7 @@ public sealed class CampMix : IDisposable {
     }
 
     public void Start(string path,bool silent){
+        silent |= Environment.GetEnvironmentVariable("ABYSS_TEST_SILENT")=="1";
         worker=new Thread(()=>Pump(path,silent)){IsBackground=true};
         worker.Start();
     }
@@ -158,6 +159,7 @@ public sealed class CampMix : IDisposable {
         var data=new IntPtr[Buffers];
         int size=Marshal.SizeOf<Header>(),prepared=0;
         try{
+            if(!silent){
             var format=new Format{type=1,channels=1,rate=Rate,bytes=Rate*2,align=2,bits=16};
             Check(waveOutOpen(out h,0xffffffff,ref format,IntPtr.Zero,IntPtr.Zero,0));
             State="opened";
@@ -167,13 +169,14 @@ public sealed class CampMix : IDisposable {
                 Marshal.StructureToPtr(new Header{data=data[i],length=Block*2},headers[i],false);
                 Check(waveOutPrepareHeader(h,headers[i],size));prepared++;
             }
+            }else State="memory";
             while(!stop && !File.Exists(path)) Thread.Sleep(20);
             if(stop)return;
             using(var file=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete)){
                 string key="";
                 while(!stop){
                     int i=Blocks%Buffers;
-                    if((Marshal.PtrToStructure<Header>(headers[i]).flags&16)!=0){Thread.Sleep(3);continue;}
+                    if(!silent && (Marshal.PtrToStructure<Header>(headers[i]).flags&16)!=0){Thread.Sleep(3);continue;}
                     for(int j=0;j<512;j++){
                         int c=file.ReadByte();
                         if(c<0)break;
@@ -181,7 +184,7 @@ public sealed class CampMix : IDisposable {
                         else if(c>=97 && c<=122 && key.Length<12)key+=(char)c;
                     }
                     var pcm=Render();
-                    if(silent) Array.Clear(pcm,0,Block);
+                    if(silent){Blocks++; Thread.Sleep(20); continue;}
                     Marshal.Copy(pcm,0,data[i],Block);
                     Check(waveOutWrite(h,headers[i],size));Blocks++;
                 }

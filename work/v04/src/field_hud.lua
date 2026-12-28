@@ -491,11 +491,11 @@ return function(player, command)
         stats = stats or {}
         currentStage=stage
         updateMap(scale,stats.map,width,height)
-        crowded=stats.map and stats.map.total>12
+        crowded=stats.world~=nil or stats.map and stats.map.total>12
         crowd:set_visible(not not crowded)
         if crowded then
             local n=stats.map.enemyCounts
-            setCrowd(('普通 %d   精英 %d   首领 %d'):format(n.enemy,n.elite,n.boss))
+            setCrowd(stats.world and '绿林 金坑 青晶 红脉' or ('普通 %d   精英 %d   首领 %d'):format(n.enemy,n.elite,n.boss))
         end
         eventVisible=stats.event~=nil
         eventPanel:set_visible(eventVisible)
@@ -552,6 +552,14 @@ return function(player, command)
         local wave = stats.wave or 1
         local totalWaves = stats.totalWaves or 3
         local eta = stats.eta or 0
+        if stats.world then
+            local zone=stats.world
+            setTidePhase(stage=='win' and '母脉已破' or stage=='lose' and '探索失败' or '深渊探索')
+            setTideClock(('%d / %d'):format(zone.cleared,#zone.groups))
+            setTideWave(('已破群落 · 警觉 %d'):format(zone.active))
+            early:set_visible(false)
+            setTideDir(stage=='win' and '巨饕已殁' or zone.groups[1].alert and '巨饕苏醒' or '母脉沉睡')
+        else
         if stage == 'prep' or stage == 'ready' then
             setTidePhase('准备中')
             setTideClock(('%ds'):format(secondsLeft(eta)))
@@ -577,6 +585,7 @@ return function(player, command)
         local view=stats.map
         setTideDir(stage=='fight' and view and view.enemy and (view.arrow..' '..view.direction..'侧来敌') or '')
 
+        end
         local q,action=wall.quote(),wall.action()
         confirm(q and '确认'..q.action)
         cancel(q and '取消' or action and '取消'..action)
@@ -605,7 +614,7 @@ return function(player, command)
             setResTitle(stage == 'win' and (stats.authority and '获得深渊权能' or '防线守住') or '防线失守')
             resTitleLbl:set_text_color(stage == 'win' and 166 or 230, stage == 'win' and 236 or 92, stage == 'win' and 128 or 82, 255)
             local sec = math.max(0, math.floor(stats.elapsed or 0))
-            setResMeta(('波次 %d/%d · 用时 %02d:%02d'):format(wave, totalWaves, sec // 60, sec % 60))
+            setResMeta(stats.world and ('已破 %d 群落 · %02d:%02d'):format(stats.world.cleared,sec // 60,sec % 60) or ('波次 %d/%d · 用时 %02d:%02d'):format(wave, totalWaves, sec // 60, sec % 60))
             setResTip('请通过右上调试台点击「重开本局」')
         end
 

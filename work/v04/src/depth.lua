@@ -143,7 +143,15 @@ local function burst(x,y,r,amount,hostile,source,units,t)
                     u:set_attr('物理防御',k.armor)
                     meme.flash(k,'爆裂 · 削甲')
                 elseif hostile then D.push(u,dx,dy,200) end
+                local before=u:get_hp()
                 wound(u,amount,source,t)
+                local origin=tide.get(source)
+                if hostile and origin and origin.home and k and k.home then
+                    local after=live(u) and u:get_hp() or 0
+                    local q=u:get_point()
+                    log.info(('CHAIN group=%d target=%d kind=%s hp=%.1f->%.1f push=%.1f'):format(
+                        origin.home.index,k.home.index,k.id,before,after,((a-q:get_x())^2+(b-q:get_y())^2)^.5))
+                end
             end
         end
     end
@@ -262,13 +270,21 @@ local function engage(u,k,t,parts,strike,units)
     vfx.charge(u,t,k.id)
     emit('charge',u,t,delay,k.cast)
 end
-function D.tick(t,parts,units,strike,ready)
+function D.tick(t,parts,units,strike,ready,hero)
     for i=#blasts,1,-1 do
         local b=blasts[i]
         if t+1e-6>=b.due then
             table.remove(blasts,i)
             vfx.blast(b,t)
             if b.hostile then
+                if live(hero) and not combat.hero.god then
+                    local x,y=xy(hero)
+                    if (x-b.x)^2+(y-b.y)^2<=b.r^2 then
+                        local hp=hero:get_hp()-meme.reduce(42)
+                        if hp<=0 then hero:kill_by(hero) else hero:set_hp(hp) end
+                        vfx.number(hero:get_point(),meme.reduce(42),false,t)
+                    end
+                end
                 for _,w in ipairs(parts) do
                     if meme.enabled(w) and near(b.x,b.y,w,b.r) then strike(w,b.source,62,false,true) end
                 end

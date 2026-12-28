@@ -96,7 +96,9 @@ function M.draw(t)
         local s
         local color = green
         local font = 15
-        if n.rich then
+        if n.group and n.rich then
+            s,color,font=('%s ×2 · %d'):format(n.group.name,n.left),amber,17
+        elseif n.rich then
             local seconds=math.max(0,math.ceil(n.expires-t))
             s,color,font=('富矿 ×2 · %d 份 · %ds'):format(n.left,seconds),amber,17
             if n==active and progress then s=('富矿 ×2 · %s'):format(progress) end
@@ -136,7 +138,8 @@ function M.stop(keepMovement,id)
     slot.input.gather=nil
 end
 
-local function makeNode(pos,stock,expires)
+local function makeNode(pos,stock,expires,group)
+    local rich=expires or group and group.name~="菌林"
     local u=y3.unit.create_unit(owner,520020,pos,50)
     if not u then return end
     u:set_name_show_type('无')
@@ -147,16 +150,16 @@ local function makeNode(pos,stock,expires)
         u:add_state(state)
     end
     u:replace_model(woodCfg.model)
-    local scale=treeScale*(expires and 1.42 or 1)
+    local scale=treeScale*(rich and 1.42 or 1)
     u:set_scale(scale)
-    if expires then u:set_outlined_color(255,198,40);u:set_outline_visible(true) end
+    if rich then u:set_outlined_color(table.unpack(group and group.name=="原质晶簇" and {61,240,255} or {255,198,40}));u:set_outline_visible(true) end
     if u.handle then
         pcall(function()
             u.handle:api_hide_head_bar(true)
             u.handle:api_set_unit_is_mini_map_show(false)
         end)
     end
-    local n={p=pos,u=u,left=stock,capacity=stock,rich=expires~=nil,expires=expires,scale=scale,total=0}
+    local n={p=pos,u=u,left=stock,capacity=stock,group=group,rich=not not rich,expires=expires,scale=scale,total=0}
     M.nodes[#M.nodes+1]=n
     return n
 end
@@ -202,7 +205,7 @@ function M.closeMine(n)
     M.hide()
 end
 
-function M.reset(p, h, say)
+function M.reset(p, h, say, world)
     for _,slot in players.each() do M.stop(false,slot.player_id) end
     local slot=players.bind(p)
     owner,slot.hero,slot.notify=p,h,say
@@ -211,6 +214,16 @@ function M.reset(p, h, say)
     end
     M.hide()
     M.nodes = {}
+    if world then
+        for _,v in ipairs(world.camp) do makeNode(point(v.x,v.y),woodCfg.stock) end
+        for _,g in ipairs(world.groups) do
+            for _,v in ipairs(g.resources) do
+                v.node=assert(makeNode(point(v.x,v.y),g.index==1 and 60 or g.name=='菌林' and 18 or 36,nil,g))
+            end
+        end
+        wall.sources(M.sources())
+        return
+    end
     -- 四处近点，十处拓展点。东侧留出来敌通道。
     local points = {
         point(-765,105), point(-490,-405), point(50,-505), point(-380,630),

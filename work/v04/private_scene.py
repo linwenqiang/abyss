@@ -81,7 +81,7 @@ def instrument(files, scene, manifest, queue=False):
         trace('CONTACT_BODY hero=%g target=%g normal=%s common=%s',explorer.hero:get_collision_radius(),u:get_collision_radius(),tostring(d.is_normal_hit),tostring(d.ability==explorer.hero:get_common_attack()))
     end
     if ours and (not combat.vulnerable()""")
-    if scene.name in WATCH_MOVEMENT:
+    if scene.name in WATCH_MOVEMENT and scene.name!='ecology_scene.lua':
         replace('main.lua','        enemies[#enemies+1]=u', '''        trace('WATCH_POINT actor=%d',u:get_id())
         local turn=u.set_facing
         u.set_facing=function(self,angle,seconds)

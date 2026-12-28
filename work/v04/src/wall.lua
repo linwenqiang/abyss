@@ -589,12 +589,34 @@ function M.depart(u)
     brain.forget(u)
 end
 function M.ready(u,t)
+    local kind=tide.get(u)
+    if kind and kind.home and not kind.home.alert then return false end
     local start=arrivals[u] or arrived
     return start and t-start>=1
 end
 function M.hunt(beast,hero,context)
     if not arrived then return command(beast,hero,nil,B.enemyClearance) end
     if live(beast) and live(hero) and beast:is_enemy(hero) and M.ready(beast,now()) then
+        local k=tide.get(beast)
+        if k and k.home and not require('combat_debug').monster.frozen then
+            -- 远处跨菌林时先交给原生导航。进入威胁半径后恢复逐帧选敌、拆墙与近身分位。
+            local t=now()
+            if k.approach and t<k.approach then return end
+            local a,b=beast:get_point(),hero:get_point()
+            local far=distance(a,b)>1050
+            if far then
+                for _,w in ipairs(wall.parts) do
+                    if (w.x-a:get_x())^2+(w.y-a:get_y())^2<1250^2 then far=false;break end
+                end
+            end
+            if far then
+                if not k.approach then brain.forget(beast) end
+                beast:move_to_pos(b,0)
+                k.approach=t+.55
+                return
+            end
+            k.approach=nil
+        end
         return brain.hunt(beast,hero,wall,now(),context)
     end
 end
@@ -1509,7 +1531,7 @@ local function aura(t,fight)
             local k=tide.get(u)
             local p=u:get_point()
             if k then tide.motion(u,t) end
-            if fight and k and live(builder) then
+            if fight and k and (not k.home or k.home.alert) and live(builder) then
                 local e=meme.effects(k)
                 if e.drain then
                     effects.field(p:get_x(),p:get_y(),e.drainRadius,true)
@@ -1562,7 +1584,7 @@ function M.defend(t,fight,attacks,ended,receive)
     prune()
     if fight or (not ended and depth.pending()) then
         resolving=true
-        depth.tick(t,wall.parts,enemies,special,M.ready)
+        depth.tick(t,wall.parts,enemies,special,M.ready,builder)
         resolving=false
         prune()
     end
