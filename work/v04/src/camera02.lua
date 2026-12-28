@@ -466,9 +466,9 @@ function M.toggle(page)
 end
 
 -- 引擎无推边速度读回。原生档完全交回引擎，其余三档将屏幕位移反投影到地面。
-local speeds={.28,.5,.8}
+local speeds={[0]=.5,.28,.5,.8}
 local nextStart=0
-local function edgeStep(dx,dy,t,dt,mx,my)
+local function edgeStep(dx,dy,t,dt,mx,my,keyboard)
     local q=focus()
     local w,h=window()
     local active=(dx~=0 or dy~=0) and not outAt
@@ -539,7 +539,7 @@ local function edgeStep(dx,dy,t,dt,mx,my)
     elseif measure then
         measure.since=nil
     end
-    if settings.speed==0 then return end
+    if settings.speed==0 and not keyboard then return end
     -- 以屏/秒为单位，在本帧内对速度指数逼近的曲线精确积分。换向和斜推也连续。
     local tau=.035
     local k=1-math.exp(-dt/tau)
@@ -561,6 +561,11 @@ local function stopInput()
     stopDrag()
     stopEdge()
     if panelBuilt and panel.captured then panel.cancel() end
+end
+local function arrows()
+    if not solo or not player.is_key_pressed then return 0,0 end
+    local function key(k) return player:is_key_pressed(k) and 1 or 0 end
+    return key('RIGHTARROW')-key('LEFTARROW'),key('UPARROW')-key('DOWNARROW')
 end
 local function tick()
     if paused then return end
@@ -596,12 +601,19 @@ local function tick()
         panel.step(x,y,window())
         if preview then return end
     end
-    local input=panel.captured or M.typing() or M.blocked() or not anchor and overHud and overHud() or false
-    if panelInput~=input then panelInput=input; edges() end
-    if input or centerEnd then stopEdge();return end
     local function edge(v) return v<=.015 and -1 or v>=.985 and 1 or 0 end
     local dx,dy=edge(x),edge(y)
-    if not edgeArmed and dx==0 and dy==0 then edgeArmed=true;edges() end
+    local kx,ky=arrows()
+    local keyboard=not anchor and (kx~=0 or ky~=0)
+    -- Y3 UI is bottom-up. A passive HUD hover must not veto the bottom pan strip.
+    -- Keep clicks, wheel, panel capture, editing and the F1 transition independent.
+    local bottom=y>=0 and y<=.015
+    local input=panel.captured or M.typing() or M.blocked() or
+        not keyboard and not bottom and not anchor and overHud and overHud() or false
+    if not edgeArmed and dx==0 and dy==0 and not panel.captured then edgeArmed=true;edges() end
+    if panelInput~=(input or keyboard) then panelInput=input or keyboard; edges() end
+    if input or centerEnd then stopEdge();return end
+    if keyboard then dx,dy=kx,ky end
     if x<0 or y<0 or x>1 or y>1 then
         -- 仅短暂容忍刚冲过窗口边缘的采样，越出过远即停。
         outAt=outAt or frameTime
@@ -614,7 +626,8 @@ local function tick()
     else
         outAt=nil
     end
-    local pushing=edgeArmed and not anchor and settings.edge==1 and (dx~=0 or dy~=0)
+    local pushing=keyboard or edgeArmed and not anchor and settings.edge==1 and (dx~=0 or dy~=0)
+    if not pushing then dx,dy=0,0 end
     if not pushing then mapHint() end
     if player.is_key_pressed and (held or anchor or pushing or vx~=0 or vy~=0) then
         if player:is_key_pressed('LALT') or player:is_key_pressed('R_ALT')
@@ -625,7 +638,7 @@ local function tick()
     end
     if pushing then interrupt() end
     if dt>0 and (pushing or measure or vx~=0 or vy~=0) then
-        edgeStep(dx,dy,frameTime,dt,x,y)
+        edgeStep(dx,dy,frameTime,dt,x,y,keyboard)
     end
     if held and not interrupted and not centerEnd and settings.follow==1 and t-held>=.40 then
         local p=heroPoint()
@@ -674,6 +687,8 @@ function M.init(owner,heroGetter,blockedByChecklist,onRestart,onSwitchWindow)
         if mine(d) and not M.blocked() then M.panTo(d.mini_map_touched_world_pos) end
     end)
     if not solo then return end
+    -- Keyboard panning follows the same projection as mouse panning.
+    if y3.camera.set_keyboard_move_camera_speed then y3.camera.set_keyboard_move_camera_speed(player,0) end
     require 'camera_debug'(player,M,settings,save)
     if buildPanel() then paint() end
     for _,sign in ipairs({-1,1}) do

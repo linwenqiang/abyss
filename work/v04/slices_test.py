@@ -25,7 +25,7 @@ def check_whitelist():
     tail = bytes([17])
     before = section([123,tail],[77,tail])
     valid = [123,*ids.values(),tail]
-    models_ok=[77,134255819,134249948,134266583,134270756,134293101,134293102,134293103,134293104,134293105,134293106,134293107,134293108,134293109,134293110,134293111,134293112,tail]
+    models_ok=[77,134255819,134249948,134266583,134270756,134293101,134293102,134293103,134293104,134293105,134293106,134293107,134293108,134293109,134293110,134293111,134293112,*range(134293113,134293128),tail]
     verify_section(before, section(valid,models_ok))
     for icons, models in [(valid[:-2]+[float(valid[-2]),tail],models_ok),
                           (valid[:-1]+[123,tail],models_ok), (valid[:-1],models_ok),

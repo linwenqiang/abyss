@@ -111,6 +111,11 @@ def check_telemetry(scene,shots,count):
                 east=cx
             assert east is not None
             x=east
+        if scene=='traverse' and n<=4:
+            assert 300<cy<3450,(n,cy)
+            y=cy
+        if scene=='traverse' and n>4:
+            x,y=[(-580,315),(45,355),(1575,-300),(2125,325)][n-5]
         if scene=='interaction' and n==10: x,y=-1175,175
         if scene=='interaction' and n==11: x,y=hx,hy
         assert int(zoom) in (distance-1,distance) and abs(cx-x)<1 and abs(cy-y)<1,(scene,i,detail)
@@ -131,9 +136,14 @@ def first_samples(rows,count):
 
 def check_scene(proof,log):
     assert log.count('LIVING tick=60')==1
+    assert all(log.count('GROTTO model='+str(i))==1 for i in range(134293113,134293128))
+    assert log.count('SCENERY cells=2715')==1
     assert log.count('GROTTO model=134293109')==2 and log.count('GROTTO model=134293110')==6
     assert all(log.count('GROTTO model='+str(i))==1 for i in [134293111,134293112])
-    if proof['scene']=='natural_scene.lua':
+    if proof['scene']=='traverse_scene.lua':
+        assert log.count('SOUTH case=')==4 and log.count('OBSTACLE case=')==4
+        assert 'ISOLATED_COMPLETE TRAVERSE' in log
+    elif proof['scene']=='natural_scene.lua':
         assert 'ISOLATED_COMPLETE NATURAL win' in log and '[error]' not in log and 'FORCED_POINT' not in log
         assert log.count('READY round=')==1 and 'READY round=1' in log and 'wood=8 wave=1 prep=24' in log
         rows=re.findall(r'NATURAL tag=phase t=([\d.]+) stage=(\w+) wave=(\d+)',log)
@@ -245,7 +255,7 @@ def audit(folder,export=None):
     assert folder.parent.resolve()==(HERE/'private').resolve() and re.fullmatch('p0_[0-9a-f]{32}',folder.name)
     proof=json.loads((folder/'proof.json').read_bytes())
     scene=proof['scene'].removesuffix('_scene.lua')
-    assert scene in SCENES and proof['release']=='9304'
+    assert scene in SCENES and proof['release']=='9305'
     assert sha(HERE/proof['scene'])==proof['scene_sha256']
     assert sha(HERE/'private_frame.lua')==proof['frame_sha256']
     src={f.name:sha(f) for f in (HERE/'src').glob('*.lua')}

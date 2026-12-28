@@ -67,9 +67,9 @@ internal static class Window {
     static int Main(string[] args) {
         if(args.Length<2)return 2;
         folder=Path.GetFullPath(args[0]);
-        var launch=args.Length==5 && (args[2]=="--launch-9304" || args[2]=="--check-9304")?new[]{args[3],args[4],args[2]}:null;
-        var dir=Path.Combine(folder,launch==null?"AbyssV02_90":"AbyssV013_9304");
-        if(!Path.GetFileName(folder).StartsWith("p0_")||File.Exists(folder+"/90.session")||File.Exists(folder+"/9304.session")||
+        var launch=args.Length==5 && (args[2]=="--launch-9305" || args[2]=="--check-9305")?new[]{args[3],args[4],args[2]}:null;
+        var dir=Path.Combine(folder,launch==null?"AbyssV02_90":"AbyssV013_9305");
+        if(!Path.GetFileName(folder).StartsWith("p0_")||File.Exists(folder+"/90.session")||File.Exists(folder+"/9305.session")||
             Directory.GetFileSystemEntries(dir+"/maps/EntryMap/script/.log").Length!=0)return 2;
         var map=Directory.GetFiles(dir+"/maps/EntryMap","*.gmp");
         if(map.Length!=1||Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(map[0])))!=args[1])return 3;

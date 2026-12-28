@@ -33,6 +33,12 @@ def instrument(files, scene, manifest, queue=False):
             return x/y3.ui.get_window_width(),y/y3.ui.get_window_height()
         end
         if not p then return .5,.5 end''')
+    if scene.name=='traverse_scene.lua':
+        replace('camera02.lua','local function mouse()',"""local function mouse()
+    local p=require('battle_layout').probe
+    if p then return p[1],p[2] end""")
+        replace('camera02.lua','local function arrows()',"""local function arrows()
+    if require('battle_layout').down then return 0,-1 end""")
     if scene.name in FIXED_POINTER:
         replace('camera02.lua','if t>=20 and t<20.5','if t>=0 then return .5,.5 end\n    if t>=20 and t<20.5')
     if scene.name in HUD_PROBES:

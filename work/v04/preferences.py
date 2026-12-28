@@ -9,4 +9,5 @@ with tempfile.TemporaryDirectory(dir=here) as folder:
         p.mkdir(parents=True)
         paths.append(p)
     subprocess.run([lua,'camera_test.lua',*paths],cwd=here,check=True)
+    subprocess.run([lua,'south_test.lua'],cwd=here,check=True)
     subprocess.run([lua,'registry_test.lua'],cwd=here,check=True)

@@ -18,9 +18,15 @@ return function(player,trace)
         trace('GROTTO model=%s',carrier:get_model())
         return carrier
     end
+    require('scenery_cells')(require('wall').blockScenery,trace)
     local basalt=layer(134293103)
-    local canopy={layer(134293104),layer(134293105)}
-    for id=134293106,134293108 do layer(id) end
+    local banks={}
+    for i=1,6 do
+        local id=i==1 and 134293104 or 134293113+3*(i-2)
+        banks[i]={layer(id),layer(id+1),layer(id+2)}
+    end
+    layer(134293107)
+    layer(134293108)
     y3.game.set_day_night_time(19.20)
     y3.game.set_day_night_speed(0)
     -- 创建高度使用米，位置和范围回读为厘米。首帧读到的是默认值。
@@ -58,6 +64,9 @@ return function(player,trace)
         for j=1,3 do f.sparks[j]=layer(134293110) end
     end
     local dust={layer(134293111),layer(134293112)}
+    -- Period, phase, major-axis amplitude and heading. Paired cap and dew never shear.
+    local wind={{4.83,.2,12,.35},{3.57,1.14,8,-.71},{5.41,2.17,11,.87},
+                {3.14,3.22,7,.29},{4.28,4.3,13,-.36},{5.66,5.11,10,1.23}}
     local frame=0
     local function animate()
         frame=frame+1
@@ -87,16 +96,24 @@ return function(player,trace)
             u:set_height(65+56*sin(a*1.53),0)
             u:set_scale(1+.027*sin(a*.63))
         end
-        -- Keep cap pearls and the veil on the same wind path.
-        for _,u in ipairs(canopy) do
-            move(u,9*sin(t*1.53)+4*sin(t*2.2),5*sin(t*1.76))
-            u:set_scale(1+.007*sin(t*1.94))
+        for i,bank in ipairs(banks) do
+            local w=wind[i]
+            local phase=t*2*pi/w[1]-w[2]
+            local drift=w[3]*(sin(phase)+.19*sin(phase*1.73+.53*i))
+            local x=drift*math.cos(w[4])
+            local y=drift*sin(w[4])+2.8*sin(1.2*phase)
+            move(bank[1],x,y)
+            move(bank[2],x,y)
+            local leaf=phase*1.29-.6
+            move(bank[3],.49*w[3]*sin(leaf),3.6*sin(leaf+w[4]))
         end
         if frame%2==0 then
             for j,n in ipairs(grove.nodes) do
                 if n.u and n.u:is_exist() and not n.restore then
-                    local pulse=sin(t*2.47+j*2.4)
-                    n.u:set_scale(n.scale*(n.left==0 and .81 or 1+.057*pulse))
+                    local period=2.81+(j*17%31)*.094
+                    local phase=t*2*pi/period+j*2.39996
+                    local pulse=sin(phase)*.83+.17*sin(phase*1.81)
+                    n.u:set_scale(n.scale*(n.left==0 and .81 or 1+(.041+.006*(j%5))*pulse))
                 end
             end
             wall.breathe(t)

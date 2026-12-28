@@ -15,6 +15,30 @@ MOTION=json.loads((FIELD/'motion.json').read_bytes())
 MODELS.update({134293109:'Wick',134293110:'Spark',134293111:'MistA',134293112:'MistB'})
 MIX = '6fca116f-f66d-4f4e-8d5f-fe490db75f75'
 
+# Split only at whole connected components, keeping the original one-piece
+# sources for the static AO compiler. Each triangle stores its own three vertices.
+WIND={}
+for i in range(6):
+    for j,source in enumerate(('Veil','Dew','Fronds')):
+        mid=134293104+j if i==0 else 134293113+3*(i-1)+j
+        name=source if i==0 else source+str(i)
+        MODELS[mid]=name
+        WIND[name]=(source,i)
+
+def mesh_data(name):
+    source,index=WIND.get(name,(name,0))
+    data=(FIELD/(source+'.mesh')).read_bytes()
+    n=dict(HollowCairnField=5880,AmberrootField=6820,AbyssBasalt=18,**GROTTO,**MOTION)[source]
+    assert len(data)==126*n
+    if name not in WIND:return data
+    groups=(FIELD/(source+'.wind')).read_bytes()
+    assert len(groups)==n and set(groups)==set(range(6))
+    ids=[i for i,k in enumerate(groups) if k==index]
+    def stream(start,stride):
+        return b''.join(data[start+i*stride:start+(i+1)*stride] for i in ids)
+    indices=b''.join(struct.pack('<3H',k,k+2,k+1) for k in range(0,len(ids)*3,3))
+    return indices+stream(n*6,72)+stream(n*78,48)
+
 def register(root,repo):
     assert MOTION==dict(Wick=256,Spark=80,MistA=1456,MistB=1456)
     assert set(GROTTO.values()) and sum(GROTTO.values())<70000
@@ -26,9 +50,9 @@ def register(root,repo):
     assert len(samples)==5
     paths=[]
     for mid,name in MODELS.items():
-        data=(FIELD/(name+'.mesh')).read_bytes()
+        data=mesh_data(name)
         count=len(data)//42
-        assert count==3*dict(HollowCairnField=5880,AmberrootField=6820,AbyssBasalt=18,**GROTTO,**MOTION)[name]
+        assert 0<count<65536 and count%3==0
         vertices=list(struct.iter_unpack('<3f12x',data[2*count:26*count]))
         box=[fn(axis) for fn in (min,max) for axis in zip(*vertices)]
         extent=[(b-a)/2 for a,b in zip(box,box[3:])]
@@ -56,7 +80,7 @@ def register(root,repo):
             path=folder/typ/guid[:2]/('{'+guid+'}')
             if typ=='Texture':
                 slot={'tBaseMap':'d','tNormalMap':'n','tMixMap':'m'}[item.findtext('Name').split('_')[-1]]
-                tex=FIELD/(name+'_'+slot+'.png')
+                tex=FIELD/(WIND.get(name,(name,0))[0]+'_'+slot+'.png')
                 item.find('Annotation/MD5').text=bundle.md5(tex.read_bytes())
                 item.find('Annotation/SourcePath').text=tex.name
                 with Image.open(tex) as im:
@@ -109,7 +133,7 @@ def verify(root,repo):
         assert xml.findtext('.//VertexFormat/Element[@index="1"]')=='T4H_B4H'
         n=int(xml.findtext('.//VertexCount'))
         data=file(mesh,'resource.data').read_bytes()
-        assert len(data)==42*n and data==(FIELD/(name+'.mesh')).read_bytes()
+        assert len(data)==42*n and data==mesh_data(name)
         if name=='AbyssBasalt':
             # World-space shadows must stay aligned with the prop batches.
             assert n==54
@@ -132,6 +156,6 @@ def verify(root,repo):
         assert set(slots)=={'tBaseMap','tNormalMap','tMixMap'}
         for slot,guid in slots.items():
             texture,=[i for i in items if i.findtext('GUID')==guid and i.findtext('Name').endswith(slot)]
-            size=256 if name in GROTTO or name in MOTION else (2048 if name=='AbyssBasalt' else 1024)
+            size=256 if name in GROTTO or name in MOTION or name in WIND else (2048 if name=='AbyssBasalt' else 1024)
             assert struct.unpack_from('<HH',file(texture,'texture').read_bytes(),12)==(size,size)
         print('PASS',name,mid,n//3,'triangles, T4H_B4H and three PBR slots')

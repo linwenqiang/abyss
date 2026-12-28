@@ -208,7 +208,18 @@ function M.spawnOffset(hero)
     return origin:get_x()-x,origin:get_y()-y
 end
 
+-- Native dynamic ground flags are not consistently visible in get_collision.
+-- Share the exact occupied cells with build validation and combat terrain queries.
+local permanent={}
+function M.blockScenery(x,y)
+    local key=math.floor(x/B.cell)*1000+math.floor(y/B.cell)
+    if permanent[key] then return end
+    assert(y3.ground.set_collision(at(x,y),true,true,false)~=false)
+    permanent[key]=true
+    wall.terrain=nil
+end
 local function blocked(p)
+    if permanent[math.floor(p:get_x()/B.cell)*1000+math.floor(p:get_y()/B.cell)] then return true end
     local c=y3.ground.get_collision(p)
     if type(c)=='userdata' then c=y3.helper.tonumber(c) end
     return c==1 or c=='1' or c==nil
