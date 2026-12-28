@@ -26,6 +26,7 @@ local function live(u) return u and u:is_exist() and u:is_alive() end
 local tide=require 'tide'
 local spacing=require 'spacing'
 local S={}
+local wildlife=require 'wildlife'
 local ALERT,LEASH,MEMORY=1100,1300,3
 local HERO={} -- 持久键，建筑者的坐标每次决策取新值。
 local function key(w) return w.id and w or HERO end
@@ -320,7 +321,9 @@ function S.new(nav)
         if not target.id then target=h end
         s.d.distance=edgeDistance(a,target)
         local function finish(order)
-            local ready=(not order or order.hold and not order.wait or speed<=0) and canHit(layout,a,target,body)
+            -- 攻城先站稳分配的攻击位，候补不能挤占前排。对英雄一进射程立即定身。
+            local ready=(not target.id or not order or order.hold and not order.wait or speed<=0)
+                and canHit(layout,a,target,body)
             if not ready or not target.id then tide.releaseFacing(u) end
             if ready then
                 s.engaged=key(target)
@@ -331,10 +334,10 @@ function S.new(nav)
                 end
                 if target.id then
                     if s.sent~='hold' then u:stop();s.sent='hold' end
-                    tide.face(u,target)
                     return target
                 end
-                if s.sent~='hero' then u:attack_target(hero,0);s.sent='hero' end
+                if s.sent~='hold' then u:stop();s.sent='hold' end
+                nav.engage(u,hero)
                 return
             end
             if order then
@@ -347,8 +350,7 @@ function S.new(nav)
                     end
                 end
                 if order.next then
-                    u:move_to_pos(order.next,0)
-                    s.sent=order.next
+                    if wildlife.chase(u,tide.get(u),order.next,t) then s.sent=order.next end
                 elseif s.sent~='hold' then u:stop();s.sent='hold' end
                 return
             end
@@ -364,8 +366,7 @@ function S.new(nav)
             if not s.sample then s.sample,s.progress=t,0 end
             s.remaining=distance(a,s.leg)
             if not s.sent or s.sent=='hold' or s.sent=='hero' or distance(s.sent,p)>1 then
-                u:move_to_pos(p,0)
-                s.sent=p
+                if wildlife.chase(u,tide.get(u),p,t) then s.sent=p end
             end
         end
         if not c then s.lease=nil;return finish() end

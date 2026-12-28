@@ -75,9 +75,10 @@ for i in range(4):
 # Reuse the original motes' UVs and tangent space, narrowing their footprint.
 for i in range(4):
     v,b=read('MistA' if i%2==0 else 'MistB')
+    v,b=v[:24*8],b[:24*8]
     xyz=v['f0'].reshape(-1,24,3)
     centers=xyz.mean(axis=1,keepdims=True)
-    xyz[:]=(xyz-centers)*1.26+centers*[.38,1,.45]
+    xyz[:]=(xyz-centers)*.63+centers*[.065,.23,.095]
     pack('Dust'+str(i),'MistA' if i%2==0 else 'MistB',v,b)
 
 def texture(name,slot):
@@ -86,7 +87,8 @@ def texture(name,slot):
     if name.startswith('Dust') and slot=='d':
         rgb=[(137,255,165),(214,112,255),(79,241,255),(255,157,81)][int(name[-1])]
         a=np.array(im)
-        a[:,:,:3]=np.clip(a[:,:,:3].max(2,keepdims=True)*np.array(rgb)/180,0,255)
+        a[:,:,:3]=np.clip(a[:,:,:3].max(2,keepdims=True)*np.array(rgb)/480,0,255)
+        a[:,:,3]=a[:,:,3]//3
         return Image.fromarray(a)
     return im
 

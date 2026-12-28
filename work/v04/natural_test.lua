@@ -81,7 +81,7 @@ for _,kind in ipairs({'base','hero'}) do
         step(.1)
         for i,u in ipairs(group) do
             if u:is_alive() then
-                if kind=='hero' and u._target==h then contact[u:get_id()]=true end
+                if kind=='hero' and (require('attack_clock').get(u) or {}).victim==h then contact[u:get_id()]=true end
                 local a=u:get_point()
                 local target=kind=='hero' and h:get_point() or site
                 if (a:get_x()-target:get_x())^2+(a:get_y()-target:get_y())^2<460^2 then

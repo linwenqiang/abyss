@@ -71,9 +71,8 @@ return function(player,trace)
     end
     local fires={}
     for i=1,2 do
-        local f={body=layer(134293109),tip=layer(134293109),sparks={}}
+        local f={body=layer(134293109),tip=layer(134293109),sparks={layer(134293110)}}
         fires[i]=f
-        for j=1,3 do f.sparks[j]=layer(134293110) end
     end
     local dust,habitat={},nil
     local function cloud(i,x,y,color)
@@ -81,13 +80,9 @@ return function(player,trace)
         dust[i]={u=u,x=x,y=y}
         u:set_facing((i*137)%360,0)
     end
-    for x=-4500,4500,1500 do
-        for y=-4500,4500,1500 do
-            cloud(#dust+1,x,y,x==0 and y==0 and 3 or 0)
-        end
-    end
-    local base=#dust
-    local palette={['菌林']=0,['腐殖潮坑']=1,['原质晶簇']=2,['原质母脉']=1}
+    -- Only a few spores below fixed caps and a low bank above each tidal pit.
+    cloud(1,-1180,-960,0)
+    cloud(2,1260,1030,0)
     -- Period, phase, major-axis amplitude and heading. Paired cap and dew never shear.
     local wind={{4.83,.2,12,.35},{3.57,1.14,8,-.71},{5.41,2.17,11,.87},
                 {3.14,3.22,7,.29},{4.28,4.3,13,-.36},{5.66,5.11,10,1.23}}
@@ -116,23 +111,26 @@ return function(player,trace)
                 local drift=age*age
                 move(s,c[1]+drift*(30+19*breeze)+18*sin(a*3+j*2),c[2]+18*sin(a*2+j*5))
                 s:set_height(140+age*(165+j*23),0)
-                s:set_scale(.03+(1.21-.13*j)*sin(age*pi)^.85)
+                s:set_scale(.03+(.55-.09*j)*sin(age*pi)^.85)
             end
         end
         local world=require('ecology').current
         if world and habitat~=world then
             habitat=world
-            for j,g in ipairs(world.groups) do
-                cloud(base+j*2-1,g.x,g.y,palette[g.name])
-                local r=g.resources[1]
-                cloud(base+j*2,r.x,r.y,g.index==1 and 2 or palette[g.name])
+            local index=2
+            for _,g in ipairs(world.groups) do
+                if g.name=='腐殖潮坑' then
+                    index=index+1
+                    local r=g.resources[1]
+                    cloud(index,r.x,r.y,1)
+                end
             end
         end
         for i=frame==1 and 1 or 1+frame%3,#dust,frame==1 and 1 or 3 do
             local d=dust[i]
-            local a=t*(.38+.07*(i%5))+i*3
-            move(d.u,d.x+113*sin(a)+39*sin(2*a),d.y+73*sin(a*.84+3))
-            d.u:set_height(65+56*sin(a*1.53),0)
+            local a=t*(.18+.02*(i%5))+i*3
+            move(d.u,d.x+24*sin(a)+9*sin(2*a),d.y+20*sin(a*.84+3))
+            d.u:set_height(16+10*sin(a*1.53),0)
         end
         for i=frame==1 and 1 or 1+frame%3,#banks,frame==1 and 1 or 3 do
             for _,bank in ipairs(banks[i]) do
@@ -157,7 +155,7 @@ return function(player,trace)
             end
             if frame%2==0 then wall.breathe(t) end
         end
-        if frame==60 then trace('LIVING tick=%d nodes=%d fires=2 sparks=6 clouds=%d',frame,#grove.nodes,#dust) end
+        if frame==60 then trace('LIVING tick=%d nodes=%d fires=2 sparks=2 clouds=%d',frame,#grove.nodes,#dust) end
     end
     animate()
     y3.timer.loop(1/30,animate)

@@ -36,6 +36,7 @@ function T.count(i) return book.waves[i] and #book.waves[i] or 3 end
 function T.get(u) return types[u] end
 function T.attach(u,k,t)
     if types[u] then T.depart(u) end
+    k.ai='IDLE'
     types[u]=k
     u:replace_model(k.model)
     u:set_scale(k.size)
@@ -68,23 +69,10 @@ function T.face(u,w)
     u:set_facing(yaw,0)
     if k then u:add_state('禁止转向');k.fixedYaw=yaw end
 end
-function T.plant(u,target)
-    local k=types[u]
-    if k and not k.planted then
-        u:add_state('禁止移动')
-        k.planted,k.plantedTarget=k.untilTime,target
-    end
-end
-local function release(u,k)
-    if k and k.planted then
-        if u:is_exist() then u:remove_state('禁止移动') end
-        k.planted,k.plantedTarget=nil,nil
-    end
-end
 function T.motion(u,t)
     local k=types[u]
     if not k or k.dying then return end
-    if k.planted and t>=k.planted then release(u,k) end
+    require('attack_clock').update(u,t)
     if k.exposed and t>=k.exposed then
         k.exposed,T.visualDirty=nil,true
     end
@@ -125,7 +113,7 @@ end
 function T.depart(u)
     local k=types[u]
     T.releaseFacing(u)
-    release(u,k)
+    require('attack_clock').cancel(u,true)
     if k then require('depth').release(u,k) end
     if k and k.encounter then
         skills.cancel(k.encounter)

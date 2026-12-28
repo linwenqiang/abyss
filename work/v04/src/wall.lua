@@ -1,6 +1,7 @@
 -- 基础构筑共用预约、实例和通行图。落位预扣，全部部件与阻挡成功后才发布实例。
 local B=require 'buildings'
 local M={}
+local clock=require 'attack_clock'
 local meme=require 'meme'
 local tide=require 'tide'
 local effects=require 'tower_ring'
@@ -214,16 +215,29 @@ end
 
 -- Native dynamic ground flags are not consistently visible in get_collision.
 -- Share the exact occupied cells with build validation and combat terrain queries.
-local permanent={}
+local footprint=require 'footprint'
+local permanent,resources={},{}
 function M.blockScenery(x,y)
-    local key=math.floor(x/B.cell)*1000+math.floor(y/B.cell)
-    if permanent[key] then return end
-    assert(y3.ground.set_collision(at(x,y),true,true,false)~=false)
-    permanent[key]=true
+    footprint.register(permanent,at(x,y))
+    wall.terrain=nil
+end
+function M.reserveResource(node)
+    wall.navigation=nil
+    resources[node]=true
+    node.radius=node.rich and 68 or 52
+    footprint.disk(node.p:get_x(),node.p:get_y(),node.radius,function(x,y)
+        footprint.register(node,at(x,y))
+    end)
+    wall.terrain=nil
+end
+function M.releaseResource(node)
+    footprint.remove(node)
+    resources[node]=nil
+    wall.navigation=nil
     wall.terrain=nil
 end
 local function blocked(p)
-    if permanent[math.floor(p:get_x()/B.cell)*1000+math.floor(p:get_y()/B.cell)] then return true end
+    if footprint.occupied(p) then return true end
     local c=y3.ground.get_collision(p)
     if type(c)=='userdata' then c=y3.helper.tonumber(c) end
     return c==1 or c=='1' or c==nil
@@ -347,13 +361,16 @@ local function canGather(layout,p,tree)
     return distance(p,tree)<=B.wood.range and canStand(layout,p) and clear(layout,p,tree,0)
 end
 function M.canGather(p,tree) return canGather(wall,p,tree) end
+local navigation
 local function harvestPoint(layout,from,tree)
     if canGather(layout,from,tree) then return from end
-    -- 活木本身可穿行。另取环上站位，允许从可达一侧采集。
-    for i=0,16 do
-        local r=i==0 and 0 or B.wood.range-TURN_RANGE
-        local p=at(tree:get_x()+r*math.cos(i*math.pi/8),tree:get_y()+r*math.sin(i*math.pi/8))
-        if canGather(layout,p,tree) and reachable(layout,from,p) and reachable(layout,p,from) then return p end
+    -- 采集点落在树干外圈。从英雄所在侧开始试探。
+    local angle=math.atan(from:get_y()-tree:get_y(),from:get_x()-tree:get_x())-math.pi/8
+    for i=1,16 do
+        local r=B.wood.range-12
+        local p=at(tree:get_x()+r*math.cos(angle+i*math.pi/8),tree:get_y()+r*math.sin(angle+i*math.pi/8))
+        if canGather(layout,p,tree) and room(navigation(),p)>=B.heroClearance
+            and reachable(navigation(),from,p) and reachable(navigation(),p,from) then return p end
     end
 end
 function M.harvestPoint(from,tree) return harvestPoint(wall,from,tree) end
@@ -434,6 +451,20 @@ local function approach(a,b,pad)
     return best
 end
 
+-- 寻路图只加入矿点的底座，仇恨表和可拆目标绝不包含矿点。
+navigation=function()
+    if not next(resources) then return wall end
+    if wall.navigation then return wall.navigation end
+    local graph={parts={}}
+    for _,w in ipairs(wall.parts) do graph.parts[#graph.parts+1]=w end
+    for node in pairs(resources) do
+        local x,y=xy(node.p)
+        graph.parts[#graph.parts+1]={x=x,y=y,hx=node.radius,hy=node.radius}
+    end
+    table.sort(graph.parts,function(a,b) return a.x<b.x or a.x==b.x and a.y<b.y end)
+    wall.navigation=graph
+    return graph
+end
 local function advance(u,path)
     if not live(u) then paths[u]=nil; return end
     if path.target and not live(path.target) then
@@ -441,20 +472,22 @@ local function advance(u,path)
         if path.via then u:stop() end
         return
     end
+    if (clock.get(u) or {}).locked then return end
     local a,b=u:get_point(),path.dest or path.target:get_point()
     local pad=path.clearance
+    local layout=navigation()
     if path.via and distance(path.aim,b)>=125 then path.via=nil end
     local close=path.target and room(wall,b)<pad
-    local inReach=close and distance(a,b)<=160 and clear(wall,a,b,0)
-    if not inReach and not clear(wall,a,b,pad) then
-        if path.via and distance(a,path.via)>TURN_RANGE and clear(wall,a,path.via,pad) then
+    local inReach=close and distance(a,b)<=160 and clear(layout,a,b,0)
+    if not inReach and not clear(layout,a,b,pad) then
+        if path.via and distance(a,path.via)>TURN_RANGE and clear(layout,a,path.via,pad) then
             if not u:is_moving() and now()-path.sent>=.3 then
                 path.sent=now()
                 u:move_to_pos(path.via,0)
             end
             return
         end
-        local via=close and approach(a,b,pad) or firstLeg(wall,a,b,pad)
+        local via=close and approach(a,b,pad) or firstLeg(layout,a,b,pad)
         if via~=b then
             path.aim,path.direct=b,nil
             if via~=path.via or not path.stalled and not via
@@ -473,18 +506,15 @@ local function advance(u,path)
         end
     end
     if path.target then
-        -- 同目标高频巡检只更新路径。转进直追时发一次攻击，远处原地丢令才补发。
         local t=now()
-        if path.direct then
-            if distance(a,b)<=160 or u:is_moving() or (u.is_casting and u:is_casting()) then
-                path.sent=t
-                return
-            end
-            if t-path.sent<.9 then return end
+        if distance(a,b)<=require('spacing').nativeReach(u,path.target) and M.lineClear(a,b) then
+            if u:is_moving() then u:stop() end
+            path.direct=nil
+            return
         end
-        path.via,path.direct,path.sent,path.stalled=nil,true,t,nil
-        u:attack_target(path.target,0)
-        trace('DIRECT t=%.2f actor=%s target=%s',t,tostring(u:get_id()),tostring(path.target:get_id()))
+        if path.direct and distance(path.direct,b)<45 and u:is_moving() then return end
+        path.via,path.direct,path.sent,path.stalled=nil,b,t,nil
+        u:move_to_pos(b,0)
     else
         paths[u]=nil
         u:move_to_pos(b,0)
@@ -572,10 +602,11 @@ function M.resourceSpace(p)
 end
 local scorpion=require 'scorpion'
 local brain=scorpion.new{clear=clear,terrain=terrainClear,distance=distance,stand=combatStand,turn=TURN_RANGE,
-    network=network,valid=M.valid,trace=trace}
+    network=network,valid=M.valid,trace=trace,engage=function(u,h) M.engage(u,h) end}
 M.decision=brain.decision
+M.forgetTarget=brain.forget
 M.recordDamage=brain.record
-local arrived,swings,history,active,castDriven
+local arrived,history,active
 -- 一次性配置整批敌人用 wave，运行中追加和移除只改对应单位的时钟与决策。
 local arrivals={}
 function M.arrive(u,t)
@@ -583,7 +614,8 @@ function M.arrive(u,t)
     arrivals[u]=t
 end
 function M.depart(u)
-    arrivals[u],swings[u],castDriven[u],paths[u]=nil,nil,nil,nil
+    arrivals[u],paths[u]=nil,nil
+    clock.cancel(u,true)
     M.releaseSlow(u)
     tower.depart(u)
     brain.forget(u)
@@ -595,14 +627,14 @@ function M.ready(u,t)
     return start and t-start>=1
 end
 function M.hunt(beast,hero,context)
-    if not arrived then return command(beast,hero,nil,B.enemyClearance) end
+    if not arrived then return end
     if live(beast) and live(hero) and beast:is_enemy(hero) and M.ready(beast,now()) then
         local k=tide.get(beast)
-        if k and k.planted then return end
+        if k and (k.planted or tide.charging(beast)) then return end
+        if k and k.ai~='CHASE' then require('wildlife').enter(beast,k,'CHASE') end
         if k and k.home and not require('combat_debug').monster.frozen then
             -- 远处跨菌林时先交给原生导航。进入威胁半径后恢复逐帧选敌、拆墙与近身分位。
             local t=now()
-            if k.approach and t<k.approach then return end
             local a,b=beast:get_point(),hero:get_point()
             local far=distance(a,b)>1050
             if far then
@@ -612,8 +644,8 @@ function M.hunt(beast,hero,context)
             end
             if far then
                 if not k.approach then brain.forget(beast) end
-                beast:move_to_pos(b,0)
-                k.approach=t+.55
+                require('wildlife').chase(beast,k,b,t,.32)
+                k.approach=true
                 return
             end
             k.approach=nil
@@ -623,19 +655,21 @@ function M.hunt(beast,hero,context)
 end
 function M.attack(hero,beast) return command(hero,beast,nil,B.heroClearance) end
 function M.canMove(hero,dest)
-    return canStand(wall,dest) and reachable(wall,hero:get_point(),dest)
+    local layout=navigation()
+    return canStand(layout,dest) and reachable(layout,hero:get_point(),dest)
 end
 function M.move(hero,dest)
+    clock.cancel(hero)
     prune()
     paths[hero]=nil
-    if #wall.parts==0 then return false end
+    if #wall.parts==0 and not next(resources) then return false end
     if not M.canMove(hero,dest) then
         hero:stop()
         return true,nil,'落点受阻或无法到达'
     end
     return command(hero,nil,dest,B.heroClearance),dest
 end
-function M.stop(u) if u then paths[u]=nil end end
+function M.stop(u) if u then paths[u]=nil; clock.cancel(u) end end
 function M.busy(u) return paths[u]~=nil and paths[u].via~=nil end
 
 
@@ -764,7 +798,8 @@ end
 local function dismantle(w)
     clearModel(w)
     if w.unit and w.unit:is_exist() then w.unit:remove() end
-    for i=1,w.sealed or 0 do y3.ground.set_collision(w.cells[i],false,true,false) end
+    footprint.remove(w)
+    wall.terrain=nil
     w.sealed=0
 end
 local function build(w,d)
@@ -812,7 +847,7 @@ local function build(w,d)
         for i,p in ipairs(w.cells) do
             w.sealed=i
             -- Y3 写入无返回值，get_collision 不反映动态阻挡。通行由实例路网复核。
-            assert(y3.ground.set_collision(p,true,true,false)~=false,'collision rejected')
+            footprint.register(w,p)
         end
         for _,p in ipairs(adjacent) do
             if blocked(p) then
@@ -1164,63 +1199,25 @@ function M.place(point,onDone)
 end
 function M.wave(t)
     brain.reset()
-    arrived,swings,castDriven,arrivals=t,{},{},{}
+    clock.reset()
+    arrived,arrivals=t,{}
 end
 function M.hits() return history end
 function M.authorizedHit(u,part)
     return active and active.source==u and active.part==part
 end
--- 原生打人与主动打建筑共用出手表。冷却从实际出手开始，换目标不重置。
-local function swing(u)
-    local t=now()
-    if not M.ready(u,t) or not live(u) or not live(builder) then return end
-    local present=false
-    for _,v in ipairs(enemies) do if u==v then present=true;break end end
-    if not present or not u:is_enemy(builder) then return end
-    local prev=swings[u]
-    if prev and t+.00001<prev.ready then return end
-    local interval=y3.helper.tonumber(u.handle:api_get_unit_attack_interval())
-    if interval<=0 then return end
-    local k=tide.get(u)
-    if k and k.delayed then interval=interval*1.65;k.delayed=nil end
-    local swing={time=t,interval=interval,ready=t+interval,seq=prev and prev.seq+1 or 1}
-    swings[u]=swing
-    return swing
-end
-function M.launchMelee(u,target,ability,fromDamage)
-    if target~=builder or not ability or ability~=u:get_common_attack() then return end
-    -- 520020 简易普攻实机未派施法事件。以首个普攻伤害事件为出手，
-    -- 已收到施法事件的攻击者只认其出手凭据，晚到的伤害不能另开一击。
-    if fromDamage then
-        if castDriven[u] then return end
-    else
-        castDriven[u]=true
-    end
-    local hit=swing(u)
-    if hit and brain.canHit(wall,u:get_point(),scorpion.hero(target,u),u) then
-        if tide.charging(u) then return end
-        hit.due=hit.time+tide.attack(u,hit.time,hit.interval)
-        tide.plant(u)
-        hit.ability=ability
-    end
-end
--- 原生伤害时事件已扣过护甲。只留一次数值，峰帧按当时的命中条件与英雄模因结算。
 local function inContact(u,target)
     return live(u) and live(target) and u:is_enemy(target) and not tide.charging(u)
         and brain.canHit(wall,u:get_point(),scorpion.hero(target,u),u)
         and M.lineClear(target:get_point(),u:get_point())
 end
-function M.consumeMelee(u,target,ability,damage)
-    M.launchMelee(u,target,ability,true)
-    local hit=swings[u]
-    if target~=builder or not hit or not hit.ability or hit.ability~=ability then return end
-    hit.ability=nil
-    local combat=require 'combat_debug'
-    if damage>0 and now()<hit.ready and not combat.hero.god and combat.canAttack()
-        and inContact(u,target) then
-        hit.raw=damage
+function M.engage(u,target)
+    if target~=builder or not M.ready(u,now()) or not require('combat_debug').canAttack()
+        or not inContact(u,target) then return end
+    local hit=clock.start(u,target,target:get_point(),now(),tide.get(u))
+    if hit then
         trace('MELEE_START source=%d seq=%d t=%.3f due=%.3f hp=%.2f raw=%.2f',
-            u:get_id(),hit.seq,hit.time,hit.due,target:get_hp(),damage)
+            u:get_id(),hit.seq,hit.time,hit.due,target:get_hp(),u:get_attr('物理攻击'))
     end
 end
 -- 仅在这次同步的 Y3 回调内允许命中指定对象。以实际血差计数，避免扣两次或空挥反伤。
@@ -1233,22 +1230,23 @@ local function deal(u,target,kind,damage)
     local after=live(target) and target:get_hp() or 0
     return math.max(0,before-after),before,after
 end
+function M.heroImpact(u,target)
+    local damage=u:get_attr('物理攻击')*depth.factor(target,u:get_point(),now())
+    return deal(u,target,'物理',damage)
+end
 local function collectMelee(t)
     local combat=require 'combat_debug'
     local pending
     for _,u in ipairs(enemies) do
-        local hit=swings[u]
-        if hit and hit.raw then
-            local raw=hit.raw
-            if not live(builder) or not live(u) or combat.hero.god or not combat.canAttack() or tide.charging(u) then
-                hit.raw=nil
-            elseif t+.00001>=hit.due then
-                hit.raw=nil
-                local d=brain.decision(u)
-                if t<=hit.ready+.05 and (not d or d.target==0) and inContact(u,builder) then
+        local a=clock.get(u)
+        if a and a.victim==builder and a.phase=='WINDUP' then
+            if not live(builder) or not live(u) or not combat.canAttack() or tide.charging(u) then
+                clock.cancel(u)
+            elseif clock.impact(u,builder,t) then
+                if not combat.hero.god and inContact(u,builder) then
                     pending=pending or {}
-                    pending[#pending+1]={source=u,seq=hit.seq,due=hit.due,damage=meme.reduce(raw)}
-                end
+                    pending[#pending+1]={source=u,seq=a.seq,due=a.due,damage=meme.reduce(u:get_attr('物理攻击'))}
+                else trace('MELEE_MISS source=%d seq=%d t=%.3f',u:get_id(),a.seq,t) end
             end
         end
     end
@@ -1257,7 +1255,7 @@ end
 local function resolveMelee(t,pending)
     for _,a in ipairs(pending) do
         if not live(builder) then break end
-        local actual,before,after=deal(a.source,builder,'真实',a.damage)
+        local actual,before,after=deal(a.source,builder,'物理',a.damage)
         if actual>=50 then require('combat_sound').play('injury',nil,t) end
         a.received=actual>0
         if a.received then fx.hit(a.source,tide.get(a.source),builder:get_point(),t) end
@@ -1272,25 +1270,20 @@ local function measure(u,w)
     if active or not live(u) or not require("combat_debug").canAttack(u) or not M.canStrike(u:get_point(),w,u) then return nil,'不可命中' end
     local body=w.unit
     if not u:is_enemy(body) then return nil,'友军' end
-    local hit=swings[u]
-    if not hit or not hit.windup then
-        hit=swing(u)
-        if not hit then return nil,'未就绪' end
-        tide.face(u,w)
-        hit.windup,hit.due=w,now()+tide.attack(u,now(),hit.interval)
-        tide.plant(u,w)
+    if not M.ready(u,now()) or tide.charging(u) then return nil,'未就绪' end
+    local hit=clock.impact(u,w,now())
+    if not hit then
+        local k=tide.get(u)
+        if not (clock.get(u) or {}).locked then
+            tide.releaseFacing(u)
+            clock.start(u,w,at(w.x,w.y),now(),k,w)
+        end
+        return nil,'起手'
     end
-    if now()+.00001<hit.due then return nil,'起手' end
-    local intended=hit.windup
-    hit.windup=nil
-    if intended~=w or now()>hit.ready+.05 or tide.charging(u) then return nil,'打断' end
-    -- 建筑脚本伤害不触发施法，按出手时钟播放一次原生普攻。
-    local p=u:get_point()
-    tide.face(u,w)
     hit.time=now()
     if tide.get(u) and tide.get(u).ranged then
         -- 液束在实际伤害结算后绘制。
-        trace('RANGED source=%d target=%d gap=%.1f',u:get_id(),w.id,gap(w,p))
+        trace('RANGED source=%d target=%d gap=%.1f',u:get_id(),w.id,gap(w,u:get_point()))
     end
     hit.source,hit.target,hit.round=u:get_id(),w.id,round
     if rules.invincible then hit.actual=0;return hit end
@@ -1585,6 +1578,9 @@ local function special(w,u,amount,heavy,blast)
 end
 function M.defend(t,fight,attacks,ended,receive)
     prune()
+    if not routeTimer and next(resources) then
+        for u,path in pairs(paths) do if path.via then advance(u,path) end end
+    end
     if fight or (not ended and depth.pending()) then
         resolving=true
         depth.tick(t,wall.parts,enemies,special,M.ready,builder)
@@ -1650,6 +1646,7 @@ function M.reset()
     hide(shadows)
     health.hide()
     M.wave(nil)
+    for n in pairs(resources) do M.releaseResource(n) end
     history,active={},nil
     M.select(nil)
     tower.reset()

@@ -37,7 +37,7 @@ pack.alert=true
 a.u:stop()
 a.u:set_point(makePt(-160,105))
 local wall=require 'wall'
-wall.consumeMelee(a.u,hero,a.u:get_common_attack(),11)
+wall.engage(a.u,hero)
 assert(a.kind.planted and a.u._states['禁止移动'])
 hero:set_point(makePt(-720,105))
 step(.52)

@@ -160,6 +160,7 @@ local function makeNode(pos,stock,expires,group)
         end)
     end
     local n={p=pos,u=u,left=stock,capacity=stock,group=group,rich=not not rich,expires=expires,scale=scale,total=0}
+    wall.reserveResource(n)
     M.nodes[#M.nodes+1]=n
     return n
 end
@@ -198,6 +199,7 @@ function M.closeMine(n)
     for _,slot in players.each() do
         if slot.input.gather and slot.input.gather.node==n then M.stop(false,slot.player_id) end
     end
+    wall.releaseResource(n)
     if n.u and n.u:is_exist() then n.u:remove() end
     for i,node in ipairs(M.nodes) do if node==n then table.remove(M.nodes,i);break end end
     for _,w in ipairs(wall.structures()) do if w.harvesting==n then w.harvesting=nil end end
@@ -210,6 +212,7 @@ function M.reset(p, h, say, world)
     local slot=players.bind(p)
     owner,slot.hero,slot.notify=p,h,say
     for _, n in ipairs(M.nodes) do
+        wall.releaseResource(n)
         if n.u and n.u:is_exist() then n.u:remove() end
     end
     M.hide()

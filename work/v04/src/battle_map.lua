@@ -4,6 +4,7 @@ local white=require('ui_images').white
 local tide=require 'tide'
 local meme=require 'meme'
 local M={}
+local whiteColor={243,255,255}
 local function axis(v)
     local d=math.min(limit,math.abs(v))
     local a=d*82/limit
@@ -138,6 +139,18 @@ function M.new(root)
                     if p.kind=='hero' then pin(x,y,4,4,{14,111,146},45,255,z+1)
                     elseif p.kind=='boss' then pin(x,y,3,3,dark,45,255,z+1)
                     elseif p.kind=='gate' then pin(x-3,y,4,1,color,0,235,59) end
+                end
+            end
+            local cx,cy,hw,hh=require('camera02').viewport(width/height)
+            if cx then
+                local l,b=M.project(cx-hw,cy+hh)
+                local r,t=M.project(cx+hw,cy-hh)
+                for _,s in ipairs({-1,1}) do
+                    local x,y=(l+r)/2,(b+t)/2
+                    pin(x+s*(r-l)/2,y,3.5,t-b+3,dark,0,200,72)
+                    pin(x,y+s*(t-b)/2,r-l+3,3.5,dark,0,200,72)
+                    pin(x+s*(r-l)/2,y,1.7,t-b+1,whiteColor,0,244,73)
+                    pin(x,y+s*(t-b)/2,r-l+1,1.7,whiteColor,0,244,73)
                 end
             end
             -- 离屏提示按镜头中心到实际投影的向量落在安全边界。小地图和底栏保留操作空间。

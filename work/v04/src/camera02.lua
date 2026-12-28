@@ -197,6 +197,13 @@ function M.wheel(sign)
     zoomTarget=clamp(math.floor(zoomTarget+.5)+sign*300,floor,maxDistance)
     return true
 end
+function M.viewport(aspect)
+    if not focus or not zoom then return end
+    local p=focus()
+    if not p then return end
+    local half=zoom*math.tan(math.rad(17.5))
+    return p:get_x(),p:get_y(),half*aspect,half/math.sin(math.rad(69))
+end
 function M.zoomState() return zoom,zoomTarget end
 local function zoomStep(dt)
     if not zoom or zoom==zoomTarget then return end

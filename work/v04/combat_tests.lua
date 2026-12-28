@@ -103,6 +103,16 @@ local function hit(a,b)
     fireEvent('单位-受到伤害时',d)
     b:set_hp(b:get_hp()-d.damage)
     fireEvent('单位-受到伤害后',d)
+    assert(d.damage==0,'native callbacks cannot bypass the timeline')
+    local slot=require('players').primary
+    if a==slot.hero and slot.input.order~='stop' and require('wall').lineClear(a:get_point(),b:get_point()) and
+       math.abs(a:get_point():get_x()-b:get_point():get_x())<=require('spacing').nativeReach(a,b) then
+        local before=b:get_hp()
+        slot.input.beast,slot.input.order=b,'attack'
+        step(.41)
+        slot.input.order='idle'
+        return before-b:get_hp()
+    end
     return d.damage
 end
 do
@@ -168,16 +178,24 @@ apply('monster.disarmed',false)
 apply('hero.god',true)
 step(1.1)
 assert(hit(m,h)==0 and h:get_hp()==meleeStart-23)
+local function nextWindup(u)
+    local clock=require 'attack_clock'
+    local seq=(clock.get(u) or {}).seq or 0
+    for i=1,100 do
+        step(.0334)
+        local a=clock.get(u)
+        if a and a.seq>seq and a.phase=='WINDUP' then return a end
+    end
+    error('no windup')
+end
+nextWindup(m)
 apply('hero.god',false)
-step(1.1)
-assert(hit(m,h)==0)
 local startPoint=h:get_point()
-h:set_point(makePt(m:get_point():get_x()-200,105))
+h:set_point(makePt(m:get_point():get_x()-240,105))
 step(.57)
 h:set_point(startPoint)
 assert(h:get_hp()==meleeStart-23 and hit(m,h)==0,'dodged strike must keep cooldown')
-step(.5)
-assert(h:get_hp()==meleeStart-23)
+nextWindup(m)
 fireEvent('施法-出手',{unit=m,ability_target_unit=h,ability=m:get_common_attack()})
 assert(hit(m,h)==0 and hit(m,h)==0)
 step(.57)
@@ -241,6 +259,7 @@ apply('monster.position','指定坐标')
 apply('monster.x',-170)
 apply('monster.y',105)
 apply('monster.interval',2)
+AbyssV01Debug.command('S')
 apply('monster.spawn')
 local fresh
 for _,u in ipairs(actors(520020)) do
@@ -416,7 +435,7 @@ for weak=1,2 do
         u:set_point(makePt(i==1 and -350 or -170,105))
         if i==weak then u:set_hp(10) end
     end
-    step(1.12)
+    step(1.025)
     for _,u in ipairs(group) do assert(hit(u,hero)==0) end
     step(.4)
     assert(hero:get_hp()==320)
@@ -793,8 +812,9 @@ do
     local z=elite('Z')
     z:set_point(makePt(-145,105))
     assert(z:get_hp()==294 and hit(hero,z)>0 and hero:get_hp()==320)
-    apply('monster.frozen',true);step(1.05)
+    apply('monster.frozen',true);apply('monster.disarmed',true);step(1.05)
     assert(hit(hero,z)>0 and hero:get_hp()==312)
+    apply('monster.disarmed',false)
     apply('monster.frozen',false)
     apply('monster.clear')
     assert(meme.bag.Z==1)
@@ -915,6 +935,7 @@ do
     meme.swap(meme.hero,'F',hero)
     units[1]:set_point(makePt(-150,105))
     units[2]:set_point(makePt(-150,280))
+    step(.45) -- 等塔弹先落地，再独立量英雄弧击。
     local before=units[2]:get_hp()
     assert(hit(hero,units[1])>0 and units[2]:get_hp()==before-10)
     apply('game.defaults');supplies()
@@ -1570,6 +1591,7 @@ do
     a:set_point(makePt(-290,195));b:set_point(makePt(-200,260));b:set_hp(10)
     local strikes={{source=b,target=w}}
     assert(hit(a,hero)==0)
+    wall.engage(a,hero)
     wall.defend(nowTime,true,strikes)
     assert(w.hp==144 and b._anim=='attack1_x')
     nowTime=nowTime+.49

@@ -38,7 +38,7 @@ do
     at(2,function() prepare('X') end)
     at(3,function() shot(1) end)
     at(5,function()
-        for _,g in ipairs(info.world.groups) do g.alert=true end
+        for _,g in ipairs(info.world.groups) do g.alert=true;g.lastContact=now()+30 end
         for i=1,30-#enemies do add(({'fin','ram','bell','sac','eel'})[1+i%5],-1000+i%6*230,-600+math.floor(i/6)*265) end
         trace('LOAD_BEGIN count=%d',#enemies)
     end)

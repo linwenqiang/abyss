@@ -2,6 +2,7 @@ require 'y3'
 local pointer = require 'pointer'
 local panel = require 'field_hud'
 local catalog=require 'buildings'
+local clock=require 'attack_clock'
 y3.config.log.toGame = false
 y3.config.log.level = 'info'
 y3.config.sync.key = true
@@ -223,6 +224,7 @@ local function spawn(owner, key, x, y, yaw, size, health, atk, kind)
     local u = assert(y3.unit.create_unit(owner, key, y3.point.create(x, y), yaw))
     u:set_name_show_type('无')
     u:set_alert_range(0)
+    u:add_state('禁止普攻')
     u:set_scale(size)
     if key==520010 then u:set_blood_bar_type('无') end
     u:set_attr('生命恢复', 0)
@@ -977,13 +979,10 @@ local function pair(d)
     if src:get_id() == explorer.hero:get_id() then return find(dst), true end
     if dst:get_id() == explorer.hero:get_id() then return find(src), false end
 end
--- 原生普攻按碰撞圆边缘计距。运行时半径可能不同于模型躯干和分离半径。
-local function inAttackRange(u,d)
-    local reach=explorer.hero:get_attr('攻击范围')
-    if d.is_normal_hit and d.ability==explorer.hero:get_common_attack() then
-        reach=spacing.nativeReach(explorer.hero,u)
-    end
-    return dist(explorer.hero:get_point(),u:get_point())<=reach+.01
+local function canReachHeroTarget(u)
+    local h=explorer.hero
+    return live(h) and live(u) and dist(h:get_point(),u:get_point())<=spacing.nativeReach(h,u)+.01
+        and wall.lineClear(h:get_point(),u:get_point())
 end
 local function guardHit(_, d)
     local dst=d.target_unit or d.unit
@@ -998,31 +997,10 @@ local function guardHit(_, d)
     end
     local u, ours = pair(d)
     if not u then return end
-    if not ours then
-        if battling() and d.is_normal_hit then wall.consumeMelee(u,dst,d.ability,d.damage_instance:get_damage()) end
-        d.damage_instance:set_damage(0)
-        return
-    end
-    if ours and (not combat.vulnerable() or not live(u) or not live(explorer.hero)
-        or not inAttackRange(u,d)) then
-        d.damage_instance:set_damage(0)
-        return
-    end
-    if input.order == 'attack' then
-        local item = input.pending.RIGHT
-        local switching = item and item.round == round and not item.blocked and not input.aim
-            and pick(item, item.pointing_world_pos)
-        if u ~= input.beast or (switching and switching ~= u) then
-            d.damage_instance:set_damage(0)
-            return
-        end
-    end
-    if not battling() or input.building or input.order == 'stop' or input.order == 'move' or input.order == 'gather'
-        or not wall.lineClear(explorer.hero:get_point(), u:get_point()) then
-        d.damage_instance:set_damage(0)
-    end
+    if not ours or d.is_normal_hit or not combat.vulnerable() then d.damage_instance:set_damage(0) end
 end
 local function on_hit(_, d)
+    if wall.authorizedHit(d.source_unit,d.target_unit or d.unit) then return end
     if not battling() or not d.damage or d.damage <= 0 then return end
     local u, ours = pair(d)
     if not u or not ours then return end
@@ -1045,6 +1023,25 @@ local function on_hit(_, d)
     input.hits = input.hits + 1
     paint()
 end
+local function heroStep(t)
+    local h,u=explorer.hero,input.beast
+    local a=clock.update(h,t)
+    if not live(h) or not battling() or input.order~='attack' or input.building or not live(u)
+        or input.pending.RIGHT and not input.pending.RIGHT.blocked then
+        if a and a.phase=='WINDUP' then clock.cancel(h) end
+        return
+    end
+    if clock.impact(h,u,t) then
+        if combat.vulnerable() and canReachHeroTarget(u) then
+            local actual=wall.heroImpact(h,u)
+            if actual>0 then on_hit(nil,{source_unit=h,target_unit=u,damage=actual}) end
+            trace('HERO_IMPACT seq=%d t=%.3f actual=%.1f',a.seq,t,actual)
+        end
+    elseif (not a or not a.locked and t>=a.ready) and canReachHeroTarget(u) then
+        local hit=clock.start(h,u,u:get_point(),t)
+        if hit then trace('HERO_WINDUP seq=%d t=%.3f due=%.3f hp=%.1f',hit.seq,t,hit.due,u:get_hp()) end
+    end
+end
 local function receiveMelee(u)
     wall.interrupt(explorer.hero)
     meme.splash(u,enemies,explorer.hero,now())
@@ -1065,7 +1062,7 @@ local function tick()
     if live(explorer.hero) then
         local working = (input.building == 'work' and wall.isWorking()) or grove.isHarvesting()
         local attacking = (input.order == 'attack' and live(input.beast))
-        builderVisual.update(explorer.hero, working, attacking)
+        if not (clock.get(explorer.hero) or {}).locked then builderVisual.update(explorer.hero,working,false) end
     end
     if (stage ~= 'fight' and not selecting()) or not live(explorer.hero) then paint(); return end
     info.elapsed = beginAt and t - beginAt or 0
@@ -1250,16 +1247,6 @@ local function start()
     y3.game:event('键盘-抬起', 'F1', function(_, d)
         if mine(d) then camera.up() end
     end)
-    y3.game:event('施法-出手',function(_,d)
-        if battling() and d.ability_target_unit==explorer.hero and find(d.unit) then
-            wall.launchMelee(d.unit,explorer.hero,d.ability)
-        end
-    end)
-    y3.game:event('单位-受到伤害前',function(_,d)
-        if battling() and d.is_normal_hit and (d.target_unit or d.unit)==explorer.hero and find(d.source_unit) then
-            wall.launchMelee(d.source_unit,explorer.hero,d.ability,true)
-        end
-    end)
     y3.game:event('单位-受到伤害时', guardHit)
     y3.game:event('单位-受到伤害后', on_hit)
     y3.game:event('单位-死亡', function(_,d)
@@ -1295,6 +1282,7 @@ local function start()
                 trace('RALLY count=%d',n)
             end,wall.smash)
         end
+        heroStep(now())
         wall.defend(now(),battling(),nil,stage=='win' or stage=='lose',receiveMelee)
         grove.draw(now())
         if stage=='fight' and (info.authority or aliveCount()==0) then finish() end

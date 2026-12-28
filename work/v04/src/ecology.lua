@@ -1,5 +1,6 @@
 -- 只从出生点的连通分量抽样。端点与边中点均留 100，母脉另留 170。
 local E={}
+local wildlife=require 'wildlife'
 local function grid()
     local blocked,large={},{}
     local function mark(x,y)
@@ -37,7 +38,9 @@ local types={
     {'腐殖潮坑',{'sac','O'},{'ram','Z'}},
     {'原质晶簇',{'eel','L'},{'bell','C'}},
 }
-function E.generate(seed,clear)
+function E.generate(seed,clear,retry)
+    retry=retry or 0
+    assert(retry<8,"no safe habitat layout")
     local state=seed%2147483646+1
     local function pick(n)
         state=state*48271%2147483647
@@ -88,7 +91,7 @@ function E.generate(seed,clear)
         -- 罕见的贪心布局无剩余空间时，重建经过实机核验的完整布局，绝不跳过净空检查。
         if not pts then
             assert(seed~=17,'母脉地图碰撞数据已变更')
-            return E.generate(17,clear)
+            return E.generate(17,clear,retry+1)
         end
         local g={name=row[1],x=pts[1].x,y=pts[1].y,points=pts,units={},resources={},index=index}
         world.groups[index]=g
@@ -102,7 +105,40 @@ function E.generate(seed,clear)
             end
         end
     end
+    -- 保留每只守卫到出生点的树路径，矿点只能放在保留路径外的枝端。
+    -- 资源间距至少 200，朝父节点方向留出 153 cm 的采集站位。
+    local function reserve(q)
+        while q do q.route=true;q=q.parent end
+    end
+    for _,g in ipairs(world.groups) do for _,p in ipairs(g.units) do reserve(p) end end
+    for _,q in ipairs(cells) do if q.parent then q.parent.branch=true end end
+    local function mineral(p,c,lo,hi)
+        local function accept(q)
+            if gap(q,world.groups[1])<300^2 or q.route or q.mine or not q.parent or q.d<lo^2 or gap(q,c)>hi^2 then return end
+            local parent=q.parent
+            while parent do
+                if parent.mine then return end
+                parent=parent.parent
+            end
+            if not valid(q) then return end
+            reserve(q.parent)
+            q.mine=true
+            return q
+        end
+        if not p.branch and accept(p) then return p end
+        for _,q in ipairs(cells) do if not q.branch and accept(q) then return q end end
+        if accept(p) then return p end
+        for _,q in ipairs(cells) do if accept(q) then return q end end
+    end
+    for i,p in ipairs(world.camp) do
+        world.camp[i]=assert(mineral(p,{x=-260,y=105},380,699),'camp stand')
+    end
     for _,g in ipairs(world.groups) do
+        for i,p in ipairs(g.resources) do
+            local q=mineral(p,g,1100,700) or mineral(p,g,1100,890)
+            if not q then return E.generate(seed+7919,clear,retry+1) end
+            g.resources[i],g.points[#g.units+i]=q,q
+        end
         for _,p in ipairs(g.units) do
             p.state=pick(2147483646)
         end
@@ -123,12 +159,14 @@ function E.start(round,spawn,trace)
         local a=point(p)
         return wall.enemySpace(a,a,p.large and 145 or 85) and wall.enemySpace(a,point(q),65)
     end)
+    seed=world.seed
     E.current=world
     world.trace=trace
     for _,g in ipairs(world.groups) do
         for _,p in ipairs(g.units) do
             p.u,p.kind=spawn(p)
-            p.kind.home=g
+            p.kind.home,p.kind.ai=g,'IDLE'
+            p.hp=p.u:get_hp()
             p.nextWalk=y3.game.current_game_run_time()+.4+roll(p,560)/100
             p.kind.idlePhase=roll(p,45)/100
             p.kind.idleRate=.88+roll(p,25)/100
@@ -143,29 +181,49 @@ function E.step(world,hero,t,parts)
     local pos={x=h:get_x(),y=h:get_y()}
     local cleared,active=0,0
     for _,g in ipairs(world.groups) do
-        local alive,reason=0,nil
+        local alive,reason,engaged=0,nil,false
         for _,p in ipairs(g.units) do
             if live(p.u) then
                 alive=alive+1
-                if p.u:get_hp()<p.kind.hp then reason='damage' end
-            else reason='kill' end
+                local hp=p.u:get_hp()
+                if hp<p.hp then reason='damage' end
+                p.hp=hp
+                local k=p.kind
+                if k.planted or k.cast or k.stunned or k.encounter and k.encounter.area then engaged=true end
+            elseif not p.dead then p.dead=true;reason='kill' end
+        end
+        if gap(pos,g)<900^2 then reason='hero' end
+        for _,w in ipairs(parts) do if gap(w,g)<890^2 then reason='build' end end
+        for _,p in ipairs(g.resources) do
+            if p.node.total>(p.taken or 0) then reason='harvest' end
+            p.taken=p.node.total
+        end
+        if reason then g.lastContact=t end
+        if g.alert and not engaged and gap(pos,g)>2100^2 and t-(g.lastContact or 0)>3 then
+            g.alert=false
+            world.trace('LEASH group=%d t=%.2f',g.index,t)
+            for _,p in ipairs(g.units) do
+                if live(p.u) then
+                    require('wall').forgetTarget(p.u)
+                    wildlife.enter(p.u,p.kind,'RETURN_HOME')
+                    p.walking=nil
+                end
+            end
         end
         if alive==0 then cleared=cleared+1
         elseif not g.alert then
-            if gap(pos,g)<900^2 then reason='hero' end
-            for _,w in ipairs(parts) do if gap(w,g)<890^2 then reason='build' end end
-            for _,p in ipairs(g.resources) do if p.node.total>0 then reason='harvest' end end
             if reason then
                 g.alert=true
                 world.trace('ALERT group=%d via=%s t=%.2f',g.index,reason,t)
                 require('combat_sound').play('wave',nil,t)
-                for _,p in ipairs(g.units) do if live(p.u) then p.u:stop() end end
-            elseif g.index~=1 then
+                for _,p in ipairs(g.units) do if live(p.u) then wildlife.enter(p.u,p.kind,'CHASE') end end
+            else
                 for i,p in ipairs(g.units) do
-                    if t>=p.nextWalk then
+                    if live(p.u) and not wildlife.returning(p,t) and g.index~=1 and t>=p.nextWalk
+                        and not require('combat_debug').monster.frozen then
                         if p.walking then
                             if not p.u:is_moving() or t>=p.walking then
-                                p.u:stop()
+                                wildlife.enter(p.u,p.kind,'IDLE')
                                 p.walking=nil
                                 p.nextWalk=t+.65+roll(p,350)/100
                             end
@@ -174,9 +232,10 @@ function E.step(world,hero,t,parts)
                             p.nextWalk=t+.4+roll(p,130)/100
                             for attempt=1,8 do
                                 local c=g.points[1+roll(p,#g.points)]
-                                local dest=y3.point.create(c.x+roll(p,221)-110,c.y+roll(p,221)-110)
+                                local dest=y3.point.create(c.x+roll(p,421)-210,c.y+roll(p,421)-210)
                                 if (dest:get_x()-a:get_x())^2+(dest:get_y()-a:get_y())^2>110^2
                                     and require('wall').enemySpace(a,dest,85) then
+                                    wildlife.enter(p.u,p.kind,'PATROL')
                                     p.u:move_to_pos(dest,0)
                                     p.walking=t+5
                                     p.nextWalk=t+.3
