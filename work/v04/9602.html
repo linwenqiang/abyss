@@ -1,0 +1,24 @@
+﻿<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>渊潮巨饕 · 第 1 关声画对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0,#123436,transparent 56%),#081319;color:#e6f1e7;font:16px/1.65 "Microsoft YaHei",sans-serif}main{width:min(1230px,94%);margin:36px auto 70px}h1{font:600 clamp(30px,4vw,52px)/1.15 serif;margin:14px 0 20px}h2{font:600 25px serif;margin:32px 0 12px}small,b,a{color:#8fe0cd}small{letter-spacing:.15em}p,footer{color:#acbfc2}video{width:100%;display:block;background:#000}section{display:grid;grid-template-columns:1fr 268px;gap:18px}aside{display:flex;flex-direction:column;gap:6px}button{background:#14292f;color:#d8e8e5;border:1px solid #315156;padding:11px 14px;cursor:pointer;font:inherit;text-align:left;border-radius:6px}button:hover,button.on{background:#2a4746;color:white;border-color:#a8e8c8}em{font:14px monospace;color:#f8ca8d;margin-right:16px}nav{display:flex;flex-wrap:wrap;gap:8px}audio{width:min(100%,540px);height:38px;display:block;margin:16px 0}footer{border-top:1px solid #254146;margin-top:30px;padding-top:18px}a{margin-right:16px} @media(max-width:860px){section{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr}button{font-size:14px;padding:9px}em{margin-right:6px}}
+</style><main>
+<small>来自深渊　 /　 01　潮蚀营地　 ·　 NATIVE 9602</small>
+<h1>听见吞潮，在破绽前出手</h1>
+<section><video id="v" controls playsinline preload="metadata" poster="natural/e10.png" src="9602_av_preview.mp4"></video><aside id="chapters"></aside></section>
+<p>私桌实机　2560 × 1440　/　19.73 秒　/　同期 PCM 转 AAC　/　−27.10 LUFS　/　−9.43 dBTP</p>
+<h2>四波节奏</h2><p>整局同期混音，点选段落从事件前半秒开始。留意爆囊的四次加速开裂，以及吞潮被截断时的短促碎响。</p>
+<nav id="rounds"></nav><audio controls preload="metadata" id="full" src="session.wav"></audio>
+<h2>单音与混战对照</h2><p>下方播放原始单音，已降低网页试听增益。点上方时间点切回实战。</p>
+<nav id="bank"></nav><audio controls preload="none" id="solo"></audio>
+<footer>四波胜利 · 319 生命 · 53 建材　｜　30 怪逻辑 30.047 Hz · P95 48.35 ms<p>
+<a href="验收报告.md">验收报告</a><a href="engine.log">实机日志</a><a href="marks.csv">同期声音事件</a><a href="sync.csv">画面对时</a><a href="bench/engine.log">压力测试</a><a href="启动复验/9602.session">冷启动</a><a href="offline/checks.json">离线检查</a></p></footer></main>
+<script>
+const $=s=>document.getElementById(s), v=$('v'),full=$('full'),solo=$('solo')
+const players=[v,full,solo];solo.volume=.24
+for(let p of players)p.addEventListener('play',()=>players.forEach(q=>{if(q!==p)q.pause()}))
+function add(group,title,action){let b=document.createElement('button');b.innerHTML=title;b.onclick=()=>{document.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));action()};$(group).append(b)}
+for(const [t,title] of [[0,'完整回看'],[1.2,'直线 · 破浪'],[5.68,'圆形 · 吞潮'],[6.4,'截断与掀甲'],[8.94,'扇形 · 横扫'],[15.96,'第二次吞潮'],[16.92,'破绽集火'],[17.64,'胜利结算']])add('chapters','<em>'+t.toFixed(2)+'</em>'+title,()=>{v.currentTime=Math.max(0,t-.55);v.play()})
+for(const [t,title] of [[0,'准备'],[11.54,'富矿'],[24.04,'W1 防线'],[46.64,'W2 过载'],[52.76,'爆囊倒计时'],[71.38,'W3 游荡精英'],[109.7,'W4 巨饕']])add('rounds',title,()=>{full.currentTime=Math.max(0,t-.5);full.play()})
+for(const pair of 'camp 气流,ember 炭裂,wood 采木,ore 富矿,build 落地,slot 扩槽,insert 装入,shot 连射,hit1 壳裂Ⅰ,hit2 壳裂Ⅱ,hit3 壳裂Ⅲ,ram 重撞,breakwall 构筑破碎,overload 过载,fuse 倒计时,blast 炸裂,eel 灯鳗,injury 重伤,line 直线,warning 吞潮,fan 扇形,cut 截断,expose 掀甲,burst 爆发,win 胜利,lose 失败'.split(',')){let [k,n]=pair.split(' ');add('bank',n,()=>{solo.src='../../Y3-Abyss-V016/Native-9602/samples/'+k+'.wav';solo.play()})}
+</script></html>
