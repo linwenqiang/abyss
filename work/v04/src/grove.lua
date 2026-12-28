@@ -112,7 +112,7 @@ function M.draw(t)
             s = ('活木 %d'):format(n.left)
         end
         if n.devoured and t-n.devoured<.7 then s,color='噬源 -1',amber end
-        show(n.p, s, n.rich and 112 or 82, color, font)
+        show(n.p, s, n.rich and 94 or 64, color, font)
         if n.hitAt and t - n.hitAt < .65 then
             show(n.p, '+' .. (n.gain or woodCfg.yield) .. ' 建材', (n.rich and 148 or 114) + (t - n.hitAt) * 80, amber, 22)
         end

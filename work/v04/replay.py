@@ -31,6 +31,8 @@ dofile(mainPath)''')
 src = here / "src"
 
 adapter = adapter.replace('function p:get_x()', 'function p:get_z() return 0 end; function p:get_x()')
+# The legacy adapter has no rendering engine. Keep this separate from field_tests.lua.
+adapter = adapter.replace('dofile(mainPath)', "package.loaded.field_environment=function() end; dofile(mainPath)")
 with tempfile.TemporaryDirectory(dir=here) as tmp:
     def run(name, code, width=1672, height=941):
         case = Path(tmp) / name

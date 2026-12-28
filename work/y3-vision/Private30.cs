@@ -110,7 +110,7 @@ public static class Private30 {
     var entry=Path.Combine(root,"Play.cmd");
     var relay=Path.Combine(root,"QuitSession.ps1");
     var request=Path.Combine(root,"launch.txt");
-    Need(Path.GetFileName(dir)=="AbyssV012_9201" && !File.Exists(request),"invalid launch copy");
+    Need(Path.GetFileName(dir)=="AbyssV013_9301" && !File.Exists(request),"invalid launch copy");
     Need(dir.IndexOfAny(new[]{'\"','%','!','&','|','<','>','^','@',','})<0,"unsafe path");
     Need(Hash(entry)==digests[0] && Hash(relay)==digests[1],"launcher changed");
     Need(Name(previous)==active && InputName()==active && Members(job).Count==0,"invalid launch isolation");
@@ -170,13 +170,13 @@ public static class Private30 {
         && Guid.TryParseExact(args.Substring(prefix.Length,32),"N",out _),"unexpected Y3 launch request");
     Need(Members(job).Count==0 && InputName()==active && Process.GetProcessesByName("Game_x64h").Length==0,
         "client or desktop changed");
-    Log("PLAY Native-9201 map="+Path.GetFileName(dir)+" level="+level+" RunAsInvoker=true relay=Start-Process");
+    Log("PLAY Native-9301 map="+Path.GetFileName(dir)+" level="+level+" RunAsInvoker=true relay=Start-Process");
     return args;
  }
  public static void Run(string dir,string Level,bool endurance=false,bool stress=false,string[] launch=null){
     Need(!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator),"ordinary user only");
     Need(Name(GetProcessWindowStation())=="WinSta0","non-interactive station");
-    session=Path.Combine(Path.GetDirectoryName(dir),launch==null?Path.GetFileName(dir).Substring("AbyssV02_".Length)+".session":"9201.session");
+    session=Path.Combine(Path.GetDirectoryName(dir),launch==null?Path.GetFileName(dir).Substring("AbyssV02_".Length)+".session":"9301.session");
     var previous=GetThreadDesktop(GetCurrentThreadId());
     var active=InputName();
     Need(active==Name(previous),"unexpected input desktop");
@@ -205,7 +205,7 @@ public static class Private30 {
         if(launch!=null){
             var request=ReadLaunchRequest(dir,Level,launch,job,previous,active,ref si);
             Need(Name(d)==desk && InputName()==active && Members(job).Count==0,"private launch check");
-            if(launch[2]=="--check-9201")return;
+            if(launch[2]=="--check-9301")return;
             si.desktop="WinSta0\\"+desk;
             cmd=new StringBuilder("\""+Game+"\" -nosound "+request);
         }
@@ -285,9 +285,9 @@ public static class Private30 {
                     if(launch!=null){
                         if(readyMs<0)readyMs=clock.ElapsedMilliseconds;
                         Need(!text.Contains("[error]"),"release script reported a runtime error");
-                        if(clock.ElapsedMilliseconds-readyMs>=5500 && text.Contains("BOOT V0.12") &&
-                           text.Contains("Native-9201") && text.Contains("READY round=1") && text.Contains("wood=8 wave=1 prep=24")){
-                            Log("PLAY verified=Native-9201 round=1 wood=8 prep=24");
+                        if(clock.ElapsedMilliseconds-readyMs>=5500 && text.Contains("BOOT V0.13") &&
+                           text.Contains("Native-9301") && text.Contains("READY round=1") && text.Contains("wood=8 wave=1 prep=24")){
+                            Log("PLAY verified=Native-9301 round=1 wood=8 prep=24");
                             done=true;break;
                         }
                     }else if(text.Contains("ISOLATED_COMPLETE")){done=true;break;}

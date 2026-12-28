@@ -1,4 +1,4 @@
-"""V0.12 Native-9201 regression entry. Offline by default. Live tests only use the verified private desktop runner."""
+"""V0.13 Native-9301 regression entry. Offline by default. Live tests only use the verified private desktop runner."""
 import argparse
 import concurrent.futures
 import json
@@ -14,7 +14,7 @@ from evidence import SCENES, audit
 HERE=Path(__file__).resolve().parent
 ROOT=HERE.parents[1]
 VISION=ROOT/'work/y3-vision'
-REPORT=ROOT/'outputs/V0.12/验真/9201'
+REPORT=ROOT/'outputs/V0.13/验真/9301'
 PY=[sys.executable,'-B','-X','utf8']
 
 
@@ -30,7 +30,7 @@ def offline(source,legacy,label):
     path.mkdir(parents=True,exist_ok=True)
     gate=Path('管理/工程复验.py')
     assert (legacy/gate).read_bytes()==(ROOT/gate).read_bytes()
-    cases={'L0':[*PY,HERE/'build.py','9201','--outputs',source,'--check'],
+    cases={'L0':[*PY,HERE/'build.py','9301','--outputs',source,'--check'],
            'L1-legacy':[*PY,legacy/gate],
            'L1-evidence':[*PY,HERE/'evidence_tests.py'],
            'L1-quit':[shell(),'-NoLogo','-NonInteractive','-NoProfile','-File',HERE/'quit_test.ps1']}
@@ -63,7 +63,7 @@ def offline(source,legacy,label):
 
 
 def live(source,scene,tag):
-    assert re.fullmatch(r'92\d{3,6}',tag),tag
+    assert re.fullmatch(r'93\d{3,6}',tag),tag
     assert os.name=='nt' and not (HERE/'private'/(tag+'.json')).exists()
     subprocess.run(['dotnet','build',VISION/'Probe.csproj','-c','Release','-o',VISION/'bin/app','--nologo'],
                    cwd=ROOT,check=True)
@@ -84,7 +84,7 @@ if __name__=='__main__':
     parser.add_argument('--legacy-root',type=Path,default=HERE/'private/legacy' if (HERE/'private/legacy').is_dir() else ROOT)
     parser.add_argument('--label',default='final')
     parser.add_argument('--live',choices=SCENES)
-    parser.add_argument('--tag',help='Unused private build ID, e.g. 920101')
+    parser.add_argument('--tag',help='Unused private build ID, e.g. 930101')
     args=parser.parse_args()
     os.environ['PYTHONUTF8']='1'
     os.environ['PYTHONIOENCODING']='utf-8'

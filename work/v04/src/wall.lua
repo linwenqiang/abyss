@@ -736,6 +736,7 @@ local function build(w,d)
         u:set_name_show_type('无')
         u:set_alert_range(0)
         u:set_collision_radius(0)
+        u:replace_model(w.spec.model)
         u:set_scale(w.spec.scale)
         for _,state in ipairs({'禁止普攻','无法被选中','无视动态碰撞'}) do
             u:add_state(state)

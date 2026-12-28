@@ -41,7 +41,7 @@ local spawnPaused = false
 local manual, cleared = {}, false
 
 local function trace(fmt, ...)
-    log.info('[AbyssV012] ' .. string.format(fmt, ...))
+    log.info('[AbyssV013] ' .. string.format(fmt, ...))
 end
 local function now() return y3.game.current_game_run_time() end
 
@@ -1041,6 +1041,7 @@ local function start()
     assert(players.bind(y3.player(explorer.player_id))==explorer)
     enemy = y3.player(players.enemy_id)
     tune.init()
+    require('field_environment')(explorer.player,trace)
     require 'release_notes'
     require 'build_debug'.init()
     combat.init{
