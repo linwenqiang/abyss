@@ -87,7 +87,8 @@ do
         require('camera_panel').show(false)
     end
     at(3,function() prepare();capture(1) end)
-    at(4,function() apply('game.ore');capture(2) end)
+    at(4,function() apply('game.ore') end)
+    at(4.55,function() capture(2) end)
     at(5,function() build(-925,325,'G') end)
     at(6,function() build(225,125,'X') end)
     at(9.8,function()

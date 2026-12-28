@@ -15,8 +15,8 @@ local B = {
         yield = 1,
         regen = 15,
         range = 165,
-        model = 134226312,
-        scale = 0.32,
+        model = 134293102,
+        scale = 1,
     },
     base = {
         name = '基础构筑', category = 'defense', hotkey = 'Q',
@@ -24,8 +24,8 @@ local B = {
         enabled = true, cost = 1, seconds = 2,
         blocks = true, demolishSeconds = 2, rotate = true, maxHp = 144,
         repairCost = 1, repairSeconds = 2, repairFraction = 1,
-        unit = 520002, model = 134268084, scale = 2, yaw = 90,
-        cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 145.97, 102.03, 123.61 },
+        unit = 520002, model = 134293101, scale = 3, yaw = 90,
+        cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 147, 132.86, 78.45 },
     },
 }
 

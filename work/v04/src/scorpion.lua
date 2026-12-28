@@ -292,7 +292,10 @@ function S.new(nav)
         end
         if not s.review or t>=s.review then
             local d,target,path=choose(layout,a,h,s,t,speed,s.stuck,body,require('tide').get(u))
-            s.review=t+.2
+            -- Spread periodic replans over six logic frames. All invalidations above
+            -- still run immediately, then rejoin this actor's deterministic phase.
+            local frame=math.floor(t*30+.5)
+            s.review=(frame+1+(u:get_id()-frame-1)%6)/30-.00001
             if not d then
                 tide.releaseFacing(u)
                 nav.trace('NO_ROUTE t=%.3f actor=%d reason=%s',t,u:get_id(),s.failed and '连续卡住' or '无路')

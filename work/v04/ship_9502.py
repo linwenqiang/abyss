@@ -1,4 +1,4 @@
-"""Build the authorized Native-9201. Smoke tests always run a new inactive-desktop copy."""
+"""Build the authorized Native-9502. Smoke tests always run a new inactive-desktop copy."""
 import argparse
 import json
 from pathlib import Path
@@ -10,11 +10,13 @@ from PIL import Image, ImageStat
 
 import build
 from evidence import sha
-from verify_9201 import HERE, REPORT, ROOT, VISION, shell
+from verify_9201 import HERE, ROOT, shell
+REPORT=ROOT/"outputs/V0.15/验真"
+VISION=HERE/"private/vision9502"
 
-VERSION=Path('V0.12/Y3-Abyss-V012/Native-9201')
-PROJECT='AbyssV012_9201'
-SHORTCUT='开始试玩-V0.12全局底层机制优化9201.lnk'
+VERSION=Path('V0.15/Y3-Abyss-V015/Native-9502')
+PROJECT='AbyssV015_9502'
+SHORTCUT='开始试玩-V0.15深渊完全体三合一9502.lnk'
 PS=[shell(),'-NoLogo','-NonInteractive','-NoProfile']
 RELAY=r"""
 function Write-AbyssLaunchRequest {
@@ -30,7 +32,7 @@ function Write-AbyssLaunchRequest {
 def report_shortcut(base):
     result=subprocess.check_output([*PS,'-Command',r"""
 $ErrorActionPreference = 'Stop'
-$p = Join-Path (Get-Location) '开始试玩-V0.12全局底层机制优化9201.lnk'
+$p = Join-Path (Get-Location) '开始试玩-V0.15深渊完全体三合一9502.lnk'
 $l = (New-Object -ComObject WScript.Shell).CreateShortcut($p)
 if (([BitConverter]::ToUInt32([IO.File]::ReadAllBytes($p),20) -band 0x2000) -or $l.Arguments) { throw 'Unexpected arguments or elevation' }
 $l | Select-Object TargetPath,WorkingDirectory,IconLocation,WindowStyle,Description | ConvertTo-Json -Compress
@@ -39,7 +41,7 @@ $l | Select-Object TargetPath,WorkingDirectory,IconLocation,WindowStyle,Descript
     assert Path(info['TargetPath'])==base/VERSION/'Play.cmd'
     assert Path(info['WorkingDirectory'])==base/VERSION
     assert info['IconLocation']==r'E:\y3\games\2.0\game\Engine\Binaries\Win64\Game_x64h.exe,0'
-    assert info['WindowStyle']==7 and '9201' in info['Description']
+    assert info['WindowStyle']==7 and '9502' in info['Description']
     return info
 
 
@@ -48,11 +50,11 @@ def package(base,source):
     assert not (base/SHORTCUT).exists() and not native.exists()
     scratch=HERE/'private'/('release_'+uuid.uuid4().hex)
     scratch.mkdir(parents=True)
-    build.build(source,'9201',scratch=scratch)
+    build.build(source,'9502',scratch=scratch)
     native.mkdir(parents=True)
     shutil.copytree(scratch/PROJECT,native/PROJECT)
-    shutil.copyfile(scratch/'9201.json',native/'build.json')
-    subprocess.run([*PS,'-File',HERE/'shortcut.ps1','-Outputs',base,'-Build','9201'],cwd=ROOT,check=True)
+    shutil.copyfile(scratch/'9502.json',native/'build.json')
+    subprocess.run([*PS,'-File',HERE/'shortcut_9502.ps1','-Outputs',base,'-Build','9502'],cwd=ROOT,check=True)
 
 
 def check(base):
@@ -60,15 +62,15 @@ def check(base):
     project=native/PROJECT
     assert not any(p.is_symlink() or p.is_junction() for p in [base,*native.parents,native,*native.rglob('*')])
     proof=json.loads((native/'build.json').read_bytes())
-    assert proof['release']=='9201' and 'scene' not in proof and 'prefix' not in proof
-    assert len(proof['textures'])==40
+    assert proof['release']=='9502' and 'scene' not in proof and 'prefix' not in proof
+    assert len(proof['textures'])==61
     mp=project/'maps/EntryMap'
     gmp,=mp.glob('*.gmp')
     assert gmp.stem=='128806564327450019242886388006699687737' and sha(gmp)==proof['gmp']
     assert proof['source']=={p.name:sha(p) for p in (HERE/'src').glob('*.lua')}
     assert proof['source']=={p.name:sha(p) for p in (mp/'script').glob('*.lua')}
     assert all(sha(project/p)==v for p,v in (proof['textures']|proof['monsters']).items())
-    assert json.loads((project/'header.project').read_bytes())['project_name']=='AbyssV012'
+    assert json.loads((project/'header.project').read_bytes())['project_name']=='AbyssV015'
     original=(HERE/'Play.cmd').read_text('ascii').replace('ABYSS_PWSH',str(shell()))
     assert (native/'Play.cmd').read_text('ascii').lower()==original.lower()
     launcher=(native/'QuitSession.ps1').read_text('utf8')
@@ -79,6 +81,11 @@ def check(base):
 
 
 def smoke(base,proof,info,dest,launcher_only=False):
+    VISION.mkdir(parents=True,exist_ok=True)
+    for name in ['Private30.cs','Window.cs','Probe.csproj']:
+        text=(HERE.parent/'y3-vision'/name).read_text('utf8')
+        (VISION/name).write_text(text.replace('9305','9502').replace('V0.13','V0.15').replace('V013','V015'),'utf8')
+    subprocess.run(['dotnet','build','Probe.csproj','-c','Release','-o','bin/app','-p:NuGetAudit=false'],cwd=VISION,check=True)
     native=base/VERSION
     folder=HERE/'private'/('p0_'+uuid.uuid4().hex)
     folder.mkdir()
@@ -100,21 +107,23 @@ def smoke(base,proof,info,dest,launcher_only=False):
     script=script.replace('        Watch-AbyssSession','        return\n        Watch-AbyssSession')
     assert 'Start-Process' not in script
     relay.write_text(RELAY+script,encoding='utf8',newline='\n')
-    mode='--check-9201' if launcher_only else '--launch-9201'
+    mode='--check-9502' if launcher_only else '--launch-9502'
+    from idle_y3 import wait_idle
+    wait_idle()
     subprocess.run(['dotnet',VISION/'bin/app/Probe.dll',folder,proof['gmp'].upper(),mode,
                     sha(entry).upper(),sha(relay).upper()],cwd=ROOT,check=True)
-    session=(folder/'9201.session').read_text('utf8')
-    assert 'entry=Play.cmd' in session and 'PLAY Native-9201' in session
+    session=(folder/'9502.session').read_text('utf8')
+    assert 'entry=Play.cmd' in session and 'PLAY Native-9502' in session
     if launcher_only:
         assert 'workWindows=0 empty=True closed=True' in session and 'pid=' not in session
         print('PASS launcher dry run, no Y3 started')
         return
-    assert 'PLAY verified=Native-9201' in session
+    assert 'PLAY verified=Native-9502' in session
     assert 'input=internal-scene-only' in session and 'workWindows=0 empty=True closed=True' in session
     log=mp/'script/.log/lua_player01_test_account1.log'
     text=log.read_text('utf8')
     assert not re.search(r'\[\s*error\s*\]|FRAME_ERROR|HUD_ERROR|PANEL_ERROR|stack traceback:',text,re.I)
-    assert 'BOOT V0.12 · Native-9201' in text and 'READY round=1' in text and 'wood=8 wave=1 prep=24' in text
+    assert 'BOOT V0.15 · Native-9502' in text and 'READY round=1' in text and 'wood=8 wave=1 prep=24' in text
     assert 'EDGE_SAMPLE' not in text and 'HALF_SCREEN' not in text,'Unexpected edge panning without input'
     rows=(folder/'window.csv').read_text().strip().splitlines()
     assert len(rows)>3 and all(row.endswith(',2560,1440') for row in rows)
@@ -122,7 +131,7 @@ def smoke(base,proof,info,dest,launcher_only=False):
     with Image.open(last) as image:
         assert image.size==(2560,1440) and max(ImageStat.Stat(image).stddev)>8
     dest.mkdir(exist_ok=False,parents=True)
-    for item in ('9201.session','window.csv'):
+    for item in ('9502.session','window.csv'):
         shutil.copyfile(folder/item,dest/item)
     shutil.copyfile(last,dest/'启动窗口.png')
     shutil.copyfile(log,dest/'engine.log')
@@ -131,7 +140,7 @@ def smoke(base,proof,info,dest,launcher_only=False):
             'sessionScript_sha256':sha(native/'QuitSession.ps1'),'relay_sha256':sha(relay),
             'screenshot_sha256':sha(last),'firstWorld':'READY round=1','windowSample':last.name}
     (dest/'launch.json').write_text(json.dumps(record,indent=2,ensure_ascii=False),encoding='utf8')
-    print('PASS fresh Native-9201, immutable project, private cmd and guarded Y3',dest)
+    print('PASS fresh Native-9502, immutable project, private cmd and guarded Y3',dest)
 
 
 if __name__=='__main__':

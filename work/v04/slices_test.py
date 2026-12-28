@@ -26,7 +26,7 @@ def check_whitelist():
     tail = bytes([17])
     before = section([123,tail],[77,tail],[])
     valid = [123,*ids.values(),tail]
-    models_ok=[77,134255819,134249948,134266583,134272098,134218397,134270756,tail]
+    models_ok=[77,134255819,134249948,134266583,134272098,134218397,134270756,*range(134293101,134293128),tail]
     verify_section(before, section(valid,models_ok))
     try:
         verify_section(before,section(valid,models_ok,audio[:-1]+[101769]))
@@ -36,7 +36,7 @@ def check_whitelist():
         raise AssertionError('Accepted an avatar in place of a sound')
     for icons, models in [(valid[:-2]+[float(valid[-2]),tail],models_ok),
                           (valid[:-1]+[123,tail],models_ok), (valid[:-1],models_ok),
-                          (valid,[77,78,tail]), (valid[1:],models_ok)]:
+                          (valid,models_ok[:-2]+[tail]), (valid,[77,78,tail]), (valid[1:],models_ok)]:
         try:
             verify_section(before,section(icons,models))
         except AssertionError:

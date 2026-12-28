@@ -12,9 +12,14 @@ function M.nativeReach(source,target)
 end
 local function at(x,y) return y3.point.create(x,y) end
 local function dist(a,b) return ((a:get_x()-b:get_x())^2+(a:get_y()-b:get_y())^2)^.5 end
+-- Seat positions are immutable during an assignment. Read native coordinates
+-- once whenever a lease is acquired or replaced, including stationary actors.
+local function cacheSeat(c)
+    if c.seat then c.sx,c.sy=c.seat:get_x(),c.seat:get_y() end
+end
 local function vacant(c,x,y,others)
     for _,v in ipairs(others) do
-        if v~=c and v.seat and (x-v.seat:get_x())^2+(y-v.seat:get_y())^2<(c.r+v.r+margin)^2 then return false end
+        if v~=c and v.seat and (x-v.sx)^2+(y-v.sy)^2<(c.r+v.r+margin)^2 then return false end
     end
     return true
 end
@@ -34,7 +39,7 @@ local function seats(c,others,waiting)
         if free and not waiting and w.id and d2>center then
             for _,v in ipairs(others) do
                 if v~=c and v.seat and not v.wait and v.target==w then
-                    local x,y=v.seat:get_x()-ax,v.seat:get_y()-ay
+                    local x,y=v.sx-ax,v.sy-ay
                     local t=math.max(0,math.min(1,(x*dx+y*dy)/d2))
                     if (x-t*dx)^2+(y-t*dy)^2<(c.r+v.r+margin)^2 then free=false;break end
                 end
@@ -94,7 +99,7 @@ local function steer(c,others)
                     local t=math.min(1,math.max(0,(vx*rx+vy*ry)/math.max(.001,rx*rx+ry*ry)))
                     return (vx-t*rx)^2+(vy-t*ry)^2>=minGap
                 end
-                if not test(x,y) or v.next and not test(x-v.next:get_x()+v.x,y-v.next:get_y()+v.y) then return end
+                if not test(x,y) or v.next and not test(x-v.nx+v.x,y-v.ny+v.y) then return end
             end
         end
         local q=at(ax+x,ay+y)
@@ -126,6 +131,7 @@ function M.assign(group)
                 pending[#pending+1]=c
             end
         end
+        cacheSeat(c)
     end
     while #pending>0 do
         local k,point,min
@@ -138,10 +144,11 @@ function M.assign(group)
         if not k then break end
         local c=table.remove(pending,k)
         c.seat,c.wait=point,false
+        cacheSeat(c)
     end
     for _,c in ipairs(pending) do
         -- 无直达攻击槽仍走原寻路，只有可达槽全被占用才排队。
-        if not c.seat and c.visible then c.seat,c.wait=seats(c,group,true),true end
+        if not c.seat and c.visible then c.seat,c.wait=seats(c,group,true),true;cacheSeat(c) end
     end
     for _,c in ipairs(group) do
         if c.target then
@@ -155,6 +162,7 @@ function M.assign(group)
             s.d.slot,s.d.waiting=c.seat,c.wait
             if not c.seat and not c.wait and c.hit(c.a) then c.hold=true end
             if not c.hold then c.next=steer(c,group) end
+            if c.next then c.nx,c.ny=c.next:get_x(),c.next:get_y() end
             c.targetHit=c.finish(c)
         end
     end

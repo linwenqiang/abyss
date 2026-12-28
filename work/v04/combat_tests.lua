@@ -455,7 +455,7 @@ end
 local fence=place('base',225,125)
 local turret=place('base',75,-225)
 press(makePt(296,195))
-assert(state().selected=='base' and fence.unit._scale==2)
+assert(state().selected=='base' and fence.unit._scale==3)
 local function petal()
     local s=require('ui_v4').sockets[6]
     assert(s.v4_index==1)
@@ -1312,7 +1312,7 @@ do
     for i=1,18 do wheel(true) end
     step(1);assert(zoomed==1800 and cam.snapshot().distance==4200)
     cam.panTo(makePt(-9000,4500))
-    assert(centered:get_x()==-3500 and centered:get_y()==3500)
+    assert(centered:get_x()==-850 and centered:get_y()==850)
     fireEvent('键盘-按下:F1');fireEvent('键盘-抬起:F1')
     assert(centered:get_x()==-260 and centered:get_y()==105)
     step(.5)

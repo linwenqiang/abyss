@@ -120,6 +120,16 @@ function M.count(kind)
     local parts=built[kind or 'base']
     return parts and #parts or 0
 end
+-- Cosmetic reads must never invoke prune or change occupancy on a render tick.
+function M.breathe(t)
+    for _,w in ipairs(built.base or {}) do
+        if w.visualScale and w.unit and w.unit:is_exist() then
+            local p=.5+.5*math.sin(t*3.54+w.id*2)
+            w.breath=.925+.075*p
+            fx.structureScale(w,t)
+        end
+    end
+end
 function M.structures()
     prune()
     return built.base or {}
@@ -201,7 +211,18 @@ function M.spawnOffset(hero)
     return origin:get_x()-x,origin:get_y()-y
 end
 
+-- Native dynamic ground flags are not consistently visible in get_collision.
+-- Share the exact occupied cells with build validation and combat terrain queries.
+local permanent={}
+function M.blockScenery(x,y)
+    local key=math.floor(x/B.cell)*1000+math.floor(y/B.cell)
+    if permanent[key] then return end
+    assert(y3.ground.set_collision(at(x,y),true,true,false)~=false)
+    permanent[key]=true
+    wall.terrain=nil
+end
 local function blocked(p)
+    if permanent[math.floor(p:get_x()/B.cell)*1000+math.floor(p:get_y()/B.cell)] then return true end
     local c=y3.ground.get_collision(p)
     if type(c)=='userdata' then c=y3.helper.tonumber(c) end
     return c==1 or c=='1' or c==nil
@@ -245,10 +266,6 @@ local function clear(layout,a,b,pad,ignore)
         end
     end
     return true
-end
-function M.lineClear(a,b)
-    prune()
-    return clear(wall,a,b,0)
 end
 local function room(layout,p)
     local value=math.huge
@@ -527,6 +544,10 @@ local function terrainClear(a,b,pad,encountered)
     end
     return not encountered or #encountered==0
 end
+function M.lineClear(a,b)
+    prune()
+    return clear(wall,a,b,0) and terrainClear(a,b,0)
+end
 local function combatStand(layout,p,pad)
     local x,y=xy(p)
     return math.abs(x)<=LIMIT and math.abs(y)<=LIMIT and room(layout,p)>=pad
@@ -738,6 +759,7 @@ local function build(w,d)
         u:set_name_show_type('无')
         u:set_alert_range(0)
         u:set_collision_radius(0)
+        u:replace_model(w.spec.model)
         u:set_scale(w.spec.scale)
         for _,state in ipairs({'禁止普攻','无法被选中','无视动态碰撞'}) do
             u:add_state(state)
@@ -779,6 +801,19 @@ local function refreshLayout(changed)
         wall={parts={}}
         for _,w in pairs(instances) do
             if w.blocks then wall.parts[#wall.parts+1]=w end
+        end
+        -- Only shrink the rendered shell where two 150 cm footprints touch.
+        for _,w in ipairs(wall.parts) do
+            if w.unit and w.kind=='base' then
+                local width=w.spec.scale*75
+                for _,other in ipairs(wall.parts) do
+                    if other~=w then
+                        width=math.min(width,math.max(math.abs(w.x-other.x),math.abs(w.y-other.y)))
+                    end
+                end
+                w.visualScale=math.min(w.spec.scale,width/75)
+                fx.structureScale(w,now())
+            end
         end
         if input.draft then input.draft.test=nil end
         for u,path in pairs(paths) do

@@ -283,3 +283,17 @@ assert(wall.wood()==2)
 step(.2)
 assert(wall.wood()==3)
 print('PASS swift build, repair, harvest and swap during repair')
+
+setup()
+local left,right=makePt(-640,225),makePt(-510,225)
+assert(wall.lineClear(left,right))
+local count=0
+require('scenery_cells')(function(x,y)
+    wall.blockScenery(x,y)
+    count=count+1
+end,function() end)
+assert(count==2821)
+assert(not wall.lineClear(left,right) and not wall.lineClear(right,left))
+setup()
+assert(not wall.lineClear(left,right) and wall.lineClear(makePt(-100,0),makePt(100,0)))
+print('PASS 2821 native scenery cells, blocked attacks both ways and reset')

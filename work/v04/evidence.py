@@ -111,6 +111,11 @@ def check_telemetry(scene,shots,count):
                 east=cx
             assert east is not None
             x=east
+        if scene=='traverse' and n<=4:
+            assert 300<cy<3450,(n,cy)
+            y=cy
+        if scene=='traverse' and n>4:
+            x,y=[(-580,315),(45,355),(1575,-300),(2125,325)][n-5]
         if scene=='interaction' and n==10: x,y=-1175,175
         if scene=='interaction' and n==11: x,y=hx,hy
         assert int(zoom) in (distance-1,distance) and abs(cx-x)<1 and abs(cy-y)<1,(scene,i,detail)
@@ -130,7 +135,21 @@ def first_samples(rows,count):
 
 
 def check_scene(proof,log):
-    if proof['scene']=='natural_scene.lua':
+    assert log.count('LIVING tick=60')==1
+    assert all(log.count('GROTTO model='+str(i))==1 for i in range(134293113,134293128))
+    assert log.count('SCENERY cells=2821')==1
+    assert log.count('GROTTO model=134293109')==2 and log.count('GROTTO model=134293110')==6
+    assert all(log.count('GROTTO model='+str(i))==1 for i in [134293111,134293112])
+    if proof['scene']=='traverse_scene.lua':
+        assert log.count('SOUTH case=')==4 and log.count('OBSTACLE case=')==4
+        assert 'ISOLATED_COMPLETE TRAVERSE' in log
+        for case in range(1,5):
+            pan=[float(v) for v in re.findall(rf'PAN case={case} sample=\d+ y=(-?[\d.]+)',log)]
+            assert len(pan)==15 and all(b>a for a,b in zip(pan,pan[1:])) and pan[-1]-pan[0]>500,pan
+            near,side,travel=map(float,re.search(rf'OBSTACLE case={case} near=([\d.]+) side=([\d.]+) travel=([\d.]+)',log).groups())
+            assert near>=40 and side>=40 and travel>=(500 if case<4 else 200),(case,near,side,travel)
+        assert 'PROBE case=1 x=0.5000 y=0.0080 hud=true' in log
+    elif proof['scene']=='natural_scene.lua':
         assert 'ISOLATED_COMPLETE NATURAL win' in log and '[error]' not in log and 'FORCED_POINT' not in log
         assert log.count('READY round=')==1 and 'READY round=1' in log and 'wood=8 wave=1 prep=24' in log
         rows=re.findall(r'NATURAL tag=phase t=([\d.]+) stage=(\w+) wave=(\d+)',log)
@@ -145,6 +164,9 @@ def check_scene(proof,log):
         ore,auto,hand,cost,slots,left=map(int,re.search(
             r'NATURAL_LEDGER opening=8 ore=(\d+) auto=(\d+) hand=(\d+) construction=(\d+) expansion=(\d+) balance=(\d+)',log).groups())
         assert ore>0 and ore%2==0 and auto>0 and slots==68 and 8+ore+auto+hand-cost-slots==left
+    elif proof['scene']=='living_scene.lua':
+        assert 'ISOLATED_COMPLETE LIVING' in log and 'LIVING_BEGIN distance=4200' in log and 'LIVING_END' in log
+        assert '[Grove] AUTO +1' in log
     elif proof['scene']=='stress_scene.lua':
         assert 'ISOLATED_COMPLETE STRESS 9' in log and '[error]' not in log
         assert log.count('STRESS_TIMING cycle=')==log.count('STRESS_CLEAN cycle=')==9
@@ -239,7 +261,7 @@ def audit(folder,export=None):
     assert folder.parent.resolve()==(HERE/'private').resolve() and re.fullmatch('p0_[0-9a-f]{32}',folder.name)
     proof=json.loads((folder/'proof.json').read_bytes())
     scene=proof['scene'].removesuffix('_scene.lua')
-    assert scene in SCENES and proof['release']=='9201'
+    assert scene in SCENES and proof['release']=='9305'
     assert sha(HERE/proof['scene'])==proof['scene_sha256']
     assert sha(HERE/'private_frame.lua')==proof['frame_sha256']
     src={f.name:sha(f) for f in (HERE/'src').glob('*.lua')}

@@ -77,6 +77,19 @@ function F.death(u,t,k)
     audio.play('death',p,t)
     push('death',p:get_x(),p:get_y(),t,{126,196,157},k.boss and 171 or 100)
 end
+-- Both the ambient and impact clocks write the same composed shell size.
+function F.structureScale(w,t)
+    local factor=w.breath or 1
+    local start=shakes[w]
+    if start then
+        local age=t-start
+        if age>=.23 then shakes[w]=nil
+        else factor=factor*(1+.046*sin(age*87)*(1-age/.23)) end
+    end
+    local size=w.visualScale or w.spec.scale
+    if size<w.spec.scale then factor=math.min(1,factor) end
+    w.unit:set_scale(size*factor)
+end
 function F.shake(w,t,owner)
     if w.unit and w.spec then shakes[w]=t end
     if owner and y3.camera and y3.camera.camera_shake_with_decay then
@@ -404,11 +417,9 @@ function F.draw(player,t,units,tide)
         local k=tide.get(u)
         if k and not k.dying and u:is_exist() and u:is_alive() then actor(u,k,t) end
     end
-    for w,start in pairs(shakes) do
-        local age=t-start
+    for w in pairs(shakes) do
         if not w.unit or not w.unit:is_exist() then shakes[w]=nil
-        elseif age>=.23 then w.unit:set_scale(w.spec.scale);shakes[w]=nil
-        else w.unit:set_scale(w.spec.scale*(1+.046*sin(age*87)*(1-age/.23))) end
+        else F.structureScale(w,t) end
     end
     local limit=used+240
     for i=#events,1,-1 do

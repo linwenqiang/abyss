@@ -52,7 +52,7 @@ do
             if not observed[n] then
                 observed[n]=true
                 trace('TIDE warning=%s due=%.3f time=%.3f',a.shape,b.due,t)
-                at(a.skill.windup*.43,function() shot(n) end)
+                at(a.skill.windup*.26,function() shot(n) end)
             end
         end
     end
@@ -87,15 +87,15 @@ do
         add('bell',570,285)
         add('fin',195,-95)
     end)
-    at(33.2,function() shot(9) end)
+    at(33.05,function() shot(9) end)
     at(34,function()
         apply('monster.god',false)
         sac:kill_by(explorer.hero)
         require('depth').hit(eel,now(),1,{cutCast=true},explorer.hero)
     end)
     at(34.35,function() shot(10) end)
-    at(35.35,function() shot(11) end)
-    at(36.55,function() shot(12) end)
+    at(35.65,function() shot(11) end)
+    at(36.95,function() shot(12) end)
     at(38,function()
         command('INTERNAL_RESET')
         prepare('X')
@@ -116,7 +116,7 @@ do
             if #dt==240 then
                 timer:remove()
                 table.sort(dt)
-                trace('LOAD_END count=%d frames=%d hz=%.3f p95=%.2f',#enemies,#dt,#dt*1e9/(cur-start),dt[228])
+                trace('LOAD_END count=%d frames=%d hz=%.3f p95=%.2f p99=%.2f max=%.2f',#enemies,#dt,#dt*1e9/(cur-start),dt[228],dt[238],dt[240])
             end
         end)
     end)

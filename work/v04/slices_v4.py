@@ -116,7 +116,7 @@ def verify(root, base, before, after):
     assert bundle.load(root / MAP / 'cloudresdependence.json') == deps
     index = bundle.load(root / 'editor_table/resicon.json')
     repo = ET.parse(root / REPO / 'resource.repository').findall('.//Item')
-    assert len(repo) == len(ET.parse(base / REPO / 'resource.repository').findall('.//Item'))+len(ids)+9*len(monsters.IDS)
+    assert len(repo) == len(ET.parse(base / REPO / 'resource.repository').findall('.//Item'))+len(ids)+9*len(monsters.PACKS)+6*len(monsters.field_assets.MODELS)
     for key, i in ids.items():
         blob = paths[key].read_bytes()
         name = 'v4_'+key

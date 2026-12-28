@@ -1,4 +1,4 @@
-"""Run a single fresh V0.12 private scene through the existing dual-source guard."""
+"""Run a single fresh V0.13 private scene through the existing dual-source guard."""
 from pathlib import Path
 import sys, json, hashlib, subprocess, shutil, uuid, re
 from scene_manifest import ALLOWED, SCENES, LIVE
@@ -11,7 +11,7 @@ vision=root/'work/y3-vision'
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
-src=here/'private'/('AbyssV012_'+tag)
+src=here/'private'/('AbyssV013_'+tag)
 assert proof['scene'] in ALLOWED
 if proof['scene'] in LIVE:
     assert proof['frame_sha256']==digest(here/'private_frame.lua')

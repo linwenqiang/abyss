@@ -23,6 +23,14 @@ def instrument(files, scene, manifest, queue=False):
     return .5,.5""")
     replace('camera02.lua','y3.camera.set_moving_with_mouse(player,edgeArmed and not panelInput and not panelDrag and not anchor and not preview and settings.edge==1 and settings.speed==0)','y3.camera.set_moving_with_mouse(player,false)')
     replace('wall.lua','local ok,p=pcall(d.player.get_mouse_pos,d.player)','local ok,p=true,at(325,125)')
+    if scene.name=='bench_scene.lua':
+        replace('scorpion.lua','if #group>1 then spacing.assign(group) end','local since=python.debug_ns_timestamp(); if #group>1 then spacing.assign(group) end; spacing.cost=(python.debug_ns_timestamp()-since)/1e6')
+        replace('wall.lua','        attacks=live(builder)', '        local since=python.debug_ns_timestamp(); attacks=live(builder)')
+        replace('wall.lua','brain.pack(enemies,builder,M.hunt) or {}','brain.pack(enemies,builder,M.hunt) or {}; M.packCost=(python.debug_ns_timestamp()-since)/1e6')
+        replace('field_environment.lua','local function animate()', 'local function animate() local since=python.debug_ns_timestamp()')
+        replace('field_environment.lua','if frame==60 then','wall.profileDecor=(python.debug_ns_timestamp()-since)/1e6; if frame==60 then')
+        replace('main.lua','        wall.defend(now()', '        local since=python.debug_ns_timestamp(); wall.defend(now()')
+        replace('main.lua','        grove.draw(now())','        wall.profileDefense=(python.debug_ns_timestamp()-since)/1e6; grove.draw(now())')
     if scene.name=='sound_scene.lua':
         replace('main.lua','    enemy = y3.player(players.enemy_id)', '''    GameAPI.set_background_music_volume(explorer.player.handle,0)
     GameAPI.set_battle_music_volume(explorer.player.handle,0)
@@ -37,6 +45,12 @@ def instrument(files, scene, manifest, queue=False):
             return x/y3.ui.get_window_width(),y/y3.ui.get_window_height()
         end
         if not p then return .5,.5 end''')
+    if scene.name in ('rim_scene.lua','traverse_scene.lua'):
+        replace('camera02.lua','local function mouse()',"""local function mouse()
+    local p=require('battle_layout').probe
+    if p then return p[1],p[2] end""")
+        replace('camera02.lua','local function arrows()',"""local function arrows()
+    if require('battle_layout').down then return 0,-1 end""")
     if scene.name in FIXED_POINTER:
         replace('camera02.lua','if t>=20 and t<20.5','if t>=0 then return .5,.5 end\n    if t>=20 and t<20.5')
     if scene.name in HUD_PROBES:

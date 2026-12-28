@@ -35,7 +35,8 @@ end
 
 BOOK = registry(HERE/'src')
 PACKS = {name: data[0] for name, data in BOOK.items()}
-IDS = list(PACKS.values())
+import field_assets
+IDS = list(PACKS.values()) + list(field_assets.MODELS)
 REPO = Path('custom/CustomImportRepo.local/resource.repository')
 
 
@@ -82,6 +83,8 @@ def register(root):
             seen.add(guid)
             repo.find('Items').append(item)
     assert not pinned
+    for p in field_assets.register(root,repo):
+        result[p.relative_to(root).as_posix()]=digest(p)
     repo.write(root / REPO, encoding='utf-8', xml_declaration=True)
     path = root / 'maps/EntryMap/cloudresdependence.json'
     deps = json.loads(path.read_bytes())
@@ -99,12 +102,13 @@ def verify(root, base, assets):
     for source in [base, *(ASSETS / k for k in PACKS)]:
         for e in entries(source):
             assert items[e.findtext('GUID')] == ET.tostring(e).strip()
+    field_assets.verify(root,entries(root))
     assert registry(root/'maps/EntryMap/script') == BOOK
-    for mid in IDS:
+    for mid in PACKS.values():
         model = json.loads((root / f'editor_table/model/{mid}.json').read_bytes())
         name = f'editor_table/editormodel/{mid}.json'
         folder = next(key for key, value in PACKS.items() if value == mid)
         expected = json.loads((ASSETS / folder / name).read_bytes())
         assert json.loads((root / name).read_bytes()) == dict(expected, yaw=-math.pi / 2)
         assert model['model_id'] == mid and set(model['anims']) == BOOK[folder][2]
-    print('PASS',len(IDS),'models,',len(IDS)*9,'GUIDs, original entries, clips, yaw and pinned payload')
+    print('PASS',len(IDS),'models,',len(PACKS)*9+6*len(field_assets.MODELS),'GUIDs, original entries, clips, yaw and pinned payload')
