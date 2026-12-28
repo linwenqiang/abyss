@@ -20,13 +20,13 @@ return function(player,trace)
     end
     local basalt=layer(134293103)
     for id=134293104,134293108 do layer(id) end
-    y3.game.set_day_night_time(18.86)
+    y3.game.set_day_night_time(19.20)
     y3.game.set_day_night_speed(0)
     -- 创建高度使用米，位置和范围回读为厘米。首帧读到的是默认值。
     local config={
-        {-580,315,1050,1820,255,106,48},
-        {45,355,1000,1570,255,120,54},
-        {-260,970,850,420,12,174,222},
+        {-580,315,1360,1280,255,90,32},
+        {45,355,1320,1060,255,100,45},
+        {-260,970,1170,570,44,157,236},
     }
     for i,c in ipairs(config) do
         local light=assert(y3.light.create_point_light_at_point(y3.point.create(c[1],c[2]),3.05))

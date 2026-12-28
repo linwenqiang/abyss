@@ -1,4 +1,4 @@
-"""Offline compiler for the two static FBX poses and a seamless basalt surface."""
+"""Offline compiler for the two static FBX poses. Run pack_grotto.py and then bake_basin.py for the environment."""
 import sys, types, struct, hashlib
 from pathlib import Path
 import numpy as np
@@ -46,8 +46,6 @@ def save(name,folder,ext,data):
         stream.extend(struct.pack('<3f4B2f',*p,*np.rint(127.5+127.49*v).astype(int),0,*tex))
     for x,y in zip(t,b):
         stream.extend(struct.pack('<8h',*np.rint(np.r_[x,1,y,1]*32766).astype(int)))
-    if name=='AbyssBasalt':
-        stream[:12]=struct.pack('<6H',0,2,1,3,5,4)
     assert len(stream)==42*count
     (out/(name+'.mesh')).write_bytes(stream)
     for slot in 'dnm':
@@ -57,6 +55,3 @@ def save(name,folder,ext,data):
 
 for path in (a/'alternatives/dense/assets').glob('*/Y3/*Field.fbx'):
     save(path.stem,path.parent,'.tga',geometry(path,1.47 if 'Hollow' in path.name else 1.65))
-uv=np.array([[0,0],[1,0],[1,1],[0,0],[1,1],[0,1]])
-pos=np.c_[uv[:,0]*128-64,np.full(6,.012),64-uv[:,1]*128]
-save('AbyssBasalt',a/'environment/tiles','.png',(pos,*[np.tile(v,(6,1)) for v in ([0,1,0],[1,0,0],[0,0,-1])],uv*16))

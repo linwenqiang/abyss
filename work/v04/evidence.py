@@ -239,7 +239,7 @@ def audit(folder,export=None):
     assert folder.parent.resolve()==(HERE/'private').resolve() and re.fullmatch('p0_[0-9a-f]{32}',folder.name)
     proof=json.loads((folder/'proof.json').read_bytes())
     scene=proof['scene'].removesuffix('_scene.lua')
-    assert scene in SCENES and proof['release']=='9302'
+    assert scene in SCENES and proof['release']=='9303'
     assert sha(HERE/proof['scene'])==proof['scene_sha256']
     assert sha(HERE/'private_frame.lua')==proof['frame_sha256']
     src={f.name:sha(f) for f in (HERE/'src').glob('*.lua')}

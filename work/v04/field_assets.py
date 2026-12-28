@@ -25,7 +25,7 @@ def register(root,repo):
     for mid,name in MODELS.items():
         data=(FIELD/(name+'.mesh')).read_bytes()
         count=len(data)//42
-        assert count==3*dict(HollowCairnField=5880,AmberrootField=6820,AbyssBasalt=2,**GROTTO)[name]
+        assert count==3*dict(HollowCairnField=5880,AmberrootField=6820,AbyssBasalt=18,**GROTTO)[name]
         vertices=list(struct.iter_unpack('<3f12x',data[2*count:26*count]))
         box=[fn(axis) for fn in (min,max) for axis in zip(*vertices)]
         extent=[(b-a)/2 for a,b in zip(box,box[3:])]
@@ -107,6 +107,13 @@ def verify(root,repo):
         n=int(xml.findtext('.//VertexCount'))
         data=file(mesh,'resource.data').read_bytes()
         assert len(data)==42*n and data==(FIELD/(name+'.mesh')).read_bytes()
+        if name=='AbyssBasalt':
+            # World-space shadows must stay aligned with the prop batches.
+            assert n==54
+            for x,h,z,u,v in struct.iter_unpack('<3f4x2f',data[2*n:26*n]):
+                assert abs(h-.012)<1e-6
+                for pos,uv in [(x,u),(-z,v)]:
+                    assert abs(uv-max(1/2048,min(1-1/2048,pos/60+.5)))<1e-6
         assert max(struct.unpack_from('<%dH'%n,data))<n
         for t in struct.iter_unpack('<8h',data[n*26:]):
             for v in (t[:3],t[4:7]):

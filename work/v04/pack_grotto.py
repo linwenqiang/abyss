@@ -11,7 +11,37 @@ metadata={}
 def unit(x):
     return x/np.maximum(np.linalg.norm(x,axis=1,keepdims=True),1e-8)
 
-def add(name,tri,n,p,g):
+def groups(v,t):
+    labels=np.arange(len(v))
+    for _ in range(100):
+        old=labels.copy()
+        np.minimum.at(labels,t.ravel(),np.repeat(labels[t].min(1),3))
+        labels=labels[labels]
+        if np.array_equal(old,labels):break
+    return labels
+
+def veil_uv(v,t,p):
+    # Flatten each cap along its two principal axes and fit its scalloped rim.
+    labels=groups(v,t)
+    uv=np.empty((len(v),2))
+    for label in np.unique(labels):
+        k=labels==label
+        q=v[k]-v[k].mean(0)
+        axes=np.linalg.eigh(q.T@q)[1]
+        if abs(axes[2,0])<.65:
+            uv[k]=[.5,.92]
+            continue
+        ab=q@axes[:,1:]
+        ab-=.5*(ab.max(0)+ab.min(0))
+        ab/=np.maximum(np.ptp(ab,axis=0)*.5,.01)
+        theta=np.arctan2(ab[:,1],ab[:,0])
+        r=np.linalg.norm(ab,axis=1)
+        radius=np.max(r[None,:]*np.maximum(0,np.cos(theta[:,None]-theta[None,:]))**16,axis=1)
+        u=.25 if p[k,0].mean()>.055 else .75
+        uv[k]=ab/np.maximum(radius[:,None],.1)*.226+[u,.38]
+    return uv
+
+def add(name,tri,n,p,g,cap=None):
     # The lookup uses luminosity on U and a hue ramp on V. Keep the original
     # per-vertex radial pattern, including the luminous ridges of the veil.
     v=tri.reshape(-1,3)
@@ -23,11 +53,12 @@ def add(name,tri,n,p,g):
         l=np.clip(np.sqrt(p.max(1))*.98,0,1)
     elif name=='Fronds':
         h=np.clip(g.max(1)*1.4,0,1)
-        l=np.clip(np.sqrt(p.max(1))*1.29+g.max(1)*.83,.18,1)
+        l=np.clip((np.sqrt(p.max(1))*1.08+g.max(1)*.46)*np.clip(v[:,2]*1.16+.52,.58,1),.09,1)
     else:
         h=np.clip((p[:,1]+g[:,1])/(p[:,2]+g[:,2]+.001)*1.52-.48,0,1)
         l=np.clip(.12+.52*p.max(1)+g.max(1)*1.85,0,1)
     uv=np.c_[l*.986+.007,h*.986+.007]
+    if cap is not None:uv=cap
     normal=unit(n)
     normal[np.linalg.norm(normal,axis=1)<.5]=[0,0,1]
     tangent=unit(np.cross(np.where((abs(normal[:,0])>.85)[:,None],[0,1,0],[1,0,0]),normal))
@@ -70,7 +101,7 @@ for i in range(1,9):
             tri=q.reshape(-1,3,3)
             flat=unit(np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]))
             norm=unit(norm*.2+np.repeat(flat,3,axis=0)*.8)
-        add(name,q,norm,p[idx],g[idx])
+        add(name,q,norm,p[idx],g[idx],veil_uv(v,t,p)[idx] if name=='Veil' else None)
     camp=np.zeros(len(t),bool)
     if i in (1,2,4,7):
         for a,b,r,dx,dy in ((-5.87,-2.58,1.17,-5.8,-3.15),(1.22,-.61,1.05,.45,-3.55)):
@@ -110,12 +141,27 @@ for i in range(1,9):
 
 def palette(name):
     y,x=np.indices((256,256))/255.
-    low,high={'Veil':([152,109,248],[12,240,227]),'Dew':([209,152,255],[108,255,244]),
-              'Crags':([72,98,132],[53,137,163]),'Fronds':([49,198,210],[165,255,230]),
+    low,high={'Veil':([152,109,248],[12,240,227]),'Dew':([173,147,254],[96,238,254]),
+              'Crags':([17,65,103],[28,128,151]),'Fronds':([37,178,223],[125,238,232]),
               'Hearth':([204,99,49],[255,175,45])}[name]
     c=(np.array(low)+(np.array(high)-low)*y[...,None])*x[...,None]
-    if name in ('Veil','Dew','Fronds'):
-        c+=np.clip((x-.68)*3.1,0,1)[...,None]*(255-c)*.78
+    if name=='Veil':
+        u=(x%0.5-.25)/.226
+        v=(y-.38)/.226
+        r=np.hypot(u,v)
+        a=np.arctan2(v,u)+.07*r
+        ridge=(.5+.5*np.cos(a*11+.71*np.sin(4*a)+.62*np.cos(3*a)*r))
+        ray=ridge**7
+        rim=np.exp(-((r-.963)/.047)**2)
+        heart=np.exp(-r*6)
+        c=np.where((x<.5)[...,None],[62,54,117],[8,76,89])*(.64+.50*ridge+.16*r+.26*u-.31*v+.04*np.sin(36*u+19*v)*np.cos(33*v))[...,None]
+        c+=np.where((x<.5)[...,None],[114,134,148],[86,134,123])*(.91*heart+.32*ray*(1.25-r)+rim*.42)[...,None]
+        # Tiny pearls on the ridge tips, independent of subpixel triangle coverage.
+        tip=np.exp(-((r-.947)/.027)**2)*ridge**52
+        c+=tip[...,None]*np.array([178,176,168])
+        c[r>1.07]=[23,42,67]
+    if name in ('Dew','Fronds'):
+        c+=np.clip((x-.68)*3.1,0,1)[...,None]*(255-c)*(.25 if name=='Dew' else .12)
     if name=='Hearth':
         c[:,:,0]+=y*182
         c[:,:,1]+=y**3*54

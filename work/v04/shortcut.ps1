@@ -1,4 +1,4 @@
-param(
+﻿param(
     [Parameter(Mandatory)][string]$Outputs,
     [Parameter(Mandatory)][ValidatePattern('^[0-9]+$')][string]$Build,
     [ValidatePattern('^[0-9]+$')][string]$PreviousBuild
@@ -8,7 +8,7 @@ $root=(Resolve-Path -LiteralPath $Outputs).Path
 $dir=Join-Path $root "V0.13/Y3-Abyss-V013/Native-$Build"
 $target=Join-Path $dir 'Play.cmd'
 $engine='E:\y3\games\2.0\game\Engine\Binaries\Win64\Game_x64h.exe'
-$path=Join-Path $root "开始试玩-V0.13深渊氛围完全体$Build.lnk"
+$path=Join-Path $root "开始试玩-V0.13深渊质感精修$Build.lnk"
 $entry=$path
 if(Test-Path -LiteralPath $entry){
     if(!$PreviousBuild -or $PreviousBuild -eq $Build){throw 'Existing shortcut'}
@@ -47,7 +47,7 @@ $link=$shell.CreateShortcut($path)
 $link.TargetPath=$target
 $link.WorkingDirectory=$dir
 $link.IconLocation="$engine,0"
-$link.Description="V0.13 深渊氛围完全体 · $Build"
+$link.Description="V0.13 深渊质感精修 · $Build"
 $link.WindowStyle=7
 $link.Save()
 $read=$shell.CreateShortcut($path)
