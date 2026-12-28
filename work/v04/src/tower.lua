@@ -27,9 +27,11 @@ local function nearest(w,units)
 end
 local function deal(w,u,t,damage,record,shot)
     if not combat.vulnerable() then return 0 end
+    local weak=(require('tide').get(u) or {}).exposed
     local hp=u:get_hp()
     w.unit:damage{target=u,type='物理',damage=damage,no_miss=true}
     local actual=hp-(live(u) and u:get_hp() or 0)
+    if weak and weak>t then require('combat_fx').number(u:get_point(),actual,true,t) end
     if shot then depth.hit(u,t,actual,shot,w.unit) end
     if record and actual>0 then record(w,u,t,actual) end
     return actual

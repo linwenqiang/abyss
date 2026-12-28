@@ -3,6 +3,7 @@ local meme=require 'meme'
 local tide=require 'tide'
 local fx=require 'tower_ring'
 local combat=require 'combat_debug'
+local vfx=require 'combat_fx'
 local D={}
 local blasts={}
 local function live(u) return u and u:is_exist() and u:is_alive() end
@@ -38,9 +39,13 @@ local function lock(u,k)
 end
 local function stun(u,k,t,duration,expose)
     lock(u,k)
+    if k.id=='eel' and k.cast then vfx.snap(u,t) end
+    if k.windup and k.windup.rateNow then u:set_animation_speed(1) end
+    k.windup=nil
     k.stunned,k.cast=t+duration,nil
     if expose then
-        k.exposed=k.stunned
+        k.exposed,tide.visualDirty=k.stunned,true
+        vfx.expose(u,t)
         emit('expose',u,t,duration,k)
     end
 end
@@ -56,7 +61,10 @@ function D.factor(u,p,t)
 end
 local function wound(u,amount,source,t)
     if not live(u) or not combat.vulnerable() then return end
-    local hp=u:get_hp()-amount*D.factor(u,nil,t)
+    local factor=D.factor(u,nil,t)
+    local hp=u:get_hp()-amount*factor
+    if factor==2 then vfx.number(u:get_point(),math.min(u:get_hp(),amount*factor),true,t) end
+    if hp>0 then tide.hurt(u,t) end
     if hp<=0 and u.kill_by then u:kill_by(live(source) and source or u) else u:set_hp(math.max(0,hp)) end
 end
 function D.push(u,dx,dy,length)
@@ -194,6 +202,7 @@ local function engage(u,k,t,parts,strike,units)
     if c then
         local w=c.target
         if not meme.enabled(w) or k.id=='eel' and (not active(w,t) or not near(x,y,w,340)) then
+            if k.id=='eel' then vfx.snap(u,t) end
             D.release(u,k);return
         end
         if not combat.canAttack() then D.release(u,k);return end
@@ -211,7 +220,7 @@ local function engage(u,k,t,parts,strike,units)
         end
         if k.id=='bell' then
             tide.attack(u,t,.5)
-            fx.bolt(u:get_point(),w,t)
+            -- 液束在结算时取实际落点。
             strike(w,u,k.power,false)
             c.left,c.due=c.left-1,t+.5
             if c.left>0 then return end
@@ -247,6 +256,7 @@ local function engage(u,k,t,parts,strike,units)
             if near(best.x,best.y,w,420) then w.slowUntil=t+3;meme.flash(w,'脉波减速') end
         end
     elseif k.id=='ram' then tide.attack(u,t,1.5,1.5) end
+    vfx.charge(u,t,k.id)
     emit('charge',u,t,delay,k.cast)
 end
 function D.tick(t,parts,units,strike,ready)
@@ -254,6 +264,7 @@ function D.tick(t,parts,units,strike,ready)
         local b=blasts[i]
         if t+1e-6>=b.due then
             table.remove(blasts,i)
+            vfx.blast(b,t)
             if b.hostile then
                 for _,w in ipairs(parts) do
                     if meme.enabled(w) and near(b.x,b.y,w,b.r) then strike(w,b.source,62,false,true) end
@@ -274,6 +285,7 @@ function D.tick(t,parts,units,strike,ready)
     end
 end
 function D.label(k,t)
+    if k.boss and (k.exposed or 0)>t then return ('破绽 ×2 %.1f'):format(k.exposed-t) end
     if k.stunned then return ('%s %.1f'):format((k.exposed or 0)>t and '掀甲 ×2' or '失衡',math.max(0,k.stunned-t)) end
     if k.cast then
         if k.id=='eel' then return '汲光' end

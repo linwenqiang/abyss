@@ -405,7 +405,7 @@ function S.new(nav)
                 local s=state(u)
                 w=w or HERO
                 if not s.sources[w] then s.review=nil end
-                tide.hurt(u,t)
+                tide.hurt(u,t,w)
                 s.sources[w]={time=t,actual=actual,epoch=w.disarm}
                 nav.trace('SOURCE t=%.3f actor=%d source=%d actual=%g',t,u:get_id(),w.id or 0,actual)
             end

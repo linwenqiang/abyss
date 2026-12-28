@@ -205,6 +205,7 @@ local function outlines()
     for _, u in ipairs(enemies) do
         local locked = input.order == 'attack' and u == input.beast
         if (tide.get(u) or {}).hurtUntil and tide.get(u).hurtUntil>now() then outline(u,true,255,245,192)
+        elseif tide.get(u) and tide.get(u).encounter and (tide.get(u).exposed or 0)>now() then outline(u,true,61,242,227)
         elseif input.hovered == u then outline(u, true, 255, 50, 27)
         elseif tide.get(u) and not locked and u~=input.focus then outline(u,true,table.unpack(tide.get(u).color))
         else outline(u, locked or (input.selected == 'enemy' and u == input.focus), 255, locked and 118 or 183, 42) end
@@ -293,6 +294,7 @@ local function reset()
     explorer.hero = spawn(explorer.player, 520010, -260, 105, 112, 1.28, maxLife, power)
     if explorer.hero.remove_ability_by_key then pcall(explorer.hero.remove_ability_by_key, explorer.hero, '命令', 520101) end
     wall.configure(enemies, entries, #entries, explorer.hero:get_point(), explorer.player, explorer.hero)
+    require('combat_fx').setup(explorer.hero,explorer.player)
     builderVisual.attach(explorer.hero)
     grove.reset(explorer.player, explorer.hero, say)
     stage, input.order, input.selected = 'prep', 'idle', 'hero'
@@ -975,6 +977,7 @@ local function on_hit(_, d)
     if not battling() or not d.damage or d.damage <= 0 then return end
     local u, ours = pair(d)
     if not u or not ours then return end
+    if ((tide.get(u) or {}).exposed or 0)>now() then require('combat_fx').number(u:get_point(),d.damage,true,now()) end
     require('depth').hit(u,now(),d.damage,meme.effects(meme.hero),explorer.hero)
     meme.splash(u,enemies,explorer.hero,now())
     meme.hero.lastShot=now()
@@ -1132,7 +1135,7 @@ local function start()
     camera.init(explorer.player, function() return explorer.hero end, onHud, function() command('INTERNAL_RESET') end, function() fitWindow(true) end)
     GameAPI.set_global_visibility_of_billboard(true)
     GameAPI.open_background_music(explorer.player.handle, false)
-    GameAPI.open_battle_music(explorer.player.handle, false)
+    GameAPI.open_battle_music(explorer.player.handle, true)
     local ok, result, guard, hover = xpcall(function()
         return panel(explorer.player, function(k)
             if camera.typing() then camera.escape() end
@@ -1219,7 +1222,9 @@ local function start()
         ground.zones(entries,grove.nodes,stage=='win' or stage=='lose')
         if stage=='fight' and live(explorer.hero) and tide.boss and combat.canAttack() then
             tide.tick(now(),wall.front,function(n,k,p)
+                local before=#enemies
                 spawnGroup(n,false,k,nil,p)
+                for i=before+1,#enemies do require('combat_fx').spawn(enemies[i],now()) end
                 trace('RALLY count=%d',n)
             end,wall.smash)
         end

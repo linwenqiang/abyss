@@ -19,14 +19,21 @@ assert [a['v4_index'] for a in layout['sockets']] == [3,2,6,4,5,1]
 
 
 def check_whitelist():
-    def section(icons, models):
-        raw = msgpack.packb(dict(editor_icon=icons, editor_model=models), use_bin_type=True)
+    audio=[100005,100008,100013,100021,100198,100219,100350,112951,112978,129149]
+    def section(icons, models, effects=audio):
+        raw = msgpack.packb(dict(editor_icon=icons, editor_model=models,editor_sound=[100001,*effects,tail]), use_bin_type=True)
         return (0, zstandard.ZstdCompressor().compress(raw), None)
     tail = bytes([17])
-    before = section([123,tail],[77,tail])
+    before = section([123,tail],[77,tail],[])
     valid = [123,*ids.values(),tail]
     models_ok=[77,134255819,134249948,134266583,134272098,134218397,134270756,tail]
     verify_section(before, section(valid,models_ok))
+    try:
+        verify_section(before,section(valid,models_ok,audio[:-1]+[101769]))
+    except AssertionError:
+        pass
+    else:
+        raise AssertionError('Accepted an avatar in place of a sound')
     for icons, models in [(valid[:-2]+[float(valid[-2]),tail],models_ok),
                           (valid[:-1]+[123,tail],models_ok), (valid[:-1],models_ok),
                           (valid,[77,78,tail]), (valid[1:],models_ok)]:

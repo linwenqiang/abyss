@@ -80,10 +80,6 @@ end
 function M.arc(p,q,t,enemy)
     arrows[#arrows+1]={x=p:get_x(),y=p:get_y(),a=q:get_x(),b=q:get_y(),start=t,arc=true,enemy=enemy}
 end
-function M.bolt(p,w,t)
-    arrows[#arrows+1]={x=p:get_x(),y=p:get_y(),a=w.x,b=w.y,start=t,bolt=true}
-end
-local ember={255,103,18}
 local blue,red,dark,gold={92,238,231},{255,97,89},{3,14,22},{255,214,106}
 function M.draw(player,t,w,r,reason,preview)
     local bosses=require('tide').bosses
@@ -166,25 +162,17 @@ function M.draw(player,t,w,r,reason,preview)
             local a,b=edge(i+.78)
             if f.hostile=='blast' or f.hostile=='fuse' then
                 local outer=f.hostile=='blast'
-                line(x,y,a,b,outer and 6 or 4,dark,215,14)
-                line(x,y,a,b,outer and 3.8 or 2.2,outer and ember or gold,255,15)
+                local crest=math.max(0,math.cos(i*math.pi*4/segments-t*8))^8
+                line(x,y,a,b,(outer and 9 or 6)+crest*5,{95,29,137},188,14)
+                line(x,y,a,b,outer and 3.8 or 2.2,crest>.66 and {227,255,255} or outer and {190,109,255} or {81,254,243},255,15)
             else
-                local color=f.hostile=='heal' and {93,255,149} or f.hostile and red or blue
+                local color=f.hostile=='heal' and {93,255,149} or f.hostile and {195,111,255} or blue
                 if not dense then line(x,y,a,b,4,color,35,3) end
                 line(x,y,a,b,1.4,color,165,4)
             end
         end
     end
     fields={}
-    for _,boss in ipairs(bosses) do
-        if boss.area then
-            require('boss_skills').lines(boss.area,function(x,y,a,b,outline)
-                local u,v=project(x,y)
-                local p,q=project(a,b)
-                line(u,v,p,q,outline and 4 or 2.4,red,outline and 255 or 138,13)
-            end)
-        end
-    end
     if w and preview then
         local corners={{-1,-1},{1,-1},{1,1},{-1,1}}
         for j,c in ipairs(corners) do
@@ -234,17 +222,17 @@ function M.draw(player,t,w,r,reason,preview)
                 for j=1,7 do
                     local jitter=j==7 and 0 or math.sin(j*11+age*18)*8*scale
                     local nx,ny=x+(u-x)*j/7+jitter,y+(v-y)*j/7-jitter
-                    line(px,py,nx,ny,5,a.enemy and red or blue,155,9)
+                    line(px,py,nx,ny,5,a.enemy and {175,92,249} or blue,155,9)
                     line(px,py,nx,ny,1.6,{245,255,255},245,10)
                     px,py=nx,ny
                 end
             end
         else
-            local x,y=project(a.x,a.y,a.bolt and 85 or 113)
+            local x,y=project(a.x,a.y,113)
             local u,v=project(a.a,a.b,60)
             if x and u then
                 local f=math.min(1,.32+age*5)
-                line(x+(u-x)*(f-.32),y+(v-y)*(f-.32),x+(u-x)*f,y+(v-y)*f,3,a.bolt and blue or gold,245,8)
+                line(x+(u-x)*(f-.32),y+(v-y)*(f-.32),x+(u-x)*f,y+(v-y)*f,3,gold,245,8)
             end
         end
     end

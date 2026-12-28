@@ -115,7 +115,7 @@ function M.status(b,t)
     local u=b.unit
     if not u:is_exist() or not u:is_alive() then return end
     local hp,max=math.ceil(u:get_hp()),math.ceil(u:get_attr('最大生命'))
-    local text=b.area and ('%s %.1f 秒 · 避开红区'):format(b.area.skill.name,math.max(0,b.due-t))
+    local text=b.area and ('%s %.1f 秒 · 避开潮纹'):format(b.area.skill.name,math.max(0,b.due-t))
         or b.kind.boss.phases[b.phase].label
     if b.energy then
         local n=math.ceil(b.energy/9)

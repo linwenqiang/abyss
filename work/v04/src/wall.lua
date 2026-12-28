@@ -4,6 +4,7 @@ local M={}
 local meme=require 'meme'
 local tide=require 'tide'
 local effects=require 'tower_ring'
+local fx=require 'combat_fx'
 local tower=require 'tower'
 local depth=require 'depth'
 local health=require 'structure_health'
@@ -1194,6 +1195,7 @@ local function resolveMelee(t,pending)
         if not live(builder) then break end
         local actual,before,after=deal(a.source,builder,'真实',a.damage)
         a.received=actual>0
+        if a.received then fx.hit(a.source,tide.get(a.source),builder:get_point(),t) end
         trace('MELEE_PEAK source=%d seq=%d t=%.3f due=%.3f before=%.2f actual=%.2f after=%.2f',
             a.source:get_id(),a.seq,t,a.due,before,actual,after)
     end
@@ -1221,7 +1223,7 @@ local function measure(u,w)
     tide.face(u,w)
     hit.time=now()
     if tide.get(u) and tide.get(u).ranged then
-        effects.bolt(p,w,now())
+        -- 液束在实际伤害结算后绘制。
         trace('RANGED source=%d target=%d gap=%.1f',u:get_id(),w.id,gap(w,p))
     end
     hit.source,hit.target,hit.round=u:get_id(),w.id,round
@@ -1245,6 +1247,7 @@ end
 
 local function afterHit(w,u,hit)
     local k=tide.get(u)
+    fx.hit(u,k,at(w.x,w.y),hit.time,w)
     depth.direct(w,u,hit.time,enemies,k and (k.boss or k.id=='ram'))
     local e=k and meme.effects(k)
     if e and e.splash then
@@ -1336,14 +1339,18 @@ function M.smash(u,area)
         end
         depth.push(u,area.fx,area.fy,math.min(area.length,math.sqrt(d)))
         if guard then
+            fx.shake(guard,now(),owner)
             depth.direct(guard,u,now(),enemies,true)
             depth.parry(u,guard,now())
             return
         end
     end
+    fx.burst(area,now())
     -- 蓄力段已播放，峰值落击。
     for _,w in ipairs(wall.parts) do
         if M.valid(w) and not rules.invincible and tide.inside(area,w.x,w.y) then
+            fx.shake(w,now())
+            fx.number(at(w.x,w.y),math.min(w.hp,area.skill.structure),false,now())
             apply(w,{source=u:get_id(),target=w.id,seq=0,time=now(),interval=area.skill.cooldown+area.skill.windup,actual=area.skill.structure})
             M.interrupt(w)
             meme.reflect(w,u,w.unit)
@@ -1355,6 +1362,7 @@ function M.smash(u,area)
         if tide.inside(area,p:get_x(),p:get_y()) then
             if area.shape=='fan' then depth.push(builder,area.fx,area.fy,280) end
             local hp=builder:get_hp()-meme.reduce(area.skill.hero)
+            fx.number(p,builder:get_hp()-math.max(0,hp),false,now())
             if hp<=0 then builder:kill_by(u) else builder:set_hp(hp) end
             M.interrupt(builder)
             meme.reflect(meme.hero,u,builder)
@@ -1500,6 +1508,7 @@ local function special(w,u,amount,heavy,blast)
     apply(w,hit)
     M.interrupt(w)
     if not blast then
+        fx.hit(u,tide.get(u),at(w.x,w.y),hit.time,w)
         depth.direct(w,u,hit.time,enemies,heavy)
         meme.reflect(w,u,w.unit)
     end
@@ -1553,6 +1562,7 @@ function M.defend(t,fight,attacks,ended,receive)
     end
     if not ended and live(builder) then sustain(t,fight) end
     health.draw(owner,wall.parts,live(builder) and builder or nil,t,STEP,enemies)
+    fx.draw(owner,t,enemies,tide)
     drawSockets(t)
 end
 

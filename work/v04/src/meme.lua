@@ -206,8 +206,11 @@ local function forPlayer(player_id)
     end
     local function hurt(w,u,source,amount,msg)
         if not u:is_exist() or not u:is_alive() or not require('combat_debug').vulnerable() then return end
-        amount=amount*require('depth').factor(u,source:get_point(),y3.game.current_game_run_time())
+        local t=y3.game.current_game_run_time()
+        local factor=require('depth').factor(u,source:get_point(),t)
+        amount=amount*factor
         local hp=u:get_hp()
+        if factor==2 then require('combat_fx').number(u:get_point(),math.min(amount,hp),true,t) end
         if hp<=amount and u.kill_by then u:kill_by(source) else u:set_hp(math.max(0,hp-amount)) end
         if u:is_exist() and u:is_alive() then
             require('wall').recordDamage(w.id and w or nil,u,y3.game.current_game_run_time(),hp-u:get_hp())
