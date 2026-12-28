@@ -1,6 +1,6 @@
 local lights={}
 return function(player,trace)
-    -- One non-targetable, collision-free carrier per static material batch.
+    -- Non-targetable, collision-free carriers for the ground and moving batches.
     -- Created only at map boot, outside the round reset path.
     local function layer(id)
         local carrier=assert(y3.unit.create_unit(player,520020,y3.point.create(0,0),0))
@@ -19,7 +19,8 @@ return function(player,trace)
         return carrier
     end
     local basalt=layer(134293103)
-    for id=134293104,134293108 do layer(id) end
+    local canopy={layer(134293104),layer(134293105)}
+    for id=134293106,134293108 do layer(id) end
     y3.game.set_day_night_time(19.20)
     y3.game.set_day_night_speed(0)
     -- 创建高度使用米，位置和范围回读为厘米。首帧读到的是默认值。
@@ -44,5 +45,65 @@ return function(player,trace)
                 get('light_color_r'),get('light_color_g'),get('light_color_b'),tostring(light:get_light_cast_shadow_state()))
         end)
     end
+    -- All motion is cosmetic. The single timer and the carriers live for the map lifetime.
+    local grove,wall=require 'grove',require 'wall'
+    local sin,pi=math.sin,math.pi
+    local function move(u,x,y)
+        u:set_point(y3.point.create(x,y),false)
+    end
+    local fires={}
+    for i=1,2 do
+        local f={body=layer(134293109),sparks={}}
+        fires[i]=f
+        for j=1,3 do f.sparks[j]=layer(134293110) end
+    end
+    local dust={layer(134293111),layer(134293112)}
+    local frame=0
+    local function animate()
+        frame=frame+1
+        local t=y3.game.current_game_run_time()
+        for i,f in ipairs(fires) do
+            local c=config[i]
+            local a=t+i*1.73
+            local flicker=.53*sin(a*5.6)+.31*sin(a*8.7)+.16*sin(a*13.2)
+            move(f.body,c[1]+7*sin(4*a),c[2]+5*sin(a*5.5))
+            f.body:set_height(110,0)
+            f.body:set_scale(1.08+.235*flicker)
+            f.body:set_facing((a*117+25*sin(a*5))%360,0)
+            if frame>12 then
+                lights[i]:set_point_light_attribute('light_intensity',c[4]*(1+.08*sin(2.8*a)+.065*flicker))
+            end
+            for j,s in ipairs(f.sparks) do
+                local age=(t*(.54+.063*j)+.31*i+j/3)%1
+                local drift=age*age
+                move(s,c[1]+drift*42+18*sin(a*3+j*2),c[2]+18*sin(a*2+j*5))
+                s:set_height(140+age*236,0)
+                s:set_scale(.03+1.2*sin(age*pi)^.75)
+            end
+        end
+        for i,u in ipairs(dust) do
+            local a=t*(.38+.13*i)+i*3
+            move(u,113*sin(a)+39*sin(2*a),73*sin(a*.84+3))
+            u:set_height(65+56*sin(a*1.53),0)
+            u:set_scale(1+.027*sin(a*.63))
+        end
+        -- Keep cap pearls and the veil on the same wind path.
+        for _,u in ipairs(canopy) do
+            move(u,9*sin(t*1.53)+4*sin(t*2.2),5*sin(t*1.76))
+            u:set_scale(1+.007*sin(t*1.94))
+        end
+        if frame%2==0 then
+            for j,n in ipairs(grove.nodes) do
+                if n.u and n.u:is_exist() and not n.restore then
+                    local pulse=sin(t*2.47+j*2.4)
+                    n.u:set_scale(n.scale*(n.left==0 and .81 or 1+.057*pulse))
+                end
+            end
+            wall.breathe(t)
+        end
+        if frame==60 then trace('LIVING tick=%d nodes=%d fires=2 sparks=6 clouds=2',frame,#grove.nodes) end
+    end
+    animate()
+    y3.timer.loop(1/30,animate)
     trace('BASALT model=%s lights=%d terrain=%s',basalt:get_model(),#lights,y3.game.get_point_texture(y3.point.create(0,0)))
 end

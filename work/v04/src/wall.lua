@@ -118,6 +118,15 @@ function M.count(kind)
     local parts=built[kind or 'base']
     return parts and #parts or 0
 end
+-- Cosmetic reads must never invoke prune or change occupancy on a render tick.
+function M.breathe(t)
+    for _,w in ipairs(built.base or {}) do
+        if w.visualScale and w.unit and w.unit:is_exist() then
+            local p=.5+.5*math.sin(t*3.54+w.id*2)
+            w.unit:set_scale(w.visualScale*(.925+.075*p))
+        end
+    end
+end
 function M.structures()
     prune()
     return built.base or {}

@@ -11,9 +11,12 @@ FIELD = Path(__file__).parent/'field'
 MODELS = {134293101:'HollowCairnField',134293102:'AmberrootField',134293103:'AbyssBasalt'}
 GROTTO=json.loads((FIELD/'grotto.json').read_bytes())
 MODELS.update({134293104:'Veil',134293105:'Dew',134293106:'Fronds',134293107:'Crags',134293108:'Hearth'})
+MOTION=json.loads((FIELD/'motion.json').read_bytes())
+MODELS.update({134293109:'Wick',134293110:'Spark',134293111:'MistA',134293112:'MistB'})
 MIX = '6fca116f-f66d-4f4e-8d5f-fe490db75f75'
 
 def register(root,repo):
+    assert MOTION==dict(Wick=256,Spark=80,MistA=1456,MistB=1456)
     assert set(GROTTO.values()) and sum(GROTTO.values())<70000
     assert set(GROTTO)=={'Veil','Dew','Fronds','Crags','Hearth'}
     import bundle
@@ -25,7 +28,7 @@ def register(root,repo):
     for mid,name in MODELS.items():
         data=(FIELD/(name+'.mesh')).read_bytes()
         count=len(data)//42
-        assert count==3*dict(HollowCairnField=5880,AmberrootField=6820,AbyssBasalt=18,**GROTTO)[name]
+        assert count==3*dict(HollowCairnField=5880,AmberrootField=6820,AbyssBasalt=162,**GROTTO,**MOTION)[name]
         vertices=list(struct.iter_unpack('<3f12x',data[2*count:26*count]))
         box=[fn(axis) for fn in (min,max) for axis in zip(*vertices)]
         extent=[(b-a)/2 for a,b in zip(box,box[3:])]
@@ -109,11 +112,20 @@ def verify(root,repo):
         assert len(data)==42*n and data==(FIELD/(name+'.mesh')).read_bytes()
         if name=='AbyssBasalt':
             # World-space shadows must stay aligned with the prop batches.
-            assert n==54
+            assert n==486
+            triangles=list(struct.iter_unpack('<3f4x2f',data[2*n:26*n]))
+            for idx in range(0,n,3):
+                a,b,c=triangles[idx:idx+3]
+                def area(i,j):
+                    return abs((b[i]-a[i])*(c[j]-a[j])-(c[i]-a[i])*(b[j]-a[j]))
+                assert .99<area(3,4)*3600/area(0,2)<1.01
             for x,h,z,u,v in struct.iter_unpack('<3f4x2f',data[2*n:26*n]):
                 assert abs(h-.012)<1e-6
                 for pos,uv in [(x,u),(-z,v)]:
-                    assert abs(uv-max(1/2048,min(1-1/2048,pos/60+.5)))<1e-6
+                    if abs(pos)<=30:
+                        assert abs(uv-max(1/2048,min(1-1/2048,pos/60+.5)))<1e-6
+                    else:
+                        assert abs(uv-.5)>.35
         assert max(struct.unpack_from('<%dH'%n,data))<n
         for t in struct.iter_unpack('<8h',data[n*26:]):
             for v in (t[:3],t[4:7]):
@@ -123,6 +135,6 @@ def verify(root,repo):
         assert set(slots)=={'tBaseMap','tNormalMap','tMixMap'}
         for slot,guid in slots.items():
             texture,=[i for i in items if i.findtext('GUID')==guid and i.findtext('Name').endswith(slot)]
-            size=256 if name in GROTTO else (2048 if name=='AbyssBasalt' else 1024)
+            size=256 if name in GROTTO or name in MOTION else (2048 if name=='AbyssBasalt' else 1024)
             assert struct.unpack_from('<HH',file(texture,'texture').read_bytes(),12)==(size,size)
         print('PASS',name,mid,n//3,'triangles, T4H_B4H and three PBR slots')

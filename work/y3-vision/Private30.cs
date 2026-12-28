@@ -110,7 +110,7 @@ public static class Private30 {
     var entry=Path.Combine(root,"Play.cmd");
     var relay=Path.Combine(root,"QuitSession.ps1");
     var request=Path.Combine(root,"launch.txt");
-    Need(Path.GetFileName(dir)=="AbyssV013_9303" && !File.Exists(request),"invalid launch copy");
+    Need(Path.GetFileName(dir)=="AbyssV013_9304" && !File.Exists(request),"invalid launch copy");
     Need(dir.IndexOfAny(new[]{'\"','%','!','&','|','<','>','^','@',','})<0,"unsafe path");
     Need(Hash(entry)==digests[0] && Hash(relay)==digests[1],"launcher changed");
     Need(Name(previous)==active && InputName()==active && Members(job).Count==0,"invalid launch isolation");
@@ -170,13 +170,26 @@ public static class Private30 {
         && Guid.TryParseExact(args.Substring(prefix.Length,32),"N",out _),"unexpected Y3 launch request");
     Need(Members(job).Count==0 && InputName()==active && Process.GetProcessesByName("Game_x64h").Length==0,
         "client or desktop changed");
-    Log("PLAY Native-9303 map="+Path.GetFileName(dir)+" level="+level+" RunAsInvoker=true relay=Start-Process");
+    Log("PLAY Native-9304 map="+Path.GetFileName(dir)+" level="+level+" RunAsInvoker=true relay=Start-Process");
     return args;
  }
  public static void Run(string dir,string Level,bool endurance=false,bool stress=false,string[] launch=null){
     Need(!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator),"ordinary user only");
+    // Queue before allocating a private desktop. The existing second check closes the launch race.
+    while(true) {
+        bool busy=false;
+        foreach(var p in Process.GetProcesses()) {
+            using(p) {
+                string name=p.ProcessName;
+                if(name.Equals("Game_x64h",StringComparison.OrdinalIgnoreCase) ||
+                   name.StartsWith("Y3",StringComparison.OrdinalIgnoreCase))busy=true;
+            }
+        }
+        if(!busy)break;
+        Thread.Sleep(5000);
+    }
     Need(Name(GetProcessWindowStation())=="WinSta0","non-interactive station");
-    session=Path.Combine(Path.GetDirectoryName(dir),launch==null?Path.GetFileName(dir).Substring("AbyssV02_".Length)+".session":"9303.session");
+    session=Path.Combine(Path.GetDirectoryName(dir),launch==null?Path.GetFileName(dir).Substring("AbyssV02_".Length)+".session":"9304.session");
     var previous=GetThreadDesktop(GetCurrentThreadId());
     var active=InputName();
     Need(active==Name(previous),"unexpected input desktop");
@@ -205,7 +218,7 @@ public static class Private30 {
         if(launch!=null){
             var request=ReadLaunchRequest(dir,Level,launch,job,previous,active,ref si);
             Need(Name(d)==desk && InputName()==active && Members(job).Count==0,"private launch check");
-            if(launch[2]=="--check-9303")return;
+            if(launch[2]=="--check-9304")return;
             si.desktop="WinSta0\\"+desk;
             cmd=new StringBuilder("\""+Game+"\" -nosound "+request);
         }
@@ -224,6 +237,7 @@ public static class Private30 {
         var memoryPath=Path.Combine(Path.GetDirectoryName(dir),"memory.csv");
         if(stress)File.WriteAllText(memoryPath,"elapsedMs,loads,cleans,privateBytes,workingSetBytes,handles\n");
         // A normal four-wave run includes the full preparation and rest clocks.
+        using var movie=new Window.Movie();
         while(clock.Elapsed.TotalSeconds<(endurance||stress?300:130)){
             Need(WaitForSingleObject(pi.h,0)==258,"Y3 exited before capture");
             var pids=Members(job);
@@ -271,7 +285,9 @@ public static class Private30 {
                         bool battle=text.Contains("P1ARM");
                         int shots=text.Split(battle?"P1REQ ":"P0SHOT ").Length-1;
                         // 性能局只在收到新截图请求时编码双源 PNG，帧间隔统计区间不采图。
-                        if((!stress || shots>observedShot) && (!battle || (text.Contains("P1BEGIN") && !text.Contains("P1END"))))
+                        if(text.Contains("LIVING_BEGIN") && !text.Contains("LIVING_END"))
+                            movie.Frame(client);
+                        else if((!stress || shots>observedShot) && (!battle || (text.Contains("P1BEGIN") && !text.Contains("P1END"))))
                             Window.Poll(client,shots,c.right,c.bottom);
                         observedShot=shots;
                         if(stress && clock.ElapsedMilliseconds>=memoryAt){
@@ -286,14 +302,14 @@ public static class Private30 {
                         if(readyMs<0)readyMs=clock.ElapsedMilliseconds;
                         Need(!text.Contains("[error]"),"release script reported a runtime error");
                         if(clock.ElapsedMilliseconds-readyMs>=5500 && text.Contains("BOOT V0.13") &&
-                           text.Contains("Native-9303") && text.Contains("READY round=1") && text.Contains("wood=8 wave=1 prep=24")){
-                            Log("PLAY verified=Native-9303 round=1 wood=8 prep=24");
+                           text.Contains("Native-9304") && text.Contains("READY round=1") && text.Contains("wood=8 wave=1 prep=24")){
+                            Log("PLAY verified=Native-9304 round=1 wood=8 prep=24");
                             done=true;break;
                         }
                     }else if(text.Contains("ISOLATED_COMPLETE")){done=true;break;}
                 }
             }
-            Thread.Sleep(60);
+            Thread.Sleep(movie.Recording ? 0 : 60);
         }
         Need(done&&max>0&&scans>0,"no complete scene");
     }catch(Exception ex){Log("STOP "+ex.Message);throw;}finally{

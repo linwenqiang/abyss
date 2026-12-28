@@ -42,7 +42,7 @@ do
             sums['原质富矿'] or 0,sums['自动采集'] or 0,sums['手采'] or 0,-(sums['预扣'] or 0)-(sums['撤销'] or 0),expansion,balance)
     end
     local function capture(label)
-        if now()-shotAt<.85 or delayed[label] then return false end
+        if now()-shotAt<(now()>80 and 1.35 or .85) or delayed[label] then return false end
         delayed[label]=true
         shotAt=now()
         index=index+1

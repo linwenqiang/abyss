@@ -130,6 +130,9 @@ def first_samples(rows,count):
 
 
 def check_scene(proof,log):
+    assert log.count('LIVING tick=60')==1
+    assert log.count('GROTTO model=134293109')==2 and log.count('GROTTO model=134293110')==6
+    assert all(log.count('GROTTO model='+str(i))==1 for i in [134293111,134293112])
     if proof['scene']=='natural_scene.lua':
         assert 'ISOLATED_COMPLETE NATURAL win' in log and '[error]' not in log and 'FORCED_POINT' not in log
         assert log.count('READY round=')==1 and 'READY round=1' in log and 'wood=8 wave=1 prep=24' in log
@@ -145,6 +148,9 @@ def check_scene(proof,log):
         ore,auto,hand,cost,slots,left=map(int,re.search(
             r'NATURAL_LEDGER opening=8 ore=(\d+) auto=(\d+) hand=(\d+) construction=(\d+) expansion=(\d+) balance=(\d+)',log).groups())
         assert ore>0 and ore%2==0 and auto>0 and slots==68 and 8+ore+auto+hand-cost-slots==left
+    elif proof['scene']=='living_scene.lua':
+        assert 'ISOLATED_COMPLETE LIVING' in log and 'LIVING_BEGIN distance=4200' in log and 'LIVING_END' in log
+        assert '[Grove] AUTO +1' in log
     elif proof['scene']=='stress_scene.lua':
         assert 'ISOLATED_COMPLETE STRESS 9' in log and '[error]' not in log
         assert log.count('STRESS_TIMING cycle=')==log.count('STRESS_CLEAN cycle=')==9
@@ -239,7 +245,7 @@ def audit(folder,export=None):
     assert folder.parent.resolve()==(HERE/'private').resolve() and re.fullmatch('p0_[0-9a-f]{32}',folder.name)
     proof=json.loads((folder/'proof.json').read_bytes())
     scene=proof['scene'].removesuffix('_scene.lua')
-    assert scene in SCENES and proof['release']=='9303'
+    assert scene in SCENES and proof['release']=='9304'
     assert sha(HERE/proof['scene'])==proof['scene_sha256']
     assert sha(HERE/'private_frame.lua')==proof['frame_sha256']
     src={f.name:sha(f) for f in (HERE/'src').glob('*.lua')}

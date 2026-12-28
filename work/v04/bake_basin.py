@@ -12,8 +12,8 @@ rng=np.random.default_rng(92)
 vertex=np.dtype([('pos','<3f'),('normal','4u1'),('uv','<2f')])
 
 def plane():
-    # Keep one texel of padding around the unique central UV island.
-    edges=(-64,-30,30,64)
+    # Reflect only the outer 8.5 m of stone. Keep the hero island and baked AO registered.
+    edges=(-64,-55.5,-47,-38.5,-30,30,38.5,47,55.5,64)
     points=[]
     for a,b in zip(edges,edges[1:]):
         for c,d in zip(edges,edges[1:]):
@@ -22,7 +22,10 @@ def plane():
     x,z=np.array(points).T
     stream['pos']=np.c_[x,np.full(len(x),.012),-z]
     stream['normal']=[128,255,128,0]
-    stream['uv']=np.clip(np.array(points)/span+.5,1/N,1-1/N)
+    xy=np.array(points)
+    d=np.maximum(np.abs(xy)-30,0)
+    reflected=np.sign(xy)*(30-8.5+np.abs(d%17-8.5))
+    stream['uv']=np.clip(np.where(d>0,reflected,xy)/span+.5,1/N,1-1/N)
     tangent=np.tile(np.array([1,0,0,1,0,0,-1,1],'<i2')*32766,(len(x),1))
     ix=np.arange(len(x),dtype='<u2').reshape(-1,3)[:,[0,2,1]]
     (field/'AbyssBasalt.mesh').write_bytes(ix.tobytes()+stream.tobytes()+tangent.tobytes())
