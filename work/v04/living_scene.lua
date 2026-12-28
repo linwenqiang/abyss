@@ -32,6 +32,8 @@ do
     at(5,function() build(225,125,'X') end)
     at(6.6,function()
         assert(#grove.nodes==14 and #wall.structures()==2)
+        apply('monster.god',true)
+        apply('game.boss')
         trace('LIVING_BEGIN distance=4200')
     end)
     at(18.6,function() trace('LIVING_END') end)

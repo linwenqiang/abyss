@@ -1,0 +1,26 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>深渊完全体 · 9502 验真</title>
+<style>
+*{box-sizing:border-box}body{background:#07141d;color:#e6f5f7;font:16px/1.65 system-ui;margin:0 auto;padding:3vw;max-width:1600px}h1{font-size:clamp(28px,4vw,54px);margin:.1em 0}h2{margin:36px 0 8px}p{color:#afc4cf;margin:10px 0}a{color:#87eed8}small{color:#ffbf7b;letter-spacing:2px}button{background:#102936;color:#c5dee9;border:1px solid #31515f;border-radius:6px;padding:7px 14px;font:inherit;cursor:pointer}button[aria-pressed=true]{background:#91ecd8;color:#081a23}nav{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}#pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}img,video{width:100%;display:block;border-radius:6px}figcaption{margin:7px 0;color:#bfd3dd}figure{margin:0}video{max-width:1100px}table{width:100%;border-collapse:collapse;text-align:right}td,th{padding:.55em;border-bottom:1px solid #22404c}td:first-child,th:first-child{text-align:left}section{overflow-x:auto}strong{color:#ffc88b}@media(max-width:800px){#pair{grid-template-columns:1fr}table{font-size:13px}}
+</style>
+<small>来自深渊　/　第一关　/　NATIVE 9502</small><h1>暗岩菌林里的四波防守</h1>
+<p>视距 4200　·　2560 × 1440　·　私桌自动回放　·　<a href="验收报告.md">验收报告</a>　<a href="../启动复验/启动窗口.png">冷启动原图</a>　<a href="../offline/checks.json">离线结果</a></p>
+<h2>边界与战斗原图</h2><nav id="groups"></nav><nav id="choices"></nav>
+<p id="hint"></p><div id="pair"></div>
+<p>点图打开原尺寸 PNG。旧边界采用合拢后未优化版本。新边界从 620 推到 850，垂直方向按屏幕下方为南。窗口图和引擎图存在采样时差。</p>
+<p><a href="grass.json">逐图草地颜色复核</a>　<a href="rim/engine.log">八向推镜读数</a>　<a href="natural/engine.log">四波经济与拆招</a>　<a href="tide/engine.log">三招专项</a></p>
+<h2>连续实机 · 营地迎战</h2><video controls muted preload="metadata" poster="living/e1.png" src="9502实机连续10秒.mp4"></video>
+<p><a href="9502实机连续10秒.mp4">下载连续 10 秒</a>　原窗口 2560 × 1440，按实时时钟重采样至 30 fps，无声。<a href="living/living.csv">采样记录</a></p>
+<h2>三招与混编交战</h2><video controls muted preload="metadata" poster="tide/e3.png" src="深渊完全体9502.mp4"></video>
+<p><a href="深渊完全体9502.mp4">下载 10 秒战斗剪辑</a>　四段私桌窗口中心裁剪，按时间戳就近取样，89 张不同采样，24 fps 输出，无声。</p>
+<h2>30 怪混编 · 480 个逻辑间隔</h2>
+<section><table><thead><tr><th>版本</th><th>逻辑 Hz</th><th>均值 ms</th><th>P95</th><th>P99</th><th>最大 ms</th></tr></thead><tbody>
+<tr><td><a href="before/cost.csv">优化前</a></td><td>29.877</td><td>33.47</td><td>49.96</td><td>59.51</td><td>119.64</td></tr>
+<tr><td><a href="after/cost.csv">9502</a></td><td>30.019</td><td>33.31</td><td>50.10</td><td>55.87</td><td>65.58</td></tr></tbody></table></section>
+<p>最慢逻辑帧缩短约 45%，<strong>P95 未改善</strong>。采样来自 Y3 逻辑回调，未测显卡呈现帧率。</p>
+<script>
+const directions=['东','南','西','北','东南','西南','西北','东北'],titles=['边界前后','边界双源','潮纹拆招','正常经济'],sets=[directions,directions,['冲撞预警','冲撞落击','吞潮预警','吞潮落击','唤群预警','唤群落击','棘甲反制','破绽','五怪同场','爆囊与断连','短爆','余波'],NATURAL_LABELS];
+function buttons(id,labels,fn){let list=document.getElementById(id);list.replaceChildren();labels.forEach((name,i)=>{let b=document.createElement('button');b.textContent=name;b.onclick=()=>{for(let a of list.children)a.setAttribute('aria-pressed',a===b);fn(i)};list.append(b)});list.firstChild.click()}
+buttons('groups',titles,k=>buttons('choices',sets[k],i=>{let folder=['rim','rim','tide','natural'][k],n=i+1,first=k===0?'old/e'+[1,4,3,2,5,6,7,8][i]:folder+'/e'+n,second=folder+'/'+(k===0?'e':'w')+n;
+document.getElementById('hint').textContent=titles[k]+'　/　'+sets[k][i];
+document.getElementById('pair').innerHTML=[first,second].map((v,j)=>{let label=(k===0?['旧焦点 ±3500','新焦点 ±850']:['引擎截图','窗口采样'])[j];return '<figure><a target="_blank" href="'+v+'.png"><img alt="'+label+'" src="'+v+'.png"></a><figcaption>'+label+'　·　'+v+'.png</figcaption></figure>'}).join('')}))
+</script></html>

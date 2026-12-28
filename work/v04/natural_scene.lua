@@ -133,7 +133,27 @@ do
             stamp=t+.8
         end
     end
+    local observed={}
     local function play(t)
+        for _,u in ipairs(enemies) do
+            if live(u) and not observed[u] then
+                observed[u]=true
+                trace('NATURAL_ACTOR wave=%d id=%s unit=%d',waveIndex,tide.get(u).id,u:get_id())
+            end
+        end
+        local b=tide.boss
+        if b and b.area and not observed[b.area] then
+            observed[b.area]=true
+            trace('NATURAL_BOSS shape=%s due=%.3f now=%.3f',b.area.shape,b.due,now())
+        end
+        if b and b.area then capture('boss-'..b.area.shape) end
+        if b and (b.kind.exposed or 0)>now() then
+            if not observed[b.kind.exposed] then
+                observed[b.kind.exposed]=true
+                trace('NATURAL_EXPOSE until=%.3f now=%.3f',b.kind.exposed,now())
+            end
+            capture('expose')
+        end
         if t>235 then error('normal clock exceeded') end
         local status=stage..waveIndex
         if status~=phase then
@@ -192,5 +212,5 @@ do
         if done or not beginAt then return end
         local ok,err=xpcall(play,debug.traceback,now()-beginAt)
         if not ok then done=true;trace('FRAME_ERROR %s',tostring(err)) end
-    end,'Natural 9401')
+    end,'Natural 9502')
 end
