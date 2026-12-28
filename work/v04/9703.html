@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>深渊实测室 · 9703</title>
+<style>
+*{box-sizing:border-box}body{background:#08151f;color:#dcebe8;font:16px/1.62 system-ui,"Microsoft YaHei";margin:2vw auto;padding:0 3vw;max-width:1490px}header,nav,footer,.ctrl{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}h1{font-size:clamp(22px,3vw,41px);margin:.2em 0}small,b,a{color:#8cebd8}small{letter-spacing:3px}a{text-underline-offset:5px}button{font:inherit;cursor:pointer;background:#112d3b;border:1px solid #255463;border-radius:8px;color:inherit;padding:7px 16px}button[aria-pressed=true]{background:#86dfce;color:#09222c}nav{margin:16px 0}figure{margin:0;position:relative;overflow:hidden;aspect-ratio:16/9;border-radius:10px}img{width:100%;display:block;position:absolute}#bar{position:absolute;height:100%;background:#ffdfa4;width:2px}input{accent-color:#fcdaa3;flex:1;min-width:10px}p{color:#c0d4dc}footer{border-top:1px solid #284054;padding:15px 0;font-size:14px}.ctrl{margin:10px 0}.zoom img{width:480%;bottom:0;left:0}#w{margin-left:auto}strong{color:#ffdfa4}
+</style>
+<header><div><small>来自深渊　/　V0.17.2　 ·　 NATIVE 9703</small><h1>大世界 · 实机对照</h1></div><div>30 怪　<b>@HZ@ Hz</b>　P95　<b>@P95@ ms</b><br>2560 × 1440　·　私桌双源　·　种子 17</div></header>
+<nav></nav><figure><img id="after" alt="对照右图"><img id="before" alt="对照左图"><div id="bar"></div></figure>
+<div class="ctrl"><a id="left"></a><input aria-label="对照分界" type="range" value="50"><a id="right"></a><button id="z">放大小地图</button><button id="w">查看窗口采样</button></div>
+<p></p><footer><a href="验收9703.md">验收报告</a><a href="core.log">动作逐帧日志</a><a href="bench.log">30 怪压测</a><a href="offline/checks.json">20 组门禁</a><a href="启动复验/launch.json">隔离冷启</a><a href="core.session">静音与回收</a></footer>
+<script>
+const cases=[
+['生态留白',0,1,'9702 全图粒子','9703 局部微光','拖动分界线比较相同机位。旧版 63 组粒子收为两处菌伞和两处潮坑。两次矿点布局有变化。'],
+['普攻',2,3,'前摇','命中后','第一次在 3.167 秒取消，目标保持 210 血。第二次 4.967 秒起手，5.167 秒仍为 210，5.333 秒实扣 16.2。精确时刻见动作日志。'],
+['矿点绕行',4,5,'绕行','转回采集','直线穿过活木中心的移动指令产生 147.1 cm 侧移，距矿心最近 134.8 cm，到点误差为零。再点活木后在外围采集。'],
+['镜头白框',1,5,'4200 默认视距','2700 平移缩放','白框从 121 × 74 缩为 78 × 48 像素，随镜头向左平移。可切回原图查看全景。'],
+['怪物与失守',6,7,'挥击锁定','阵亡后','玩家在 17.600 秒移动，怪物挥空，锁定期间位移和转角均为零。随后将英雄设为 1 血以复现阵亡，失守时保留 42 个标记。']]
+const el=s=>document.querySelector(s),fig=el('figure'),slider=el('input')
+let i=0,win=false
+function paint(){let t=slider.value+'%';el('#before').style.clipPath='inset(0 '+(100-slider.value/(fig.classList.contains('zoom')?4.8:1))+'% 0 0)';el('#bar').style.left=t}
+function render(){
+ const c=cases[i]
+ for(let j=1;j<=2;j++){
+ let url=c[j]?'core-'+(win?'w':'e')+c[j]+'.png':'before.png',a=el(j==1?'#left':'#right')
+ el(j==1?'#before':'#after').src=a.href=url;a.innerText=c[j+2]+' ↗';a.target='_blank'}
+ el('#w').disabled=i===0;el('#w').innerText=win?'查看引擎截图':'查看窗口采样'
+ el('#z').innerText=fig.classList.contains('zoom')?'切回全景':'放大小地图'
+ el('p').innerText=c[5]
+ document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',j===i));paint()}
+cases.forEach((c,j)=>{let b=document.createElement('button');b.innerText=c[0];b.onclick=()=>{i=j;win=false;fig.classList.toggle('zoom',j===3);slider.value=j===3?30:50;render()};el('nav').append(b)})
+slider.oninput=paint;el('#z').onclick=()=>{fig.classList.toggle('zoom');render()};el('#w').onclick=()=>{win=!win;render()};render()
+</script></html>
