@@ -53,7 +53,7 @@ def scan(tag,name):
     np.savetxt(out/(name+'.csv'),scores,delimiter=',',header='index,ms,dx,dy,confidence,mean,ratio55,x,y,w,h,area',fmt='%.7f')
     print(name,len(shots),max(r[6] for r in scores),[(r[0],*map(int,r[7:])) for r in sorted(scores,key=lambda s:-s[-1])[:6]],flush=True)
     for ix in {max(scores,key=lambda s:s[j])[0] for j in (6,-1)}:
-        cv.imwrite(str(out/f'{name}-{ix}.jpg'),np.vstack([cv.resize(shots[k],(960,540))[:,:,:3] for k in (ix-1,ix)]))
+        cv.imencode('.jpg',np.vstack([cv.resize(shots[k],(960,540))[:,:,:3] for k in (ix-1,ix)]))[1].tofile(out/f'{name}-{ix}.jpg')
 if __name__=='__main__':
     pan,air=map(int,sys.argv[2:4])
     if sys.argv[1]=='scan':

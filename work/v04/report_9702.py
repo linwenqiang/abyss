@@ -41,7 +41,7 @@ def media(pan,air):
         shots,t=movie(tag)
         k=19 if n=='old' else int(np.argmin(np.abs(t-580)))
         for j,label in [(k-1,'a'),(k,'b')]:
-            cv.imwrite(str(out/f'{n}-{label}.jpg'),shots[j], [cv.IMWRITE_JPEG_QUALITY,96])
+            cv.imencode('.jpg',shots[j],[cv.IMWRITE_JPEG_QUALITY,96])[1].tofile(out/f'{n}-{label}.jpg')
     for tag,n in [(pan,'pan'),(air,'air')]:
         encode(tag,n)
         data=json.loads(subprocess.check_output(['ffprobe','-loglevel','error','-show_streams','-of','json',out/(n+'.mp4')]))
