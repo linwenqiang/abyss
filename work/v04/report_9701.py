@@ -9,11 +9,20 @@ build=json.loads((release/'build.json').read_bytes())
 assert not any(json.loads((REPORT/'offline/checks.json').read_bytes()).values())
 assert build['source']=={p.name:sha(p) for p in (HERE/'src').glob('*.lua')}
 for key,tag in zip(('route','bench'),sys.argv[1:],strict=True):
-    folder=Path((HERE/f'c{tag}.log').read_text('utf-8-sig').splitlines()[0])
+    output=(HERE/f'c{tag}.log').read_bytes()
+    folder=Path(output.decode('utf16' if output.startswith(b'\xff\xfe') else 'utf-8-sig').splitlines()[0])
     assert folder.parent==HERE/'private'
     manifest=json.loads((folder/'proof.json').read_bytes())
     assert manifest['source']==build['source'] and manifest['release']=='9701'
-    assert manifest['textures']==build['textures'] and manifest['monsters']==build['monsters']
+    assert manifest['textures']==build['textures']
+    repo='custom/CustomImportRepo.local/resource.repository'
+    assert manifest['monsters'].keys()==build['monsters'].keys()
+    assert all(value==build['monsters'][k] for k,value in manifest['monsters'].items() if k!=repo)
+    # UI imports carry a new CreationTime on each build. All GUIDs, MD5s and other XML fields must match.
+    def normalized(path,proof):
+        assert sha(path)==proof['monsters'][repo]
+        return re.sub(rb'<CreationTime>[0-9]+</CreationTime>',b'',path.read_bytes())
+    assert normalized(HERE/'private'/('AbyssV017_'+tag)/repo,manifest)==normalized(release/'AbyssV017_9701'/repo,build)
     assert manifest['scene_sha256']==sha(HERE/manifest['scene'])
     assert build['mix']==sha(HERE/'private'/('runner'+tag)/'CampMix.cs')
     dest=REPORT/key
@@ -49,6 +58,7 @@ for key,tag in zip(('route','bench'),sys.argv[1:],strict=True):
         hz,p95,p99,peak=re.search(r'LOAD_END count=30 frames=480 hz=([\d.]+) p95=([\d.]+) p99=([\d.]+) max=([\d.]+)',log).groups()
         assert 29<=float(hz)<=31
         print(hz,p95,p99,peak)
+shutil.copyfile(HERE/'验收9701.md',REPORT/'验收报告.md')
 template=(HERE/'9701.html').read_text('utf8')
 for name in ('options','table','seconds','health','hz','p95','p99','peak'):
     template=template.replace('@'+name+'@',locals()[name])
