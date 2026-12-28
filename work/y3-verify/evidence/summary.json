@@ -1,0 +1,1726 @@
+{
+  "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+  "scene": {
+    "suite.lua": "80f2100171e48e4723ed4aeabaf042412dc3664298fe173aadef0aaedddd981c",
+    "rd_input.lua": "76b81033381f8cf8c9a8f18c06775d3a1c226b9e687565c081ab1b92faf24bf3",
+    "install.py": "a03fd37964553e4e43f86bc7413cced36840262e84e43b734b71a0e02915dda4",
+    "Window.cs": "72542cf83a59b538515d0f27712b8c103c2aa446dbb236915985c868f313e3d3",
+    "Lab.csproj": "f0949704b977b40b08d7fbf8591e81ab9877c36d96f0154bd4af63facea6026f"
+  },
+  "full_stills": {
+    "seconds": 273.0,
+    "unique_images": 28,
+    "image_bytes": 163748080,
+    "pixels": 103219200,
+    "score": {"tp": 1, "fp": 0, "tn": 3, "fn": 0, "unknown_positive": 2, "unknown_negative": 6}
+  },
+  "hybrid": {
+    "seconds": 62.005,
+    "unique_images": 20,
+    "image_bytes": 33347807,
+    "note_bytes": 15389,
+    "pixels": 17824000,
+    "score": {"tp": 3, "fp": 0, "tn": 6, "fn": 0, "unknown_positive": 0, "unknown_negative": 3},
+    "source": {
+      "N1": {
+        "tag": "p0_97a7f221fe7348fd",
+        "images": {"w4.png": "w4.png", "tick-78.png": "b021.png", "tick-81.png": "b022.png", "tick-85.png": "b023.png", "tick-91.png": "b024.png"}
+      },
+      "N2": {
+        "tag": "p0_d2ae6e0048b04816",
+        "images": {"w4.png": "w4.png", "tick-80.png": "b021.png", "tick-84.png": "b022.png", "tick-87.png": "b023.png", "tick-90.png": "b024.png"}
+      },
+      "N3": {
+        "tag": "p0_e844c7b112334a3c",
+        "images": {"w4.png": "w4.png", "tick-78.png": "b021.png", "tick-81.png": "b022.png", "tick-85.png": "b023.png", "tick-91.png": "b025.png"}
+      },
+      "N4": {
+        "tag": "p0_8ecfdff8b67642d8",
+        "images": {"w4.png": "w4.png", "tick-79.png": "b020.png", "tick-82.png": "b021.png", "tick-85.png": "b022.png", "tick-92.png": "b024.png"}
+      }
+    }
+  },
+  "proposed": {"tp": 3, "fp": 0, "tn": 9, "fn": 0, "unknown_positive": 0, "unknown_negative": 0},
+  "additional_runs": {"tp": 3, "fp": 0, "tn": 33, "fn": 0, "unknown_positive": 0, "unknown_negative": 0},
+  "full_diff": {
+    "changes": {
+      "A": [63, 123, 1414, 1414, 1485, 7398, 68],
+      "C": [20, 121, 123, 208, 113, 6320, 109],
+      "D": [0, 121, 110, 859, 0, 703, 68],
+      "P1": [130, 311, 0, 622, 72, 331, 0],
+      "P2": [73, 121, 214, 666, 113, 6288, 68],
+      "P3": [130, 224, 498, 384, 74, 6200, 0],
+      "P4": [63, 121, 311, 449, 357, 6289, 68]
+    },
+    "eligible_pixels": 3679650,
+    "at_full_recall": 859,
+    "thresholds": [
+      {"changed_pixels": 368, "percent": 0.01, "alerts": ["A", "C", "D", "P1", "P2", "P3", "P4"], "tp": 3, "fp": 4},
+      {"changed_pixels": 859, "percent": 0.02334, "alerts": ["A", "C", "D", "P2", "P3", "P4"], "tp": 3, "fp": 3},
+      {"changed_pixels": 3680, "percent": 0.10001, "alerts": ["A", "C", "P2", "P3", "P4"], "tp": 2, "fp": 3},
+      {"changed_pixels": 9199, "percent": 0.25, "alerts": [], "tp": 0, "fp": 0},
+      {"changed_pixels": 18398, "percent": 0.49999, "alerts": [], "tp": 0, "fp": 0},
+      {"changed_pixels": 36796, "percent": 0.99999, "alerts": [], "tp": 0, "fp": 0},
+      {"changed_pixels": 73593, "percent": 2.0, "alerts": [], "tp": 0, "fp": 0},
+      {"changed_pixels": 183982, "percent": 4.99999, "alerts": [], "tp": 0, "fp": 0}
+    ]
+  },
+  "timing": {
+    "legacy": {
+      "n": 5,
+      "min_median_max": {
+        "client_s": [34.754, 36.418, 38.651],
+        "scene_s": [22.767, 24.067, 24.434],
+        "judge_s": [2.425, 2.751, 3.848],
+        "image_bytes": [444685371, 464562794, 484938117],
+        "stored_pixels": [246988800, 258048000, 269107200],
+        "print_ms": [1885, 1984, 2402],
+        "encode_ms": [8984, 9279, 10629],
+        "files": [67, 70, 73],
+        "paired": [7, 7, 7],
+        "legacy_polls": [53, 56, 59],
+        "burst": [0, 0, 0]
+      }
+    },
+    "paired": {
+      "n": 5,
+      "min_median_max": {
+        "client_s": [31.832, 33.487, 33.886],
+        "scene_s": [20.467, 20.767, 21.134],
+        "judge_s": [1.811, 1.991, 2.475],
+        "image_bytes": [97871975, 98252993, 98274287],
+        "stored_pixels": [56588350, 56787500, 56787500],
+        "print_ms": [945, 1032, 1075],
+        "encode_ms": [1290, 1350, 1529],
+        "files": [64, 66, 66],
+        "paired": [7, 7, 7],
+        "legacy_polls": [0, 0, 0],
+        "burst": [24, 25, 26]
+      }
+    },
+    "fast": {
+      "n": 5,
+      "min_median_max": {
+        "client_s": [30.81, 32.132, 35.626],
+        "scene_s": [18.634, 18.834, 20.134],
+        "judge_s": [0.775, 0.831, 1.022],
+        "image_bytes": [34651477, 35843063, 37036420],
+        "stored_pixels": [19690150, 20287600, 20885050],
+        "print_ms": [1037, 1143, 1265],
+        "encode_ms": [612, 666, 744],
+        "files": [54, 60, 66],
+        "paired": [2, 2, 2],
+        "legacy_polls": [0, 0, 0],
+        "burst": [19, 22, 25]
+      }
+    }
+  },
+  "runs": {
+    "A": {
+      "schema": 1,
+      "tag": "p0_d2ae6e0048b04816",
+      "status": "failed",
+      "mode": "paired",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "3549fb84e558fd82d013bcabbf3d223f9458c72e1fc7fbc932ef38da5234450d",
+      "checks": 242,
+      "failures": {
+        "label": {
+          "observed": [
+            {"text_x": 1476.05, "text_y": 636.08, "bar_y": 639.14, "overlap_y": 16.83, "ink_inside": 202, "ink": 202, "green": 883},
+            {"text_x": 1465.36, "text_y": 503.73, "bar_y": 506.79, "overlap_y": 16.83, "ink_inside": 192, "ink": 192, "green": 777}
+          ],
+          "expected": "no text inside HP track"
+        }
+      },
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 36528, "scans": 377, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1441.6,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 636.08, "bar_y": 639.14, "overlap_y": 16.83, "ink_inside": 202, "ink": 202, "green": 883},
+          {"text_x": 1465.36, "text_y": 503.73, "bar_y": 506.79, "overlap_y": 16.83, "ink_inside": 192, "ink": 192, "green": 777}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 20.78, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 20.2,
+        "hit": 20.7,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 98,
+        "repeat_ids": [67],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.004,
+        "walk_frames": 12,
+        "walk_max_offset_px": 14.0,
+        "attack_frame_mad": [25.05, 28.03, 17.72, 43.28],
+        "wrong_direction_samples": [],
+        "window_views": [
+          {"id": "b020", "sample": 77, "head_x": -56.0, "t": 20.2, "yaw": -84.53},
+          {"id": "b021", "sample": 80, "head_x": -68.0, "t": 20.3, "yaw": -84.53},
+          {"id": "b022", "sample": 84, "head_x": -68.0, "t": 20.433, "yaw": -84.53},
+          {"id": "b023", "sample": 87, "head_x": -42.0, "t": 20.533, "yaw": -84.53},
+          {"id": "b024", "sample": 90, "head_x": -65.5, "t": 20.633, "yaw": -84.53},
+          {"id": "b025", "sample": 94, "head_x": -64.0, "t": 20.767, "yaw": -84.53},
+          {"id": "b026", "sample": 97, "head_x": -66.0, "t": 20.867, "yaw": -84.53}
+        ]
+      },
+      "images": {
+        "image_bytes": 98685096,
+        "stored_pixels": 56986650,
+        "files": 68,
+        "legacy_polls": 0,
+        "paired": 7,
+        "pair_mad": {"1": 0.0, "2": 0.0052, "3": 0.0039, "4": 0.0041, "5": 0.0, "6": 0.0139, "7": 0.0},
+        "burst": 26,
+        "unpaired_boundary": ["b027"],
+        "print_ms": 941,
+        "encode_ms": 1193
+      },
+      "timing": {"prepare_s": 2.396, "client_s": 31.77, "scene_s": 20.867, "judge_s": 2.186},
+      "code": "A",
+      "truth": "label",
+      "artifact_hash": "b1698d0ed125b73486061ef1baa5d8af26b82f4e21f59f4b8e96ef7d4d50d59f",
+      "script_log_hash": "43ba1a38167a46cd466dcc991fa7386b52587ba2c8961e2a686eca6acdda5450"
+    },
+    "B": {
+      "schema": 1,
+      "tag": "p0_97a7f221fe7348fd",
+      "status": "review",
+      "mode": "paired",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "99872383e19ef111734b3bcf0540d6d1ac9a8b6ef2431f7f345d25814800865f",
+      "checks": 242,
+      "failures": {},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 51888, "scans": 368, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1441.6,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 14.43, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 20.1,
+        "hit": 20.6,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 98,
+        "repeat_ids": [69],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.003,
+        "walk_frames": 12,
+        "walk_max_offset_px": 12.0,
+        "attack_frame_mad": [27.77, 20.96],
+        "wrong_direction_samples": [],
+        "window_views": [
+          {"id": "b021", "sample": 78, "head_x": -45.5, "t": 20.167, "yaw": -84.82},
+          {"id": "b022", "sample": 81, "head_x": -40.5, "t": 20.267, "yaw": -84.82},
+          {"id": "b023", "sample": 85, "head_x": -38.0, "t": 20.4, "yaw": -84.82},
+          {"id": "b024", "sample": 91, "head_x": -60.0, "t": 20.6, "yaw": -84.82},
+          {"id": "b025", "sample": 96, "head_x": -57.5, "t": 20.767, "yaw": -84.82}
+        ]
+      },
+      "images": {
+        "image_bytes": 98252993,
+        "stored_pixels": 56787500,
+        "files": 66,
+        "legacy_polls": 0,
+        "paired": 7,
+        "pair_mad": {"1": 0.0, "2": 0.0058, "3": 0.0068, "4": 0.0, "5": 0.0011, "6": 0.0196, "7": 0.0012},
+        "burst": 25,
+        "unpaired_boundary": ["b026"],
+        "print_ms": 945,
+        "encode_ms": 1350
+      },
+      "timing": {"prepare_s": 2.387, "client_s": 31.832, "scene_s": 20.767, "judge_s": 1.844},
+      "code": "B",
+      "truth": "none",
+      "artifact_hash": "91715445d25a67faa4843025d80c00dcaf0dba1dcef847a7624c8b25ca312a18",
+      "script_log_hash": "531d5f2b82220bf23f43229eceeaede7a7b5fc19e744304788e2e15dc38c04d7"
+    },
+    "C": {
+      "schema": 1,
+      "tag": "p0_8ecfdff8b67642d8",
+      "status": "failed",
+      "mode": "paired",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "f8a8f9f2038dae50b7838ca88ae8e221717912a848e2758403f2bff5982aa585",
+      "checks": 242,
+      "failures": {
+        "hitbox": {"observed": {"wood": "6", "selected": "hero", "asset": "-", "a": "__####", "socket": "-"}, "expected": "edge opens slot 3 on asset 1 at a cost of 6"}
+      },
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 20560, "scans": 370, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 6,
+        "after_retry": 0,
+        "edge_selected": "hero",
+        "drift_cm": 1377.7,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 20.78, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 20.1,
+        "hit": 20.6,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 97,
+        "repeat_ids": [70],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.004,
+        "walk_frames": 12,
+        "walk_max_offset_px": 14.0,
+        "attack_frame_mad": [25.88, 22.73, 41.49],
+        "wrong_direction_samples": [],
+        "window_views": [
+          {"id": "b020", "sample": 79, "head_x": -53.0, "t": 20.167, "yaw": -84.53},
+          {"id": "b021", "sample": 82, "head_x": -47.0, "t": 20.267, "yaw": -84.53},
+          {"id": "b022", "sample": 85, "head_x": -42.0, "t": 20.367, "yaw": -84.53},
+          {"id": "b023", "sample": 89, "head_x": -62.5, "t": 20.5, "yaw": -84.53},
+          {"id": "b024", "sample": 92, "head_x": -67.0, "t": 20.6, "yaw": -84.53},
+          {"id": "b025", "sample": 96, "head_x": -66.5, "t": 20.733, "yaw": -84.53}
+        ]
+      },
+      "images": {
+        "image_bytes": 98271337,
+        "stored_pixels": 56787500,
+        "files": 66,
+        "legacy_polls": 0,
+        "paired": 7,
+        "pair_mad": {"1": 0.0015, "2": 0.0039, "3": 0.0022, "4": 0.004, "5": 0.0031, "6": 0.0, "7": 0.001},
+        "burst": 25,
+        "unpaired_boundary": ["b026"],
+        "print_ms": 1023,
+        "encode_ms": 1209
+      },
+      "timing": {"prepare_s": 2.686, "client_s": 31.407, "scene_s": 20.734, "judge_s": 1.721},
+      "code": "C",
+      "truth": "hitbox",
+      "artifact_hash": "7911dd44246d11688f75c34e760441fffce26e1c53e14c57e6039f2621783332",
+      "script_log_hash": "a72aceae8c67d51964aefc2f5a6f36e2a290295815f2835e0b0edc7452e8cc1e"
+    },
+    "D": {
+      "schema": 1,
+      "tag": "p0_e844c7b112334a3c",
+      "status": "failed",
+      "mode": "paired",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "8b443df49761b0b44e8d6ac1b00d28c349a58fe37500922cce74daab267dbec3",
+      "checks": 242,
+      "failures": {"turn": {"observed": 180.0, "expected": "<=15 degrees during target lock"}},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 50916, "scans": 371, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1379.4,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 14.43, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 20.3,
+        "hit": 20.8,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 97,
+        "repeat_ids": [64],
+        "max_step_cm": 11.5,
+        "max_error_deg": 179.997,
+        "walk_frames": 13,
+        "walk_max_offset_px": 17.0,
+        "attack_frame_mad": [28.62, 15.64, 37.22],
+        "wrong_direction_samples": [79, 80, 81, 82, 83, 84, 85, 86, 87],
+        "window_views": [
+          {"id": "b021", "sample": 78, "head_x": -47.0, "t": 20.367, "yaw": -84.82},
+          {"id": "b022", "sample": 81, "head_x": 27.0, "t": 20.467, "yaw": 95.18},
+          {"id": "b023", "sample": 85, "head_x": 21.0, "t": 20.6, "yaw": 95.18},
+          {"id": "b024", "sample": 88, "head_x": 50.0, "t": 20.7, "yaw": -84.82},
+          {"id": "b025", "sample": 91, "head_x": -60.0, "t": 20.8, "yaw": -84.82},
+          {"id": "b026", "sample": 94, "head_x": -58.0, "t": 20.9, "yaw": -84.82},
+          {"id": "b027", "sample": 97, "head_x": -54.0, "t": 21.0, "yaw": -84.82}
+        ]
+      },
+      "images": {
+        "image_bytes": 99074838,
+        "stored_pixels": 57185800,
+        "files": 70,
+        "legacy_polls": 0,
+        "paired": 7,
+        "pair_mad": {"1": 0.0, "2": 0.0021, "3": 0.0021, "4": 0.0, "5": 0.0025, "6": 0.0235, "7": 0.0012},
+        "burst": 27,
+        "unpaired_boundary": ["b028"],
+        "print_ms": 966,
+        "encode_ms": 1194
+      },
+      "timing": {"prepare_s": 2.505, "client_s": 31.343, "scene_s": 20.934, "judge_s": 1.921},
+      "code": "D",
+      "truth": "turn",
+      "artifact_hash": "4add48d81351078c5e7450a6655094e70527803ce9f7fbf19aa7585e531856a9",
+      "script_log_hash": "ba7d94bb5cd42626f93ea27bae0459f736f31b4fba0153ba9732840c841512f9"
+    },
+    "F1": {
+      "schema": 1,
+      "tag": "p0_fb01e3f3f3284a74",
+      "status": "review",
+      "mode": "fast",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "1b19fb95d39579b7b8cc3037bb9ea52b9520abdf5fd714ac971200f6f441c0e4",
+      "checks": 242,
+      "failures": {},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 42472, "scans": 380, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1441.6,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 20.78, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 18.4,
+        "hit": 18.9,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 98,
+        "repeat_ids": [74],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.004,
+        "walk_frames": 10,
+        "walk_max_offset_px": 12.0,
+        "attack_frame_mad": [27.35, 29.76, 42.93],
+        "wrong_direction_samples": [],
+        "window_views": [
+          {"id": "b017", "sample": 77, "head_x": -62.0, "t": 18.4, "yaw": -84.53},
+          {"id": "b018", "sample": 82, "head_x": -49.5, "t": 18.567, "yaw": -84.53},
+          {"id": "b019", "sample": 86, "head_x": -42.0, "t": 18.7, "yaw": -84.53},
+          {"id": "b020", "sample": 89, "head_x": -64.5, "t": 18.8, "yaw": -84.53},
+          {"id": "b021", "sample": 94, "head_x": -66.0, "t": 18.967, "yaw": -84.53},
+          {"id": "b022", "sample": 98, "head_x": -69.0, "t": 19.1, "yaw": -84.53}
+        ]
+      },
+      "images": {
+        "image_bytes": 35842951,
+        "stored_pixels": 20287600,
+        "files": 60,
+        "legacy_polls": 0,
+        "paired": 2,
+        "pair_mad": {"1": 0.0018, "7": 0.0},
+        "burst": 22,
+        "unpaired_boundary": ["b023"],
+        "print_ms": 1258,
+        "encode_ms": 612
+      },
+      "timing": {"prepare_s": 3.594, "client_s": 32.646, "scene_s": 18.634, "judge_s": 0.793},
+      "code": "F1",
+      "truth": "none",
+      "artifact_hash": "e82dd2dfe507c101fc16e0342dc467076789c97bee792f952ecb6b0417c30bc8",
+      "script_log_hash": "0f026af9a57174b82a8abecc978cc9468e0ded8a928a0b4e5db7f554a46c50ec"
+    },
+    "L1": {
+      "schema": 1,
+      "tag": "p0_caebaa2c7ec54c1f",
+      "status": "timing_only",
+      "mode": "legacy",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "37e727930d5ca91ce92bc2d86990d3445626d0059656b4859d91c3781318279d",
+      "checks": 239,
+      "failures": {},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 47404, "scans": 305, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1321.0,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 14.43, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 23.7,
+        "hit": 24.2,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 98,
+        "repeat_ids": [3],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.003,
+        "walk_frames": 0,
+        "walk_max_offset_px": null,
+        "attack_frame_mad": [],
+        "wrong_direction_samples": [],
+        "window_views": []
+      },
+      "images": {
+        "image_bytes": 478120366,
+        "stored_pixels": 265420800,
+        "files": 72,
+        "legacy_polls": 58,
+        "paired": 7,
+        "pair_mad": {"1": 0.0, "2": 0.0151, "3": 0.0056, "4": 0.0029, "5": 0.0, "6": 0.0396, "7": 0.0012},
+        "burst": 0,
+        "unpaired_boundary": [],
+        "print_ms": 2402,
+        "encode_ms": 10629
+      },
+      "timing": {"prepare_s": 2.806, "client_s": 38.309, "scene_s": 24.367, "judge_s": 2.542},
+      "code": "L1",
+      "truth": "none",
+      "artifact_hash": "6f15b7725c176c376b40d496e1332bb3675157fb85e994620e9e48369f5fd273",
+      "script_log_hash": "ffbaad9cae22572923f3b3256db6870ff476e561c83c8a7b6d2b9def1d91dfcb"
+    },
+    "L2": {
+      "schema": 1,
+      "tag": "p0_146a13f65004445e",
+      "status": "timing_only",
+      "mode": "legacy",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "c5733ca281db75d4fd3a310c1bf7e5f0f409ea8e882ea4a8a8754957c82e3463",
+      "checks": 239,
+      "failures": {},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 17300, "scans": 299, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1572.6,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 14.43, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 22.1,
+        "hit": 22.6,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 97,
+        "repeat_ids": [53],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.003,
+        "walk_frames": 0,
+        "walk_max_offset_px": null,
+        "attack_frame_mad": [],
+        "wrong_direction_samples": [],
+        "window_views": []
+      },
+      "images": {
+        "image_bytes": 444685371,
+        "stored_pixels": 246988800,
+        "files": 67,
+        "legacy_polls": 53,
+        "paired": 7,
+        "pair_mad": {"1": 0.0, "2": 0.0197, "3": 0.006, "4": 0.0, "5": 0.0009, "6": 0.0228, "7": 0.018},
+        "burst": 0,
+        "unpaired_boundary": [],
+        "print_ms": 1984,
+        "encode_ms": 8999
+      },
+      "timing": {"prepare_s": 2.768, "client_s": 35.12, "scene_s": 22.767, "judge_s": 2.425},
+      "code": "L2",
+      "truth": "none",
+      "artifact_hash": "5c250ee4e0bb993e00760454534783fabe1617316db6878007a33189d8eafc53",
+      "script_log_hash": "68d2bd19a88b64ddfa991e057300c8d62af7816f9ed9cb4c166910cb70a4e256"
+    },
+    "F2": {
+      "schema": 1,
+      "tag": "p0_c526766128c84f0e",
+      "status": "review",
+      "mode": "fast",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "654aedf615f13ee90c4fa30ceb94e976261ea4f0397bb24f6999832c4b5d4204",
+      "checks": 242,
+      "failures": {},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 35796, "scans": 367, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1445.3,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 20.78, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 18.6,
+        "hit": 19.1,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 99,
+        "repeat_ids": [18],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.004,
+        "walk_frames": 12,
+        "walk_max_offset_px": 14.0,
+        "attack_frame_mad": [25.22, 25.27, 41.55],
+        "wrong_direction_samples": [],
+        "window_views": [
+          {"id": "b020", "sample": 80, "head_x": -68.0, "t": 18.667, "yaw": -84.53},
+          {"id": "b021", "sample": 83, "head_x": -68.5, "t": 18.767, "yaw": -84.53},
+          {"id": "b022", "sample": 86, "head_x": -42.0, "t": 18.867, "yaw": -84.53},
+          {"id": "b023", "sample": 90, "head_x": -63.0, "t": 19.0, "yaw": -84.53},
+          {"id": "b024", "sample": 94, "head_x": -67.0, "t": 19.133, "yaw": -84.53},
+          {"id": "b025", "sample": 97, "head_x": -66.0, "t": 19.233, "yaw": -84.53}
+        ]
+      },
+      "images": {
+        "image_bytes": 37020233,
+        "stored_pixels": 20885050,
+        "files": 66,
+        "legacy_polls": 0,
+        "paired": 2,
+        "pair_mad": {"1": 0.0032, "7": 0.0011},
+        "burst": 25,
+        "unpaired_boundary": ["b026"],
+        "print_ms": 1037,
+        "encode_ms": 630
+      },
+      "timing": {"prepare_s": 2.6, "client_s": 30.81, "scene_s": 18.8, "judge_s": 0.775},
+      "code": "F2",
+      "truth": "none",
+      "artifact_hash": "19a8578768dbfadca2e42c5d197b6aba2d4fdec6cb6aeab1fb564459fa673077",
+      "script_log_hash": "f7107d89eb990879a860b66139262b17b5f81d8b94d62648a815c85dccb452eb"
+    },
+    "L3": {
+      "schema": 1,
+      "tag": "p0_586c854f665a4c08",
+      "status": "timing_only",
+      "mode": "legacy",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "c3af17478011a00af58c3c2a5257ea849a214a1e164301afb1667453d762f140",
+      "checks": 239,
+      "failures": {},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 45596, "scans": 303, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1520.9,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 14.43, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 23.8,
+        "hit": 24.3,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 97,
+        "repeat_ids": [50],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.003,
+        "walk_frames": 0,
+        "walk_max_offset_px": null,
+        "attack_frame_mad": [],
+        "wrong_direction_samples": [],
+        "window_views": []
+      },
+      "images": {
+        "image_bytes": 484938117,
+        "stored_pixels": 269107200,
+        "files": 73,
+        "legacy_polls": 59,
+        "paired": 7,
+        "pair_mad": {"1": 0.004, "2": 0.0052, "3": 0.0, "4": 0.0068, "5": 0.0044, "6": 0.0414, "7": 0.0169},
+        "burst": 0,
+        "unpaired_boundary": [],
+        "print_ms": 2124,
+        "encode_ms": 9972
+      },
+      "timing": {"prepare_s": 3.468, "client_s": 36.418, "scene_s": 24.434, "judge_s": 2.907},
+      "code": "L3",
+      "truth": "none",
+      "artifact_hash": "7324acb6f2bddfe046fbc8726367b4b757e86b65cec5a13db86b5b7ac90f8ce4",
+      "script_log_hash": "8c2835f960a77c16ee2b78a591a7608d942776160b14a44036fe3da0f899a52f"
+    },
+    "F3": {
+      "schema": 1,
+      "tag": "p0_4de97ee6df554e6a",
+      "status": "review",
+      "mode": "fast",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "912b80d117d9cd704737ee3d7ca5a0bf64fdb621e2463e7cc2705ad8d611d282",
+      "checks": 242,
+      "failures": {},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 43296, "scans": 361, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1381.3,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 20.78, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 18.6,
+        "hit": 19.1,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 99,
+        "repeat_ids": [17],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.004,
+        "walk_frames": 9,
+        "walk_max_offset_px": 12.0,
+        "attack_frame_mad": [25.57, 28.24, 43.12],
+        "wrong_direction_samples": [],
+        "window_views": [
+          {"id": "b017", "sample": 77, "head_x": -68.0, "t": 18.6, "yaw": -84.53},
+          {"id": "b018", "sample": 82, "head_x": -69.0, "t": 18.767, "yaw": -84.53},
+          {"id": "b019", "sample": 85, "head_x": -44.0, "t": 18.867, "yaw": -84.53},
+          {"id": "b020", "sample": 90, "head_x": -66.0, "t": 19.033, "yaw": -84.53},
+          {"id": "b021", "sample": 94, "head_x": -66.5, "t": 19.167, "yaw": -84.53},
+          {"id": "b022", "sample": 99, "head_x": -70.0, "t": 19.333, "yaw": -84.53}
+        ]
+      },
+      "images": {
+        "image_bytes": 35843063,
+        "stored_pixels": 20287600,
+        "files": 60,
+        "legacy_polls": 0,
+        "paired": 2,
+        "pair_mad": {"1": 0.0029, "7": 0.0016},
+        "burst": 22,
+        "unpaired_boundary": ["b023"],
+        "print_ms": 1265,
+        "encode_ms": 666
+      },
+      "timing": {"prepare_s": 3.149, "client_s": 31.471, "scene_s": 18.834, "judge_s": 0.831},
+      "code": "F3",
+      "truth": "none",
+      "artifact_hash": "5b8cb6f39f02786201012c7470675a24d873850c350f35d7c04693896fb38a76",
+      "script_log_hash": "a1628d1079589b432d396795d98d54b2d4dba2b30f0e393afaf68545252721fe"
+    },
+    "P1": {
+      "schema": 1,
+      "tag": "p0_5d5c0253bc894265",
+      "status": "review",
+      "mode": "paired",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "142a317686531198a624651c6453f5365f368c91533ceb7caaea3a2c70977eb3",
+      "checks": 242,
+      "failures": {},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 17856, "scans": 397, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1445.3,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 14.43, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 20.0,
+        "hit": 20.5,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 97,
+        "repeat_ids": [21],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.003,
+        "walk_frames": 12,
+        "walk_max_offset_px": 12.0,
+        "attack_frame_mad": [22.85, 27.33, 10.27, 39.78],
+        "wrong_direction_samples": [],
+        "window_views": [
+          {"id": "b019", "sample": 76, "head_x": -43.0, "t": 20.0, "yaw": -84.82},
+          {"id": "b020", "sample": 79, "head_x": -46.0, "t": 20.1, "yaw": -84.82},
+          {"id": "b021", "sample": 83, "head_x": -40.5, "t": 20.233, "yaw": -84.82},
+          {"id": "b022", "sample": 86, "head_x": -42.5, "t": 20.333, "yaw": -84.82},
+          {"id": "b023", "sample": 90, "head_x": -61.0, "t": 20.467, "yaw": -84.82},
+          {"id": "b024", "sample": 93, "head_x": -58.0, "t": 20.567, "yaw": -84.82},
+          {"id": "b025", "sample": 97, "head_x": -54.0, "t": 20.7, "yaw": -84.82}
+        ]
+      },
+      "images": {
+        "image_bytes": 98269123,
+        "stored_pixels": 56787500,
+        "files": 66,
+        "legacy_polls": 0,
+        "paired": 7,
+        "pair_mad": {"1": 0.0072, "2": 0.0, "3": 0.0051, "4": 0.0017, "5": 0.0038, "6": 0.0167, "7": 0.0056},
+        "burst": 25,
+        "unpaired_boundary": ["b026"],
+        "print_ms": 1032,
+        "encode_ms": 1290
+      },
+      "timing": {"prepare_s": 4.12, "client_s": 33.886, "scene_s": 20.634, "judge_s": 2.392},
+      "code": "P1",
+      "truth": "none",
+      "artifact_hash": "4e4fc698a992e7a60485f0e783b3d797cb675ab1f3d91fa6ce0f9f0a8ff1f7b2",
+      "script_log_hash": "20bac3cc084dd46caa609abe484390c185c2f7d48c40af762771c5e3be2940b3"
+    },
+    "FT": {
+      "schema": 1,
+      "tag": "p0_9915f3333c90477c",
+      "status": "failed",
+      "mode": "fast",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "e3aa9a934885c71a1ca4772b2650137c86795454c5abef8e960b93a14177e7c1",
+      "checks": 242,
+      "failures": {"turn": {"observed": 180.0, "expected": "<=15 degrees during target lock"}},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 50608, "scans": 363, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1445.3,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 20.78, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 19.0,
+        "hit": 19.5,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 99,
+        "repeat_ids": [9],
+        "max_step_cm": 11.5,
+        "max_error_deg": 179.996,
+        "walk_frames": 12,
+        "walk_max_offset_px": 14.0,
+        "attack_frame_mad": [28.82, 13.78, 39.09],
+        "wrong_direction_samples": [81, 82, 83, 84, 85, 86, 87, 88, 89],
+        "window_views": [
+          {"id": "b020", "sample": 80, "head_x": -68.5, "t": 19.067, "yaw": -84.53},
+          {"id": "b021", "sample": 83, "head_x": 21.0, "t": 19.167, "yaw": 95.47},
+          {"id": "b022", "sample": 88, "head_x": 18.0, "t": 19.333, "yaw": 95.47},
+          {"id": "b023", "sample": 92, "head_x": -65.0, "t": 19.467, "yaw": -84.53},
+          {"id": "b024", "sample": 95, "head_x": -65.0, "t": 19.567, "yaw": -84.53},
+          {"id": "b025", "sample": 98, "head_x": -68.0, "t": 19.667, "yaw": -84.53}
+        ]
+      },
+      "images": {
+        "image_bytes": 37041810,
+        "stored_pixels": 20885050,
+        "files": 66,
+        "legacy_polls": 0,
+        "paired": 2,
+        "pair_mad": {"1": 0.0041, "7": 0.0},
+        "burst": 25,
+        "unpaired_boundary": ["b026"],
+        "print_ms": 1090,
+        "encode_ms": 606
+      },
+      "timing": {"prepare_s": 2.796, "client_s": 30.621, "scene_s": 19.2, "judge_s": 0.899},
+      "code": "FT",
+      "truth": "turn",
+      "artifact_hash": "48225657ec9144df62473c216db86a132115efa8f17c4f14197c329599108183",
+      "script_log_hash": "8e9145c727f6f1078ddfc93879a0a282af6bdd5774c697c16c8dc5a27f151750"
+    },
+    "P2": {
+      "schema": 1,
+      "tag": "p0_7fdc8628671144d2",
+      "status": "review",
+      "mode": "paired",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "d5270b308714ea3cbc0a29953cfe6e8275bb77d074a80688d1013a0938d641ce",
+      "checks": 242,
+      "failures": {},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 52092, "scans": 394, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1382.4,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 20.78, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 20.2,
+        "hit": 20.7,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 98,
+        "repeat_ids": [66],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.004,
+        "walk_frames": 11,
+        "walk_max_offset_px": 13.0,
+        "attack_frame_mad": [21.99, 28.7, 40.23],
+        "wrong_direction_samples": [],
+        "window_views": [
+          {"id": "b019", "sample": 78, "head_x": -68.5, "t": 20.233, "yaw": -84.53},
+          {"id": "b020", "sample": 81, "head_x": -48.0, "t": 20.333, "yaw": -84.53},
+          {"id": "b021", "sample": 85, "head_x": -43.5, "t": 20.467, "yaw": -84.53},
+          {"id": "b022", "sample": 88, "head_x": -65.0, "t": 20.567, "yaw": -84.53},
+          {"id": "b023", "sample": 92, "head_x": -66.0, "t": 20.7, "yaw": -84.53},
+          {"id": "b024", "sample": 95, "head_x": -67.5, "t": 20.8, "yaw": -84.53}
+        ]
+      },
+      "images": {
+        "image_bytes": 97874394,
+        "stored_pixels": 56588350,
+        "files": 64,
+        "legacy_polls": 0,
+        "paired": 7,
+        "pair_mad": {"1": 0.0015, "2": 0.0098, "3": 0.004, "4": 0.0034, "5": 0.0042, "6": 0.018, "7": 0.0029},
+        "burst": 24,
+        "unpaired_boundary": ["b025"],
+        "print_ms": 1054,
+        "encode_ms": 1344
+      },
+      "timing": {"prepare_s": 2.918, "client_s": 33.487, "scene_s": 20.834, "judge_s": 1.811},
+      "code": "P2",
+      "truth": "none",
+      "artifact_hash": "e63c4785457ad6beb2880e3277e83f95b974907606e763e8f978fb219624781a",
+      "script_log_hash": "ef06ae347ccede65f9be28cad1a873c20e9730515cf7a22dd10b308e648f9dba"
+    },
+    "FH": {
+      "schema": 1,
+      "tag": "p0_54f2e70f913d4d8f",
+      "status": "failed",
+      "mode": "fast",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "c68e6cb52b9f786334ab4945ce11f21231cd4cf76bdd074e6b1cca34dde1efa9",
+      "checks": 242,
+      "failures": {
+        "hitbox": {"observed": {"wood": "6", "selected": "hero", "asset": "-", "a": "__####", "socket": "-"}, "expected": "edge opens slot 3 on asset 1 at a cost of 6"}
+      },
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 17144, "scans": 389, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 6,
+        "after_retry": 0,
+        "edge_selected": "hero",
+        "drift_cm": 1505.6,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 20.78, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 18.7,
+        "hit": 19.2,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 99,
+        "repeat_ids": [14],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.004,
+        "walk_frames": 11,
+        "walk_max_offset_px": 11.0,
+        "attack_frame_mad": [23.2, 27.88, 41.78],
+        "wrong_direction_samples": [],
+        "window_views": [
+          {"id": "b018", "sample": 78, "head_x": -69.0, "t": 18.733, "yaw": -84.53},
+          {"id": "b019", "sample": 81, "head_x": -69.0, "t": 18.833, "yaw": -84.53},
+          {"id": "b020", "sample": 85, "head_x": -42.0, "t": 18.967, "yaw": -84.53},
+          {"id": "b021", "sample": 89, "head_x": -63.5, "t": 19.1, "yaw": -84.53},
+          {"id": "b022", "sample": 93, "head_x": -65.0, "t": 19.233, "yaw": -84.53},
+          {"id": "b023", "sample": 97, "head_x": -65.0, "t": 19.367, "yaw": -84.53}
+        ]
+      },
+      "images": {
+        "image_bytes": 36242777,
+        "stored_pixels": 20486750,
+        "files": 62,
+        "legacy_polls": 0,
+        "paired": 2,
+        "pair_mad": {"1": 0.0028, "7": 0.0025},
+        "burst": 23,
+        "unpaired_boundary": ["b024"],
+        "print_ms": 1120,
+        "encode_ms": 656
+      },
+      "timing": {"prepare_s": 4.529, "client_s": 32.884, "scene_s": 18.934, "judge_s": 0.965},
+      "code": "FH",
+      "truth": "hitbox",
+      "artifact_hash": "afd3234bd24d70b169939b2f2a3a2c80f24257e4fca1b41ce288cc2d10b5f074",
+      "script_log_hash": "fc20108928c262409b97b586ed4ce5c5a544060f29a0da9d8c2ec66bb146bec0"
+    },
+    "FL": {
+      "schema": 1,
+      "tag": "p0_4c6e9c550c3642a4",
+      "status": "failed",
+      "mode": "fast",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "21c352ab638b050096011a879e783b6f1191512c6170cafa659ab765ad5584cb",
+      "checks": 242,
+      "failures": {
+        "label": {
+          "observed": [
+            {"text_x": 1476.05, "text_y": 636.08, "bar_y": 639.14, "overlap_y": 16.83, "ink_inside": 202, "ink": 202, "green": 883},
+            {"text_x": 1465.36, "text_y": 503.73, "bar_y": 506.79, "overlap_y": 16.83, "ink_inside": 192, "ink": 192, "green": 777}
+          ],
+          "expected": "no text inside HP track"
+        }
+      },
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 49108, "scans": 380, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1437.8,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 636.08, "bar_y": 639.14, "overlap_y": 16.83, "ink_inside": 202, "ink": 202, "green": 883},
+          {"text_x": 1465.36, "text_y": 503.73, "bar_y": 506.79, "overlap_y": 16.83, "ink_inside": 192, "ink": 192, "green": 777}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 20.78, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 18.7,
+        "hit": 19.2,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 98,
+        "repeat_ids": [65],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.004,
+        "walk_frames": 12,
+        "walk_max_offset_px": 12.0,
+        "attack_frame_mad": [25.63, 26.83, 40.25],
+        "wrong_direction_samples": [],
+        "window_views": [
+          {"id": "b020", "sample": 77, "head_x": -68.5, "t": 18.7, "yaw": -84.53},
+          {"id": "b021", "sample": 82, "head_x": -68.5, "t": 18.867, "yaw": -84.53},
+          {"id": "b022", "sample": 85, "head_x": -45.0, "t": 18.967, "yaw": -84.53},
+          {"id": "b023", "sample": 88, "head_x": -65.0, "t": 19.067, "yaw": -84.53},
+          {"id": "b024", "sample": 92, "head_x": -66.0, "t": 19.2, "yaw": -84.53},
+          {"id": "b025", "sample": 95, "head_x": -64.0, "t": 19.3, "yaw": -84.53},
+          {"id": "b026", "sample": 98, "head_x": -70.0, "t": 19.4, "yaw": -84.53}
+        ]
+      },
+      "images": {
+        "image_bytes": 37055884,
+        "stored_pixels": 20885050,
+        "files": 66,
+        "legacy_polls": 0,
+        "paired": 2,
+        "pair_mad": {"1": 0.0017, "7": 0.0004},
+        "burst": 26,
+        "unpaired_boundary": [],
+        "print_ms": 952,
+        "encode_ms": 594
+      },
+      "timing": {"prepare_s": 3.548, "client_s": 31.717, "scene_s": 18.9, "judge_s": 0.677},
+      "code": "FL",
+      "truth": "label",
+      "artifact_hash": "f77200c806cbffcc3aaa8f1c7be77355e27dbe9aeef630a51fee044252e48f90",
+      "script_log_hash": "e46f59e828c8dd4e2f7c93c23914fcdd0b518cb98413a7db7e0a0d4d455ffdd9"
+    },
+    "P3": {
+      "schema": 1,
+      "tag": "p0_a559152bb4b743c4",
+      "status": "review",
+      "mode": "paired",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "ac7f3ea9dafffa41c6433d82f43fd8d06ca20756ff5b0a4a604cfdeb6aedb1ac",
+      "checks": 242,
+      "failures": {},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 46716, "scans": 400, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1437.8,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 20.78, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 19.8,
+        "hit": 20.3,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 99,
+        "repeat_ids": [79],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.004,
+        "walk_frames": 11,
+        "walk_max_offset_px": 15.0,
+        "attack_frame_mad": [24.72, 25.32, 41.75],
+        "wrong_direction_samples": [],
+        "window_views": [
+          {"id": "b019", "sample": 78, "head_x": -68.0, "t": 19.867, "yaw": -84.53},
+          {"id": "b020", "sample": 81, "head_x": -69.0, "t": 19.933, "yaw": -84.53},
+          {"id": "b021", "sample": 85, "head_x": -42.0, "t": 20.067, "yaw": -84.53},
+          {"id": "b022", "sample": 89, "head_x": -64.0, "t": 20.2, "yaw": -84.53},
+          {"id": "b023", "sample": 93, "head_x": -66.0, "t": 20.333, "yaw": -84.53},
+          {"id": "b024", "sample": 96, "head_x": -66.5, "t": 20.433, "yaw": -84.53}
+        ]
+      },
+      "images": {
+        "image_bytes": 97871975,
+        "stored_pixels": 56588350,
+        "files": 64,
+        "legacy_polls": 0,
+        "paired": 7,
+        "pair_mad": {"1": 0.0033, "2": 0.0053, "3": 0.0026, "4": 0.0061, "5": 0.0, "6": 0.0192, "7": 0.0},
+        "burst": 24,
+        "unpaired_boundary": ["b025"],
+        "print_ms": 1075,
+        "encode_ms": 1529
+      },
+      "timing": {"prepare_s": 2.852, "client_s": 33.705, "scene_s": 20.467, "judge_s": 1.991},
+      "code": "P3",
+      "truth": "none",
+      "artifact_hash": "18f6742d650c1bc3258906200ec60eeb1847597741b9fffa532194df53919384",
+      "script_log_hash": "127a94653f6ea63eb60df15e095f51e2ea0df802ea6e449c7383340fe925a5bc"
+    },
+    "F4": {
+      "schema": 1,
+      "tag": "p0_db1fdb03c4044cff",
+      "status": "review",
+      "mode": "fast",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "771c0d26e8c32d7bcaf719cb7729efaef9cf10123e440232bb34b18270f27f50",
+      "checks": 242,
+      "failures": {},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 29968, "scans": 385, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1490.8,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 20.78, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 18.7,
+        "hit": 19.2,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 98,
+        "repeat_ids": [65],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.004,
+        "walk_frames": 12,
+        "walk_max_offset_px": 11.0,
+        "attack_frame_mad": [28.0, 33.78],
+        "wrong_direction_samples": [],
+        "window_views": [
+          {"id": "b020", "sample": 80, "head_x": -68.5, "t": 18.8, "yaw": -84.53},
+          {"id": "b021", "sample": 84, "head_x": -68.0, "t": 18.933, "yaw": -84.53},
+          {"id": "b022", "sample": 88, "head_x": -68.5, "t": 19.067, "yaw": -84.53},
+          {"id": "b023", "sample": 92, "head_x": -66.0, "t": 19.2, "yaw": -84.53},
+          {"id": "b024", "sample": 95, "head_x": -64.0, "t": 19.3, "yaw": -84.53},
+          {"id": "b025", "sample": 99, "head_x": -70.0, "t": 19.433, "yaw": -84.53}
+        ]
+      },
+      "images": {
+        "image_bytes": 37036420,
+        "stored_pixels": 20885050,
+        "files": 66,
+        "legacy_polls": 0,
+        "paired": 2,
+        "pair_mad": {"1": 0.0029, "7": 0.0004},
+        "burst": 25,
+        "unpaired_boundary": ["b026"],
+        "print_ms": 1099,
+        "encode_ms": 727
+      },
+      "timing": {"prepare_s": 3.174, "client_s": 32.132, "scene_s": 18.934, "judge_s": 1.022},
+      "code": "F4",
+      "truth": "none",
+      "artifact_hash": "782f125670e1ddcaa9da51522df8bd095219c6fc15d52cfa03d74fba51a61f65",
+      "script_log_hash": "9891a0108824c747101f91f536b81e58477c632caa3c20a90953f499fd26a127"
+    },
+    "L4": {
+      "schema": 1,
+      "tag": "p0_e3a47e38d5b147af",
+      "status": "timing_only",
+      "mode": "legacy",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "386d61dca151762735ae1758a48e6ac3b34e39b77f0299588e078cd3b8e5343a",
+      "checks": 239,
+      "failures": {},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 47772, "scans": 351, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1565.8,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 14.43, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 23.4,
+        "hit": 23.9,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 98,
+        "repeat_ids": [12],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.003,
+        "walk_frames": 0,
+        "walk_max_offset_px": null,
+        "attack_frame_mad": [],
+        "wrong_direction_samples": [],
+        "window_views": []
+      },
+      "images": {
+        "image_bytes": 464562794,
+        "stored_pixels": 258048000,
+        "files": 70,
+        "legacy_polls": 56,
+        "paired": 7,
+        "pair_mad": {"1": 0.0, "2": 0.0, "3": 0.0, "4": 0.0039, "5": 0.006, "6": 0.0469, "7": 0.0},
+        "burst": 0,
+        "unpaired_boundary": [],
+        "print_ms": 1952,
+        "encode_ms": 9279
+      },
+      "timing": {"prepare_s": 3.485, "client_s": 38.651, "scene_s": 24.067, "judge_s": 3.848},
+      "code": "L4",
+      "truth": "none",
+      "artifact_hash": "128ca7e6c6c9c106201cfba65239398d9602a15886084ca6d88be8542690839d",
+      "script_log_hash": "00291199edc42d396ae5d61e1ec29a1887df9ce444cde1ae882c10bc337d6243"
+    },
+    "P4": {
+      "schema": 1,
+      "tag": "p0_868af72a739c4117",
+      "status": "review",
+      "mode": "paired",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "1d60c7bc3ecf5f60d5b2c0f9f9abab1b41a6f0dd59707a346e7f4a3e023e209b",
+      "checks": 242,
+      "failures": {},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 52140, "scans": 379, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1445.3,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 20.78, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 20.5,
+        "hit": 21.0,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 97,
+        "repeat_ids": [59],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.004,
+        "walk_frames": 12,
+        "walk_max_offset_px": 17.0,
+        "attack_frame_mad": [24.94, 27.65, 39.97],
+        "wrong_direction_samples": [],
+        "window_views": [
+          {"id": "b020", "sample": 77, "head_x": -70.0, "t": 20.5, "yaw": -84.53},
+          {"id": "b021", "sample": 81, "head_x": -49.5, "t": 20.633, "yaw": -84.53},
+          {"id": "b022", "sample": 85, "head_x": -44.5, "t": 20.767, "yaw": -84.53},
+          {"id": "b023", "sample": 88, "head_x": -64.0, "t": 20.867, "yaw": -84.53},
+          {"id": "b024", "sample": 92, "head_x": -66.5, "t": 21.0, "yaw": -84.53},
+          {"id": "b025", "sample": 95, "head_x": -67.0, "t": 21.1, "yaw": -84.53},
+          {"id": "b026", "sample": 98, "head_x": -69.0, "t": 21.2, "yaw": -84.53}
+        ]
+      },
+      "images": {
+        "image_bytes": 98274287,
+        "stored_pixels": 56787500,
+        "files": 66,
+        "legacy_polls": 0,
+        "paired": 7,
+        "pair_mad": {"1": 0.0056, "2": 0.0, "3": 0.0058, "4": 0.0066, "5": 0.0032, "6": 0.0221, "7": 0.0},
+        "burst": 26,
+        "unpaired_boundary": [],
+        "print_ms": 1004,
+        "encode_ms": 1358
+      },
+      "timing": {"prepare_s": 2.51, "client_s": 32.287, "scene_s": 21.134, "judge_s": 2.475},
+      "code": "P4",
+      "truth": "none",
+      "artifact_hash": "55057f754566dad53cc1b484c35cd5d2db1f83d5cbba27c10e3fa5899299809d",
+      "script_log_hash": "53620ea67b7ad54a3f2a5324d3e2be06764edabb3ca5c910ce06d9caae001f64"
+    },
+    "L5": {
+      "schema": 1,
+      "tag": "p0_c01386262bde48c1",
+      "status": "timing_only",
+      "mode": "legacy",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "14ddad6179c7652e8a14b170f7d8a5c8a8f9f23373d4d7741af0a7247063909d",
+      "checks": 239,
+      "failures": {},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 12816, "scans": 303, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 1505.6,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 20.78, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 22.9,
+        "hit": 23.4,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 99,
+        "repeat_ids": [80],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.004,
+        "walk_frames": 0,
+        "walk_max_offset_px": null,
+        "attack_frame_mad": [],
+        "wrong_direction_samples": [],
+        "window_views": []
+      },
+      "images": {
+        "image_bytes": 464558858,
+        "stored_pixels": 258048000,
+        "files": 70,
+        "legacy_polls": 56,
+        "paired": 7,
+        "pair_mad": {"1": 0.0029, "2": 0.0177, "3": 0.004, "4": 0.004, "5": 0.0, "6": 0.0399, "7": 0.0},
+        "burst": 0,
+        "unpaired_boundary": [],
+        "print_ms": 1885,
+        "encode_ms": 8984
+      },
+      "timing": {"prepare_s": 2.562, "client_s": 34.754, "scene_s": 23.567, "judge_s": 2.751},
+      "code": "L5",
+      "truth": "none",
+      "artifact_hash": "2f09e99c4129b4aabe62240c264ec5be33a3686d8258e773923bacf6a9ba8914",
+      "script_log_hash": "0cf0c44aeba1f68b99f29ff97373b740263007b3202de87df54f908575373127"
+    },
+    "F5": {
+      "schema": 1,
+      "tag": "p0_bf6d69006bca4f51",
+      "status": "review",
+      "mode": "fast",
+      "reference": "d6b8f5824a049fae8c959a8fd6a775cd9e659d8b",
+      "build": "40249b997daa9014131cf755b5c998d8719e84e25ce75f1803869381c85482ff",
+      "checks": 242,
+      "failures": {},
+      "review": ["preview_model_unavailable", "contact_overlay"],
+      "guard": {"pid": 36472, "scans": 357, "private_windows": 9, "work_windows": 0, "job_empty": true, "desktop_closed": true},
+      "inputs": {"steps": 36, "keys": 15, "packets": 21, "presses": 13, "raw_offscreen": 13},
+      "controls": {
+        "point": [2260, 1085],
+        "margin_px": 11.85,
+        "edge_balance": 0,
+        "after_retry": 0,
+        "edge_selected": "base",
+        "drift_cm": 948.4,
+        "hero_speed": [450.0, 630.0, 450.0],
+        "ledger": [["预扣", "1", -1, 7], ["提交", "1", 0, 7], ["预扣", "2", -1, 6], ["提交", "2", 0, 6], ["扩槽_3", "-", -6, 0]]
+      },
+      "hud": {
+        "tips": [[2, 7855, 0.887, 3209], [3, 2660, 0.922, 2636]],
+        "labels": [
+          {"text_x": 1476.05, "text_y": 614.65, "bar_y": 639.14, "overlap_y": 0, "ink_inside": 0, "ink": 173, "green": 1078},
+          {"text_x": 1465.36, "text_y": 482.31, "bar_y": 506.79, "overlap_y": 0, "ink_inside": 0, "ink": 215, "green": 961}
+        ],
+        "contact_boxes": [
+          {"first": "3", "second": "7", "kind": "hp_track", "width": 14.43, "height": 11.95},
+          {"first": "3", "second": "9", "kind": "icon_essence_purple", "width": 33.67, "height": 16.83}
+        ],
+        "after_hp": ["133/144", "144/144"],
+        "fill_ratios": [0.9237, 1.0]
+      },
+      "combat": {
+        "actor": "10000018",
+        "model": 134255819,
+        "start": 19.9,
+        "hit": 20.4,
+        "delay_s": 0.5,
+        "hp": [144.0, 133.0],
+        "logic_samples": 97,
+        "repeat_ids": [28],
+        "max_step_cm": 11.5,
+        "max_error_deg": 0.003,
+        "walk_frames": 9,
+        "walk_max_offset_px": 13.0,
+        "attack_frame_mad": [23.92, 23.27, 41.67],
+        "wrong_direction_samples": [],
+        "window_views": [
+          {"id": "b014", "sample": 78, "head_x": -47.0, "t": 19.967, "yaw": -84.82},
+          {"id": "b015", "sample": 81, "head_x": -43.0, "t": 20.067, "yaw": -84.82},
+          {"id": "b016", "sample": 86, "head_x": -40.0, "t": 20.233, "yaw": -84.82},
+          {"id": "b017", "sample": 89, "head_x": -62.5, "t": 20.333, "yaw": -84.82},
+          {"id": "b018", "sample": 93, "head_x": -59.5, "t": 20.467, "yaw": -84.82},
+          {"id": "b019", "sample": 98, "head_x": -54.0, "t": 20.633, "yaw": -84.82}
+        ]
+      },
+      "images": {
+        "image_bytes": 34651477,
+        "stored_pixels": 19690150,
+        "files": 54,
+        "legacy_polls": 0,
+        "paired": 2,
+        "pair_mad": {"1": 0.0059, "7": 0.0013},
+        "burst": 19,
+        "unpaired_boundary": ["b020"],
+        "print_ms": 1143,
+        "encode_ms": 744
+      },
+      "timing": {"prepare_s": 3.381, "client_s": 35.626, "scene_s": 20.134, "judge_s": 0.998},
+      "code": "F5",
+      "truth": "none",
+      "artifact_hash": "c691c4eb6c1dd1600e76b48191791dd19449dabcece3663a21dd772bfb0fc15f",
+      "script_log_hash": "583a3ba8b3ca01faa0bc1f6a32a209afcd4d39972b4739b661bd52ee7134df77"
+    }
+  }
+}

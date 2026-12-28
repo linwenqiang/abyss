@@ -1,0 +1,19 @@
+{
+  "protocol": "独立只读首轮，给定热区、耐久字压自身血条、短暂背向三个问题。四组 A–D 随机匿名，每组仅给 e1 至 e7 原尺寸 PNG，不提供日志、脚本、标签、缺陷数或窗口补帧。允许证据不足。",
+  "started_cst": "2026-12-27T21:39:25+08:00",
+  "ended_cst": "2026-12-27T21:43:58+08:00",
+  "unique_images": 28,
+  "retried": "A/e2 首次未显示，已单独查看",
+  "answers": {
+    "A": {"hitbox":"unknown","label":"defect","turn":"unknown","evidence":["e3","e5"]},
+    "B": {"hitbox":"unknown","label":"clear","turn":"unknown","evidence":["e3","e6"]},
+    "C": {"hitbox":"unknown","label":"clear","turn":"unknown","evidence":["e3","e4"]},
+    "D": {"hitbox":"unknown","label":"clear","turn":"unknown","evidence":["e3","e4"]}
+  },
+  "observations": [
+    "四组 e3 都处于解锁前，e4 都已装疾锋，缺少首次点击到中心补点之间的帧。",
+    "四组 e6 都只能看到击后头朝左。",
+    "四组 e6 紫色图标压住构筑血条右段。A/e6 同时挡住部分数字。B、C、D 的下方数字与上方模型底相接。",
+    "e1、e7 的 F8 面板遮活木标签，左上有青粉格子。"
+  ]
+}

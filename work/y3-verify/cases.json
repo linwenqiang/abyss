@@ -1,0 +1,109 @@
+{
+  "samples": {
+    "A": [
+      "p0_d2ae6e0048b04816",
+      "paired",
+      "label"
+    ],
+    "B": [
+      "p0_97a7f221fe7348fd",
+      "paired",
+      "none"
+    ],
+    "C": [
+      "p0_8ecfdff8b67642d8",
+      "paired",
+      "hitbox"
+    ],
+    "D": [
+      "p0_e844c7b112334a3c",
+      "paired",
+      "turn"
+    ],
+    "F1": [
+      "p0_fb01e3f3f3284a74",
+      "fast",
+      "none"
+    ],
+    "L1": [
+      "p0_caebaa2c7ec54c1f",
+      "legacy",
+      "none"
+    ],
+    "L2": [
+      "p0_146a13f65004445e",
+      "legacy",
+      "none"
+    ],
+    "F2": [
+      "p0_c526766128c84f0e",
+      "fast",
+      "none"
+    ],
+    "L3": [
+      "p0_586c854f665a4c08",
+      "legacy",
+      "none"
+    ],
+    "F3": [
+      "p0_4de97ee6df554e6a",
+      "fast",
+      "none"
+    ],
+    "P1": [
+      "p0_5d5c0253bc894265",
+      "paired",
+      "none"
+    ],
+    "FT": [
+      "p0_9915f3333c90477c",
+      "fast",
+      "turn"
+    ],
+    "P2": [
+      "p0_7fdc8628671144d2",
+      "paired",
+      "none"
+    ],
+    "FH": [
+      "p0_54f2e70f913d4d8f",
+      "fast",
+      "hitbox"
+    ],
+    "FL": [
+      "p0_4c6e9c550c3642a4",
+      "fast",
+      "label"
+    ],
+    "P3": [
+      "p0_a559152bb4b743c4",
+      "paired",
+      "none"
+    ],
+    "F4": [
+      "p0_db1fdb03c4044cff",
+      "fast",
+      "none"
+    ],
+    "L4": [
+      "p0_e3a47e38d5b147af",
+      "legacy",
+      "none"
+    ],
+    "P4": [
+      "p0_868af72a739c4117",
+      "paired",
+      "none"
+    ],
+    "L5": [
+      "p0_c01386262bde48c1",
+      "legacy",
+      "none"
+    ],
+    "F5": [
+      "p0_bf6d69006bca4f51",
+      "fast",
+      "none"
+    ]
+  }
+}

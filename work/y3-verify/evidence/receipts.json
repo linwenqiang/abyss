@@ -1,0 +1,267 @@
+{
+  "A": {
+    "engine_log_sha256": "43ba1a38167a46cd466dcc991fa7386b52587ba2c8961e2a686eca6acdda5450",
+    "events": [
+      "RD_STATE name=initial t=1.933 n=0 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1280,720 hits=0",
+      "RD_COMMAND t=4.133 key=PICK_X",
+      "RD_STATE name=equipX t=4.533 n=3 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=630.00 heroSlots=X_#### a=- b=- woodOps=0 bagX=0 bagG=1 pick=- hp=- target=- hover=- socket=1 tip=疾锋_[_X_]_背包_×_0 camX=-260.0 camY=105.0 distance=42 cursor=2185,1137 hits=0",
+      "RD_STATE name=removeX t=4.700 n=4 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=1 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2185,1137 hits=0",
+      "RD_STATE name=builtA t=8.200 n=11 round=1 stage=prep wood=7 count=1 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=- woodOps=2 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1544,729 hits=0",
+      "RD_COMMAND t=8.467 key=Q",
+      "RD_STATE name=builtB t=11.167 n=14 round=1 stage=prep wood=6 count=2 build=false order=idle selected=base asset=2 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=__#### woodOps=4 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1534,598 hits=0",
+      "RD_STATE name=hover3 t=11.733 n=16 round=1 stage=prep wood=6 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=__#### woodOps=4 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=点击解锁第_3_槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1085 hits=0",
+      "RD_STATE name=edge3 t=12.567 n=17 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2260,1085 hits=0",
+      "RD_STATE name=center3 t=13.133 n=19 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1085 hits=0",
+      "RD_STATE name=denied4 t=13.400 n=20 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=4 tip=点击解锁第_4_槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1318 hits=0",
+      "RD_BOX shot=4 kind=text i=1 x=1551.03 y=636.08 w=149.97 h=24.48 value=144/144",
+      "RD_BOX shot=4 kind=text i=2 x=1540.34 y=503.73 w=149.97 h=24.48 value=144/144",
+      "RD_STATE name=chooseEnemy t=18.367 n=33 round=1 stage=fight wood=0 count=2 build=false order=idle selected=enemy asset=- hero=10000001 hx=-425.5 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=10000018 hover=10000018 socket=- tip=- camX=-425.5 camY=105.0 distance=42 cursor=2022,720 hits=0",
+      "RD_SWING t=20.200 actor=10000018 target=1 seq=1 due=20.658 interval=2.0769 peak=11 model=134255819",
+      "HIT round=1 t=20.700 source=10000018 seq=1 target=1 before=144 actual=11 after=133 lethal=false interval=2.07692",
+      "RD_STATE name=strike t=20.967 n=36 round=1 stage=fight wood=0 count=2 build=false order=idle selected=hero asset=- hero=10000001 hx=-425.5 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=133.0 target=- hover=- socket=- tip=- camX=-425.5 camY=105.0 distance=42 cursor=1280,720 hits=1",
+      "RD_STATE name=reset t=22.067 n=36 round=2 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000019 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1280,720 hits=0",
+      "RD_END t=22.800 keys=15 buttons=13 ups=13 packets=21",
+      "ISOLATED_COMPLETE suite"
+    ]
+  },
+  "B": {
+    "engine_log_sha256": "531d5f2b82220bf23f43229eceeaede7a7b5fc19e744304788e2e15dc38c04d7",
+    "events": [
+      "RD_STATE name=initial t=1.933 n=0 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1280,720 hits=0",
+      "RD_COMMAND t=4.067 key=PICK_X",
+      "RD_STATE name=equipX t=4.533 n=3 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=630.00 heroSlots=X_#### a=- b=- woodOps=0 bagX=0 bagG=1 pick=- hp=- target=- hover=- socket=1 tip=疾锋_[_X_]_背包_×_0 camX=-260.0 camY=105.0 distance=42 cursor=2185,1137 hits=0",
+      "RD_STATE name=removeX t=4.667 n=4 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=1 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2185,1137 hits=0",
+      "RD_STATE name=builtA t=8.133 n=11 round=1 stage=prep wood=7 count=1 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=- woodOps=2 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1544,729 hits=0",
+      "RD_COMMAND t=8.467 key=Q",
+      "RD_STATE name=builtB t=11.167 n=14 round=1 stage=prep wood=6 count=2 build=false order=idle selected=base asset=2 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=__#### woodOps=4 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1534,598 hits=0",
+      "RD_STATE name=hover3 t=11.733 n=16 round=1 stage=prep wood=6 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=__#### woodOps=4 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=点击解锁第_3_槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1085 hits=0",
+      "RD_STATE name=edge3 t=12.567 n=17 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2260,1085 hits=0",
+      "RD_STATE name=center3 t=13.067 n=19 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1085 hits=0",
+      "RD_STATE name=denied4 t=13.367 n=20 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=4 tip=点击解锁第_4_槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1318 hits=0",
+      "RD_BOX shot=4 kind=text i=1 x=1551.03 y=614.65 w=149.97 h=24.48 value=144/144",
+      "RD_BOX shot=4 kind=text i=2 x=1540.34 y=482.31 w=149.97 h=24.48 value=144/144",
+      "RD_STATE name=chooseEnemy t=18.167 n=33 round=1 stage=fight wood=0 count=2 build=false order=idle selected=enemy asset=- hero=10000001 hx=-425.5 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=10000018 hover=10000018 socket=- tip=- camX=-425.5 camY=105.0 distance=42 cursor=2022,720 hits=0",
+      "RD_SWING t=20.100 actor=10000018 target=1 seq=1 due=20.558 interval=2.0769 peak=11 model=134255819",
+      "HIT round=1 t=20.600 source=10000018 seq=1 target=1 before=144 actual=11 after=133 lethal=false interval=2.07692",
+      "RD_STATE name=strike t=20.867 n=36 round=1 stage=fight wood=0 count=2 build=false order=idle selected=hero asset=- hero=10000001 hx=-425.5 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=133.0 target=- hover=- socket=- tip=- camX=-425.5 camY=105.0 distance=42 cursor=1280,720 hits=1",
+      "RD_STATE name=reset t=21.967 n=36 round=2 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000019 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1280,720 hits=0",
+      "RD_END t=22.700 keys=15 buttons=13 ups=13 packets=21",
+      "ISOLATED_COMPLETE suite"
+    ]
+  },
+  "C": {
+    "engine_log_sha256": "a72aceae8c67d51964aefc2f5a6f36e2a290295815f2835e0b0edc7452e8cc1e",
+    "events": [
+      "RD_STATE name=initial t=1.933 n=0 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1280,720 hits=0",
+      "RD_COMMAND t=4.167 key=PICK_X",
+      "RD_STATE name=equipX t=4.533 n=3 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=630.00 heroSlots=X_#### a=- b=- woodOps=0 bagX=0 bagG=1 pick=- hp=- target=- hover=- socket=1 tip=疾锋_[_X_]_背包_×_0 camX=-260.0 camY=105.0 distance=42 cursor=2185,1137 hits=0",
+      "RD_STATE name=removeX t=4.667 n=4 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=1 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2185,1137 hits=0",
+      "RD_STATE name=builtA t=8.200 n=11 round=1 stage=prep wood=7 count=1 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=- woodOps=2 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1544,729 hits=0",
+      "RD_COMMAND t=8.567 key=Q",
+      "RD_STATE name=builtB t=11.133 n=14 round=1 stage=prep wood=6 count=2 build=false order=idle selected=base asset=2 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=__#### woodOps=4 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1534,598 hits=0",
+      "RD_STATE name=hover3 t=11.733 n=16 round=1 stage=prep wood=6 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=__#### woodOps=4 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=点击解锁第_3_槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1085 hits=0",
+      "RD_STATE name=edge3 t=12.600 n=17 round=1 stage=prep wood=6 count=2 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=__#### woodOps=4 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=2260,1085 hits=0",
+      "RD_STATE name=center3 t=13.133 n=19 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1085 hits=0",
+      "RD_STATE name=denied4 t=13.367 n=20 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=4 tip=点击解锁第_4_槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1318 hits=0",
+      "RD_BOX shot=4 kind=text i=1 x=1551.03 y=614.65 w=149.97 h=24.48 value=144/144",
+      "RD_BOX shot=4 kind=text i=2 x=1540.34 y=482.31 w=149.97 h=24.48 value=144/144",
+      "RD_STATE name=chooseEnemy t=18.300 n=33 round=1 stage=fight wood=0 count=2 build=false order=idle selected=enemy asset=- hero=10000001 hx=-425.5 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=10000018 hover=10000018 socket=- tip=- camX=-425.5 camY=105.0 distance=42 cursor=2022,720 hits=0",
+      "RD_SWING t=20.100 actor=10000018 target=1 seq=1 due=20.558 interval=2.0769 peak=11 model=134255819",
+      "HIT round=1 t=20.600 source=10000018 seq=1 target=1 before=144 actual=11 after=133 lethal=false interval=2.07692",
+      "RD_STATE name=strike t=20.833 n=36 round=1 stage=fight wood=0 count=2 build=false order=idle selected=hero asset=- hero=10000001 hx=-425.5 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=133.0 target=- hover=- socket=- tip=- camX=-425.5 camY=105.0 distance=42 cursor=1280,720 hits=1",
+      "RD_STATE name=reset t=21.933 n=36 round=2 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000019 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1280,720 hits=0",
+      "RD_END t=22.667 keys=15 buttons=13 ups=13 packets=21",
+      "ISOLATED_COMPLETE suite"
+    ]
+  },
+  "D": {
+    "engine_log_sha256": "ba7d94bb5cd42626f93ea27bae0459f736f31b4fba0153ba9732840c841512f9",
+    "events": [
+      "RD_STATE name=initial t=1.933 n=0 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1280,720 hits=0",
+      "RD_COMMAND t=4.100 key=PICK_X",
+      "RD_STATE name=equipX t=4.500 n=3 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=630.00 heroSlots=X_#### a=- b=- woodOps=0 bagX=0 bagG=1 pick=- hp=- target=- hover=- socket=1 tip=疾锋_[_X_]_背包_×_0 camX=-260.0 camY=105.0 distance=42 cursor=2185,1137 hits=0",
+      "RD_STATE name=removeX t=4.700 n=4 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=1 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2185,1137 hits=0",
+      "RD_STATE name=builtA t=8.233 n=11 round=1 stage=prep wood=7 count=1 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=- woodOps=2 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1544,729 hits=0",
+      "RD_COMMAND t=8.500 key=Q",
+      "RD_STATE name=builtB t=11.133 n=14 round=1 stage=prep wood=6 count=2 build=false order=idle selected=base asset=2 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=__#### woodOps=4 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1534,598 hits=0",
+      "RD_STATE name=hover3 t=11.667 n=16 round=1 stage=prep wood=6 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=__#### woodOps=4 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=点击解锁第_3_槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1085 hits=0",
+      "RD_STATE name=edge3 t=12.533 n=17 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2260,1085 hits=0",
+      "RD_STATE name=center3 t=13.100 n=19 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1085 hits=0",
+      "RD_STATE name=denied4 t=13.400 n=20 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=4 tip=点击解锁第_4_槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1318 hits=0",
+      "RD_BOX shot=4 kind=text i=1 x=1551.03 y=614.65 w=149.97 h=24.48 value=144/144",
+      "RD_BOX shot=4 kind=text i=2 x=1540.34 y=482.31 w=149.97 h=24.48 value=144/144",
+      "RD_STATE name=chooseEnemy t=18.400 n=33 round=1 stage=fight wood=0 count=2 build=false order=idle selected=enemy asset=- hero=10000001 hx=-425.5 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=10000018 hover=10000018 socket=- tip=- camX=-425.5 camY=105.0 distance=42 cursor=2022,720 hits=0",
+      "RD_SWING t=20.300 actor=10000018 target=1 seq=1 due=20.758 interval=2.0769 peak=11 model=134255819",
+      "HIT round=1 t=20.800 source=10000018 seq=1 target=1 before=144 actual=11 after=133 lethal=false interval=2.07692",
+      "RD_STATE name=strike t=21.033 n=36 round=1 stage=fight wood=0 count=2 build=false order=idle selected=hero asset=- hero=10000001 hx=-425.5 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=133.0 target=- hover=- socket=- tip=- camX=-425.5 camY=105.0 distance=42 cursor=1280,720 hits=1",
+      "RD_STATE name=reset t=22.133 n=36 round=2 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000019 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1280,720 hits=0",
+      "RD_END t=22.867 keys=15 buttons=13 ups=13 packets=21",
+      "ISOLATED_COMPLETE suite"
+    ]
+  },
+  "p0_acf938346f8b4ce3": {
+    "note": "additional desktop lookup rejected the first target before any input",
+    "session": [
+      "PRIVATE Abyss30_c880dbf56ce64a2eb924738735da20e5 input=Default UI=0xff job=kill-on-close",
+      "pid=35884 input=internal-scene-only",
+      "driver=private-scene-directed-messages no-global-input nosound=1",
+      "scans=143 privateWindows=9 workWindows=0 empty=True closed=True"
+    ],
+    "frames": [],
+    "engine_log_sha256": "81ee9cf5809ef6c436f266c14d8fafc010085cf1b308ca5439da70991b702393",
+    "events": []
+  },
+  "p0_e7857c602b114237": {
+    "note": "raw message feasibility probe",
+    "session": [
+      "PRIVATE Abyss30_91ebff72db3f4d47839724ba3783e632 input=Default UI=0xff job=kill-on-close",
+      "pid=39472 input=internal-scene-only",
+      "driver=private-scene-directed-messages no-global-input nosound=1",
+      "scans=233 privateWindows=9 workWindows=0 empty=True closed=True",
+      "driverDesktopClosed=True"
+    ],
+    "frames": [
+      "e1.png",
+      "e2.png"
+    ],
+    "engine_log_sha256": "1276bcf8a4f1698d32d1d2dac19e852f24d0ee21a57888333acb4bf43896d4c7",
+    "events": [
+      "LAB_KEY 2.733 本地-键盘-按下 Q true",
+      "LAB_KEY 2.767 键盘-按下 Q true",
+      "LAB_KEY 2.800 本地-键盘-抬起 Q true",
+      "LAB_KEY 2.833 键盘-抬起 Q true",
+      "LAB_KEY 4.167 本地-键盘-按下 ESCAPE true",
+      "LAB_KEY 4.200 键盘-按下 ESCAPE true",
+      "LAB_KEY 4.200 本地-键盘-抬起 ESCAPE true",
+      "LAB_KEY 4.233 键盘-抬起 ESCAPE true",
+      "LAB_POS 5.100 xy=-32768.0,642.0 world=-67599.4,-3176.4 site=4747.8,3131.3 cam=-3500.0,-2999.3 build=false wood=8 slots=2 pick=nil hover=nil bag=棘甲 x0 · 疾锋 x1 · 感能 x0 · 采集 x1 · 生机 x0 · 链弧 x0",
+      "LAB_MOUSE 5.200 本地-鼠标-按下 LEFT -40188.5 -3176.4 true",
+      "LAB_MOUSE 5.233 鼠标-按下 LEFT -40188.5 -3176.4 true",
+      "LAB_MOUSE 5.233 本地-鼠标-抬起 LEFT -40188.5 -3176.4 nil",
+      "LAB_MOUSE 5.267 鼠标-抬起 LEFT -40188.5 -3176.4 nil",
+      "LAB_MOUSE 5.700 本地-鼠标-按下 LEFT -40188.5 -3176.4 true",
+      "LAB_MOUSE 5.733 鼠标-按下 LEFT -40188.5 -3176.4 true",
+      "LAB_MOUSE 5.733 本地-鼠标-抬起 LEFT -40188.5 -3176.4 nil",
+      "LAB_MOUSE 5.767 鼠标-抬起 LEFT -40188.5 -3176.4 nil",
+      "LAB_MOUSE 7.133 本地-鼠标-按下 LEFT -40188.5 -3176.4 true",
+      "LAB_MOUSE 7.167 鼠标-按下 LEFT -40188.5 -3176.4 true",
+      "LAB_MOUSE 7.167 本地-鼠标-抬起 LEFT -40188.5 -3176.4 nil",
+      "LAB_MOUSE 7.200 鼠标-抬起 LEFT -40188.5 -3176.4 nil",
+      "LAB_KEY 7.633 本地-键盘-按下 V true",
+      "LAB_KEY 7.667 键盘-按下 V true",
+      "LAB_KEY 7.700 本地-键盘-抬起 V true",
+      "LAB_KEY 7.733 键盘-抬起 V true",
+      "LAB_MOUSE 8.133 本地-鼠标-按下 RIGHT -40188.5 -3176.4 true",
+      "LAB_MOUSE 8.167 鼠标-按下 RIGHT -40188.5 -3176.4 true",
+      "LAB_MOUSE 8.167 本地-鼠标-抬起 RIGHT -40188.5 -3176.4 nil",
+      "LAB_MOUSE 8.200 鼠标-抬起 RIGHT -40188.5 -3176.4 nil",
+      "ISOLATED_COMPLETE probe"
+    ]
+  },
+  "p0_71a26338fcb148e9": {
+    "note": "widget coordinates and UI callbacks",
+    "session": [
+      "PRIVATE Abyss30_f01ca0f47ab24c7bb2ba7771a99987f0 input=Default UI=0xff job=kill-on-close",
+      "pid=47316 input=internal-scene-only",
+      "driver=private-scene-directed-messages no-global-input nosound=1",
+      "scans=195 privateWindows=9 workWindows=0 empty=True closed=True",
+      "driverDesktopClosed=True"
+    ],
+    "frames": [
+      "e1.png"
+    ],
+    "engine_log_sha256": "c59cacc86e4774de71ca9cfb0745ebd4bb871337393633f2b2b080456634a6ab",
+    "events": [
+      "LAB_RAW 1.700 init local=0,1440 real=0,1080 player=0,1401 pick=nil preview=false",
+      "LAB_RAW 2.067 motion local=32767,1088 real=24575,816 player=32767,1088 pick=nil preview=false",
+      "LAB_RAW 2.900 local local=32767,1088 real=24575,816 player=32767,1088 pick=nil preview=false",
+      "LAB_RAW 2.933 down local=32767,1088 real=24575,816 player=32767,1088 pick=nil preview=false",
+      "LAB_RAW 4.000 after-ui-x local=32767,1088 real=24575,816 player=32767,1088 pick=X preview=false",
+      "LAB_RAW 5.300 after-ui-q local=32767,1088 real=24575,816 player=32767,1088 pick=nil preview=preview",
+      "ISOLATED_COMPLETE calibrate"
+    ]
+  },
+  "p0_337850a8dab54f1c": {
+    "note": "35-action pilot, missing e2",
+    "session": [
+      "PRIVATE Abyss30_f23e4f5a5e7942a2bfe4313ea4b4ca4d input=Default UI=0xff job=kill-on-close",
+      "pid=48144 input=internal-scene-only",
+      "driver=private-scene-directed-messages no-global-input nosound=1",
+      "scans=360 privateWindows=9 workWindows=0 empty=True closed=True",
+      "driverDesktopClosed=True"
+    ],
+    "frames": [
+      "e1.png",
+      "e3.png",
+      "e4.png",
+      "e5.png",
+      "e6.png",
+      "e7.png"
+    ],
+    "engine_log_sha256": "c6fa70f406c42a528b2738c23e9ce19478c239a1810a29ee17b0cc655b975c10",
+    "events": [
+      "RD_STATE name=initial t=1.933 n=0 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1280,720 hits=0",
+      "RD_COMMAND t=3.533 key=PICK_X",
+      "RD_STATE name=equipX t=3.967 n=3 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=630.00 heroSlots=X_#### a=- b=- woodOps=0 bagX=0 bagG=1 pick=- hp=- target=- hover=- socket=1 tip=疾锋_[_X_]_背包_×_0 camX=-260.0 camY=105.0 distance=42 cursor=2185,1137 hits=0",
+      "RD_STATE name=removeX t=4.100 n=4 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=1 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2185,1137 hits=0",
+      "RD_STATE name=builtA t=7.500 n=11 round=1 stage=prep wood=7 count=1 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=- woodOps=2 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1544,729 hits=0",
+      "RD_COMMAND t=7.833 key=Q",
+      "RD_STATE name=builtB t=10.367 n=14 round=1 stage=prep wood=6 count=2 build=false order=idle selected=base asset=2 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=__#### woodOps=4 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1534,598 hits=0",
+      "RD_STATE name=hover3 t=10.867 n=16 round=1 stage=prep wood=6 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=__#### woodOps=4 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=点击解锁第_3_槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1085 hits=0",
+      "RD_STATE name=edge3 t=11.633 n=17 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2260,1085 hits=0",
+      "RD_STATE name=center3 t=11.933 n=18 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1085 hits=0",
+      "RD_STATE name=denied4 t=12.167 n=19 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=4 tip=点击解锁第_4_槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1318 hits=0",
+      "RD_BOX shot=4 kind=text i=1 x=1551.03 y=614.65 w=149.97 h=24.48",
+      "RD_BOX shot=4 kind=text i=2 x=1540.34 y=482.31 w=149.97 h=24.48",
+      "RD_STATE name=chooseEnemy t=16.633 n=32 round=1 stage=fight wood=0 count=2 build=false order=idle selected=enemy asset=- hero=10000001 hx=-425.5 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=10000018 hover=10000018 socket=- tip=- camX=-425.5 camY=105.0 distance=42 cursor=2022,720 hits=0",
+      "RD_SWING t=18.600 actor=10000018 target=1 seq=1 due=19.058 interval=2.0769 peak=11 model=134255819",
+      "HIT round=1 t=19.100 source=10000018 seq=1 target=1 before=144 actual=11 after=133 lethal=false interval=2.07692",
+      "RD_STATE name=strike t=19.333 n=35 round=1 stage=fight wood=0 count=2 build=false order=idle selected=hero asset=- hero=10000001 hx=-425.5 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=133.0 target=- hover=- socket=- tip=- camX=-425.5 camY=105.0 distance=42 cursor=1280,720 hits=1",
+      "RD_STATE name=reset t=20.333 n=35 round=2 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000019 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1280,720 hits=0",
+      "RD_END t=20.800 keys=15 buttons=12 ups=12 packets=20",
+      "ISOLATED_COMPLETE suite"
+    ]
+  },
+  "p0_027687b278e248a7": {
+    "note": "35-action pilot, adjusted engine capture spacing",
+    "session": [
+      "PRIVATE Abyss30_72c77cb103ac4594882f777b673b10d2 input=Default UI=0xff job=kill-on-close",
+      "pid=50840 input=internal-scene-only",
+      "driver=private-scene-directed-messages no-global-input nosound=1",
+      "scans=373 privateWindows=9 workWindows=0 empty=True closed=True",
+      "driverDesktopClosed=True"
+    ],
+    "frames": [
+      "e1.png",
+      "e2.png",
+      "e3.png",
+      "e4.png",
+      "e5.png",
+      "e6.png",
+      "e7.png"
+    ],
+    "engine_log_sha256": "584ac54f62eb1d241ba0edc3280a645b24fc218c19bc6238355e251b16f56d08",
+    "events": [
+      "RD_STATE name=initial t=1.933 n=0 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1280,720 hits=0",
+      "RD_COMMAND t=4.100 key=PICK_X",
+      "RD_STATE name=equipX t=4.500 n=3 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=630.00 heroSlots=X_#### a=- b=- woodOps=0 bagX=0 bagG=1 pick=- hp=- target=- hover=- socket=1 tip=疾锋_[_X_]_背包_×_0 camX=-260.0 camY=105.0 distance=42 cursor=2185,1137 hits=0",
+      "RD_STATE name=removeX t=4.700 n=4 round=1 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=1 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2185,1137 hits=0",
+      "RD_STATE name=builtA t=8.167 n=11 round=1 stage=prep wood=7 count=1 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=- woodOps=2 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1544,729 hits=0",
+      "RD_COMMAND t=8.500 key=Q",
+      "RD_STATE name=builtB t=11.167 n=14 round=1 stage=prep wood=6 count=2 build=false order=idle selected=base asset=2 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=__#### woodOps=4 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1534,598 hits=0",
+      "RD_STATE name=hover3 t=11.733 n=16 round=1 stage=prep wood=6 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=__#### b=__#### woodOps=4 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=点击解锁第_3_槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1085 hits=0",
+      "RD_STATE name=edge3 t=12.600 n=17 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2260,1085 hits=0",
+      "RD_STATE name=center3 t=12.900 n=18 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=3 tip=空模因槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1085 hits=0",
+      "RD_STATE name=denied4 t=13.167 n=19 round=1 stage=prep wood=0 count=2 build=false order=idle selected=base asset=1 hero=10000001 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=- hover=- socket=4 tip=点击解锁第_4_槽 camX=-260.0 camY=105.0 distance=42 cursor=2291,1318 hits=0",
+      "RD_BOX shot=4 kind=text i=1 x=1551.03 y=614.65 w=149.97 h=24.48 value=144/144",
+      "RD_BOX shot=4 kind=text i=2 x=1540.34 y=482.31 w=149.97 h=24.48 value=144/144",
+      "RD_STATE name=chooseEnemy t=18.067 n=32 round=1 stage=fight wood=0 count=2 build=false order=idle selected=enemy asset=- hero=10000001 hx=-425.5 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=144 target=10000018 hover=10000018 socket=- tip=- camX=-425.5 camY=105.0 distance=42 cursor=2022,720 hits=0",
+      "RD_SWING t=20.000 actor=10000018 target=1 seq=1 due=20.458 interval=2.0769 peak=11 model=134255819",
+      "HIT round=1 t=20.500 source=10000018 seq=1 target=1 before=144 actual=11 after=133 lethal=false interval=2.07692",
+      "RD_STATE name=strike t=20.733 n=35 round=1 stage=fight wood=0 count=2 build=false order=idle selected=hero asset=- hero=10000001 hx=-425.5 hy=105.0 speed=450.00 heroSlots=__#### a=___### b=__#### woodOps=5 bagX=1 bagG=1 pick=- hp=133.0 target=- hover=- socket=- tip=- camX=-425.5 camY=105.0 distance=42 cursor=1280,720 hits=1",
+      "RD_STATE name=reset t=21.833 n=35 round=2 stage=prep wood=8 count=0 build=false order=idle selected=hero asset=- hero=10000019 hx=-260.0 hy=105.0 speed=450.00 heroSlots=__#### a=- b=- woodOps=0 bagX=1 bagG=1 pick=- hp=- target=- hover=- socket=- tip=- camX=-260.0 camY=105.0 distance=42 cursor=1280,720 hits=0",
+      "RD_END t=22.567 keys=15 buttons=12 ups=12 packets=20",
+      "ISOLATED_COMPLETE suite"
+    ]
+  }
+}

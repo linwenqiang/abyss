@@ -1,0 +1,18 @@
+{
+  "protocol": "第二名独立审查者，原四组随机重排，给相同三个问题和批准轮廓内首击坐标。每组只给出 w4 原图、按约 67/200/333/500 ms 选出的四张实机局部和对应事件行。不提供代码、标注、自动判定、前一轮结果或完整朝向序列。",
+  "started_cst": "2026-12-27T22:06:55.508+08:00",
+  "ended_cst": "2026-12-27T22:07:57.513+08:00",
+  "unique_images": 20,
+  "answers": {
+    "N1": {"hitbox":"clear","label":"clear","turn":"unknown","evidence":["edge3","w4","78/81/85/91"]},
+    "N2": {"hitbox":"clear","label":"defect","turn":"unknown","evidence":["edge3","w4","80/84/87/90"]},
+    "N3": {"hitbox":"clear","label":"clear","turn":"defect","evidence":["edge3","w4","78/81/85/91"]},
+    "N4": {"hitbox":"defect","label":"clear","turn":"unknown","evidence":["edge3","center3","w4","79/82/85/92"]}
+  },
+  "observations": [
+    "N4 第一次点击后 6 木仍在，选中变成英雄。13.133 秒补点才解锁。",
+    "N2 的两处文字都穿入自己的绿色血条。",
+    "N3 锁定目标未变化，头部左、右、右、左。其它组无法由四帧排除中间短暂转向。",
+    "接敌时图标和红条遮挡绿色条末端。四组都造成 11 点损伤，结算无法区分方向。"
+  ]
+}

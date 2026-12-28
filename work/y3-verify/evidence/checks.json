@@ -1,0 +1,151 @@
+{
+  "offline": {
+    "replay": {
+      "returncode": 0,
+      "seconds": 3.016,
+      "lines": 20,
+      "summary": [
+        "PASS real camera_store default=4200",
+        "PASS D4 building overrides, accounting, display and lifecycle",
+        "PASS tower live range, cooldown, damage, invincibility and destruction",
+        "PASS path detour, paid repair cancel and salvage",
+        "PASS armor, retaliation, blades, rapid fire, destruction and salvage",
+        "PASS swift build, repair, harvest and swap during repair",
+        "PASS real camera_store default=4200",
+        "PASS contact takes priority even after hero counter",
+        "SIEGE\tsingle\t5\t153.12848395555\t7.0000000009248",
+        "SIEGE\tcorner\t4\t159.10828977722\t7.0000000013247",
+        "QUEUE\t185\t190\t0.066666666666667\t0.86666666666667",
+        "SIEGE\tqueue\t7\t152.09357296138\t7.0000000024646"
+      ],
+      "log_sha256": "19674472805b81ad51dda878d6cad5d3c826cfee8988af5aa40a5e5458d8045c"
+    },
+    "combat_tests": {
+      "returncode": 0,
+      "seconds": 1.905,
+      "lines": 21,
+      "summary": [
+        "PASS casualty edits and category restore",
+        "PASS wood limit",
+        "PASS phase timing",
+        "PASS meme inventory, hero, F8 and wave drops",
+        "PASS hero counter, speed stacking, armor and failed swap",
+        "PASS socket HUD buttons, footprint, target-first, item-first, cancel and effective interval",
+        "PASS R/D full-health guard and cancel",
+        "PASS touching head-on, low-speed detour, mixed radius/reach and stable ID",
+        "PASS V07 mixed pack, ranged band, slow, rapid splash, charge, single rally, authority and reset",
+        "PASS V07 hero pulse, center guard, remote placement, portal reroute",
+        "PASS 8801 sole Q, 14 nodes, hand, G+X, auto, G+C, pulse, detach, idle, regen, repair, retire, F8 and reset",
+        "PASS 8801 early button, read-only wheel, exact loot, elite effects, double boss and reset",
+        "PASS 9001 four mappings, fast boss windup, 500 cm bell, F8 default",
+        "PASS 8901 aura radius, regen, repair rate, arc, splash, dual harvest, affixes, loot and F8",
+        "PASS 9101 natural wave loot, unlock guards, per-carrier six slots, dual harvest, duplicate lifecycle and all returns",
+        "PASS 9101 four target preferences, distance hysteresis, recent damage, short lock and contact override"
+      ],
+      "log_sha256": "bb1cf24c8407a1e743b590d56042042bd7fbb02c251fd02ead697d3187afa59c"
+    },
+    "panel_test": {
+      "returncode": 0,
+      "seconds": 0.68,
+      "lines": 15,
+      "summary": [
+        "PASS broken row isolation",
+        "PASS broken row isolation",
+        "PASS broken row isolation",
+        "PASS broken row isolation",
+        "PASS broken row isolation"
+      ],
+      "log_sha256": "8fc8a39fafebcbb65d1e0f4a6a41ede5da3fd2d092320bf52807c33208f84040"
+    },
+    "slices_test": {
+      "returncode": 0,
+      "seconds": 1.821,
+      "lines": 6,
+      "summary": [
+        "PASS GMP 116 rejects float ID, duplicate, missing tail, model change and missing old ID",
+        "PASS 1280x720 hero+wall reassembly max 0.0000px, 195 hits",
+        "PASS 1920x1080 hero+wall reassembly max 0.0000px, 195 hits",
+        "PASS 2560x1440 hero+wall reassembly max 0.0000px, 195 hits",
+        "PASS 2560x1080 hero+wall reassembly max 0.0000px, 195 hits",
+        "PASS 1024x768 hero+wall reassembly max 0.0000px, 195 hits"
+      ],
+      "log_sha256": "5038668b3c86e73044382fd0a49cb1e4a42137d575222b7910f2caf53dd85a4b"
+    },
+    "legacy348": {
+      "returncode": 0,
+      "seconds": 106.632,
+      "lines": 442,
+      "summary": [
+        "Restore OK 0331",
+        "PASS GMP 498d4edb36b2053b902376dfc2a8cdb25267fbf65f181e4180b7d36098d012d8 74 unchanged sections, section 88 matches 231 scripts",
+        "PASS changed from clean 0331 ['header.project', 'maps/EntryMap/128806564327450019242886388006699687737.gmp', 'maps/EntryMap/script/camera_panel.lua', 'maps/EntryMap/script/checklist.lua', 'maps/EntryMap/script/field_hud.lua', 'maps/EntryMap",
+        "PASS release files 898 tree SHA256 a92a559ed11929e25285880e3de3185cd1c41a550c9f13ebaa6f4aa44c1f147f",
+        "PASS packaged six F7 questions match feedback reader",
+        "PASS zip 73635139a3d680eb8e21aaf624106dc11b82cfada72962662398616b750d703f",
+        "Rebuild OK 0332 900 files",
+        "PASS GMP 498d4edb36b2053b902376dfc2a8cdb25267fbf65f181e4180b7d36098d012d8 74 unchanged sections, section 88 matches 231 scripts",
+        "PASS changed from clean 0331 ['header.project', 'maps/EntryMap/128806564327450019242886388006699687737.gmp', 'maps/EntryMap/script/camera_panel.lua', 'maps/EntryMap/script/checklist.lua', 'maps/EntryMap/script/field_hud.lua', 'maps/EntryMap",
+        "PASS release files 898 tree SHA256 a92a559ed11929e25285880e3de3185cd1c41a550c9f13ebaa6f4aa44c1f147f",
+        "PASS packaged six F7 questions match feedback reader",
+        "TOTAL 348 runs, failed 0 []"
+      ],
+      "log_sha256": "dfd5c07e429efb1eeea2fe1f0ad8c5dc6d6b5cd16fbb934ebd3a921b4889e111"
+    }
+  },
+  "environment": {
+    "python": "3.13.17",
+    "node": "v26.14.0",
+    "dotnet": "8.0.425",
+    "packages": {
+      "opencv-python": "5.1.0.95",
+      "numpy": "2.5.5",
+      "Pillow": "13.0.0",
+      "msgpack": "1.2.4",
+      "zstandard": "0.26.0"
+    },
+    "packer": "b2d3eef9c08c78f2ee7911b4aa1199f65643dfdefb80bbbc54bdb0b0f38cdbf9",
+    "library": "35c1608e377be0d86a42886d1d29cf5309b02c0ac84b87b026469cf4283d7423",
+    "adjudication_lf_sha256": {
+      "judge.py": "89aa4dce74940184e6d4c451d0604b2355c85ddd5f481bc98132e2ce0494b2ee",
+      "evidence.py": "21de6e4e343fde4f497a651b18cc433f002eb7a47e47440bb40398bfa031d2d8",
+      "compare.py": "8e8162d3ff5bfe22f8db7bed4b8d590f8e74a40ffe280a39061461efecc1ffc6"
+    }
+  },
+  "cleanup": {
+    "sessions": 26,
+    "work_windows": 0,
+    "remaining_game_pids": 0,
+    "remaining_desktops": 0,
+    "leftover_engine_png": 0,
+    "reused_pids": 0,
+    "game_sha256": "e0ea7374ebf15da0c45bf7572b66b8b60f9c988035ed1a065a2e22b0f920d6ed",
+    "tags": [
+      "p0_027687b278e248a7",
+      "p0_146a13f65004445e",
+      "p0_337850a8dab54f1c",
+      "p0_4c6e9c550c3642a4",
+      "p0_4de97ee6df554e6a",
+      "p0_54f2e70f913d4d8f",
+      "p0_586c854f665a4c08",
+      "p0_5d5c0253bc894265",
+      "p0_71a26338fcb148e9",
+      "p0_7fdc8628671144d2",
+      "p0_868af72a739c4117",
+      "p0_8ecfdff8b67642d8",
+      "p0_97a7f221fe7348fd",
+      "p0_9915f3333c90477c",
+      "p0_a559152bb4b743c4",
+      "p0_acf938346f8b4ce3",
+      "p0_bf6d69006bca4f51",
+      "p0_c01386262bde48c1",
+      "p0_c526766128c84f0e",
+      "p0_caebaa2c7ec54c1f",
+      "p0_d2ae6e0048b04816",
+      "p0_db1fdb03c4044cff",
+      "p0_e3a47e38d5b147af",
+      "p0_e7857c602b114237",
+      "p0_e844c7b112334a3c",
+      "p0_fb01e3f3f3284a74"
+    ]
+  }
+}
