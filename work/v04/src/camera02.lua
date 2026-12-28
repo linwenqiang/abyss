@@ -162,6 +162,13 @@ local function interrupt()
     tracking=false
     interrupted=held~=nil
 end
+-- Retain the original focal-plane width for every saved zoom setting.
+-- At 4200 / 35° the engine discards even single units before they exit the
+-- far corners. Shorter eye relief and a steeper pitch keep that ray < 50 m.
+local lens
+local function eye(distance)
+    return lens and math.floor(distance*2650/4200+.5) or distance
+end
 local function applyDistance()
     local low,high=attr('min_focus_dist'),attr('max_focus_dist')
     low=clamp(low,100,4200)
@@ -169,7 +176,7 @@ local function applyDistance()
     minDistance,maxDistance=low,math.min(high,4200)
     settings.distance=clamp(settings.distance,minDistance,maxDistance)
     zoom,zoomTarget=settings.distance,settings.distance
-    y3.camera.set_distance(player,settings.distance,0)
+    y3.camera.set_distance(player,eye(settings.distance),0)
     readback=attr('focus_distance')
 end
 
@@ -195,7 +202,7 @@ local function zoomStep(dt)
     if not zoom or zoom==zoomTarget then return end
     local gap=zoomTarget-zoom
     zoom=math.abs(gap)<.75 and zoomTarget or zoom+gap*(1-math.exp(-dt/.072))
-    y3.camera.set_distance(player,math.floor(zoom+.5),0)
+    y3.camera.set_distance(player,eye(math.floor(zoom+.5)),0)
 end
 
 local function look(x,y,time)
@@ -274,6 +281,12 @@ function M.reset()
     y3.camera.cancel_camera_follow_unit(player)
     y3.camera.enable_camera_move(player)
     y3.camera.limit_in_rectangle_area(player,bounds)
+    if y3.camera.create_camera then
+        local fov=math.deg(2*math.atan(math.tan(math.rad(17.5))*4200/2650))
+        lens=lens or y3.camera.create_camera(heroPoint() or y3.point.create(0,0),2650,0,360,69,fov)
+        lens:apply(player,0)
+        trace('LENS nominal=4200 eye=2650 fov=%.3f pitch=69',fov)
+    end
     y3.camera.set_max_distance(player,4200)
     stopEdge()
     applyDistance()

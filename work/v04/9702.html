@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大世界推镜复验 · Native-9702</title>
+<style>
+*{box-sizing:border-box}body{background:#080f16;color:#def3f1;margin:0;font:16px/1.6 "Microsoft YaHei",sans-serif}
+main{max-width:1350px;margin:auto;padding:30px 4% 54px}header,nav,footer,.tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between;border-bottom:1px solid #24404b;padding-bottom:16px}
+small,footer{color:#8baeb7;letter-spacing:.08em}h1{margin:4px 0;font-size:clamp(26px,4vw,44px);letter-spacing:.04em}
+strong,a{color:#86eddb}button,a{cursor:pointer}button{border:1px solid #315762;background:#10232d;color:#bdcfd6;border-radius:6px;padding:8px 14px;font:inherit}
+button[aria-pressed=true],button:hover{background:#9ee2cf;color:#062328}nav{margin:19px 0}
+figure{margin:0;background:#03080f;position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:10px}
+video,img{width:100%;height:100%;display:block;object-fit:contain}#top{position:absolute;inset:0;clip-path:inset(0 50% 0 0)}
+[hidden]{display:none!important}.tools{margin:14px 0}input{flex:1;accent-color:#8fe6d8;min-width:100px}
+#desc{color:#c2dadf;max-width:75ch}footer{border-top:1px solid #24404b;padding-top:15px;font-size:14px}a{text-underline-offset:4px}
+</style>
+<main>
+<header><div><small>来自深渊　/　V0.17.1　/　NATIVE 9702</small><h1>深渊大世界实机复验</h1></div><div><strong>±5000 cm　·　2.04 倍面积</strong><br>30 怪　@HZ@ Hz　·　P95 @P95@ ms</div></header>
+<nav id="tabs"></nav>
+<figure><video controls muted playsinline preload="metadata"></video><img id="base" hidden alt="引擎原图"><img id="top" hidden alt="对照图"></figure>
+<div id="tools" class="tools"></div>
+<p id="desc"></p>
+<footer><a href="验收9702.md">验收报告</a><a href="after.csv">逐帧数据</a><a href="swing.log">攻击日志</a><a href="bench.log">负载日志</a><a href="启动复验/launch.json">冷启动记录</a><span>2K 双源采样　·　视频无音轨</span></footer>
+</main>
+<script>
+const $=id=>document.getElementById(id),vid=document.querySelector('video')
+const sets=[
+['连续推镜','pan.mp4','从西向东连续推镜 10 秒。可暂停后用左右键逐帧查看。'],
+['五地粒子','air.mp4','固定种子 17。镜头依次切到营地、菌林、腐殖潮坑、原质晶簇和母脉。'],
+['闪现对照',['旧版','新版'],'同一推镜路线，两对图各取相邻原始帧。拖动滑杆查看变化。旧版是 9701，地图布局与新版有差异。'],
+['八向边界',['东','北','西','南','东北','西北','西南','东南'],'镜头中心到达各方向坐标极限。打开原图检查地面、岩群和屏幕边缘。'],
+['攻击与失守',['交战前','起手','追击','失守'],'挥击期玩家向西脱离，怪物原地挥空后追击。测试将英雄生命设为 1 并驻守，第二击触发失守。左下保留 42 个标记。'],
+['群落近照',['营地','菌林','腐殖潮坑','原质晶簇','母脉'],'对照矿点附近的发光微粒与守卫。双源截图的采样时间略有差别。']]
+function button(parent,name,fn){const b=document.createElement('button');b.textContent=name;parent.append(b);b.onclick=()=>{for(const n of parent.querySelectorAll('button'))n.setAttribute('aria-pressed',String(n===b));fn()};return b}
+function link(path,label){const a=document.createElement('a');a.href=path;a.textContent=label;a.target='_blank';$('tools').append(a)}
+sets.forEach(([title,src,desc],i)=>button($('tabs'),title,()=>{
+ vid.pause();$('tools').replaceChildren();$('desc').textContent=desc;vid.hidden=i>=2;$('base').hidden=i<2;$('top').hidden=i!==2
+ if(i<2){vid.src=src;link(src,'打开视频');return}
+ const list=document.createElement('nav');$('tools').append(list)
+ src.forEach((name,j)=>button(list,name,()=>{
+  while(list.nextSibling)list.nextSibling.remove()
+  if(i===2){
+   const p=j?'new':'old';$('base').src=p+'-b.jpg';$('top').src=p+'-a.jpg'
+   const r=document.createElement('input');r.type='range';r.setAttribute('aria-label','前后帧分界');r.oninput=()=>$('top').style.clipPath='inset(0 '+(100-r.value)+'% 0 0)'
+   $('tools').append('前一帧',r,'后一帧');r.oninput()
+  }else{
+   const p=['','','','pan','swing','air'][i],n=j+(i===3?3:1)
+   $('base').src=p+'-e'+n+'.png';link($('base').src,'引擎原图');link(p+'-w'+n+'.png','私桌原图')
+  }
+ }));list.children[i===4?3:0].click()
+}));$('tabs').firstChild.click()
+document.addEventListener('keydown',e=>{if(!vid.hidden&&['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();vid.pause();vid.currentTime+=(e.key==='ArrowRight'?1:-1)/30}})
+</script></html>

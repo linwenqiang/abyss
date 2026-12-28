@@ -1229,7 +1229,7 @@ do
     dx,dy=map.edge(1400,470,1672,941,54)
     assert(dx<1080 and dy>460)
     panel.bounds=bounds
-    for _,v in ipairs({{0,0},{940,105},{-260,105},{-2175,3190},{3500,-3500}}) do
+    for _,v in ipairs({{0,0},{940,105},{-260,105},{-2175,3190},{5000,-5000}}) do
         local x,y=map.project(v[1],v[2])
         assert(x>=30 and x<=194 and y>=30 and y<=194)
         local point=map.unproject(x,y)
@@ -1311,8 +1311,8 @@ do
     mouseUi.x,mouseUi.y=.5,.5
     for i=1,18 do wheel(true) end
     step(1);assert(zoomed==1800 and cam.snapshot().distance==4200)
-    cam.panTo(makePt(-9000,4500))
-    assert(centered:get_x()==-3500 and centered:get_y()==3500)
+    cam.panTo(makePt(-9000,5500))
+    assert(centered:get_x()==-5000 and centered:get_y()==5000)
     fireEvent('键盘-按下:F1');fireEvent('键盘-抬起:F1')
     assert(centered:get_x()==-260 and centered:get_y()==105)
     step(.5)

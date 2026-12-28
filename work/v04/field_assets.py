@@ -8,45 +8,19 @@ import xml.etree.ElementTree as ET
 from PIL import Image
 
 FIELD = Path(__file__).parent/'field'
-MODELS = {134293101:'HollowCairnField',134293102:'AmberrootField',134293103:'AbyssBasalt'}
-GROTTO=json.loads((FIELD/'grotto.json').read_bytes())
-MODELS.update({134293104:'Veil',134293105:'Dew',134293106:'Fronds',134293107:'Crags',134293108:'Hearth'})
-MOTION=json.loads((FIELD/'motion.json').read_bytes())
-MODELS.update({134293109:'Wick',134293110:'Spark',134293111:'MistA',134293112:'MistB'})
-MODELS[134293128]='Shelf'
-RIM=json.loads((FIELD/'rim.json').read_bytes())
-assert list(RIM)==[f'Rim{i}' for i in range(8)] and sum(RIM.values())<40000
-MODELS.update({134293129+i:name for i,name in enumerate(RIM)})
-MIX = '6fca116f-f66d-4f4e-8d5f-fe490db75f75'
-
-# Split only at whole connected components, keeping the original one-piece
-# sources for the static AO compiler. Each triangle stores its own three vertices.
-WIND={}
-for i in range(6):
-    for j,source in enumerate(('Veil','Dew','Fronds')):
-        mid=134293104+j if i==0 else 134293113+3*(i-1)+j
-        name=source if i==0 else source+str(i)
-        MODELS[mid]=name
-        WIND[name]=(source,i)
+import field_chunks as chunks
+MODELS={134293101:'HollowCairnField',134293102:'AmberrootField',134293108:'Hearth',
+        134293109:'Wick',134293110:'Spark',134293128:'Tile'}
+MODELS.update({134294000+i:'Local'+str(134294000+i) for i in range(len(chunks.anchors))})
+MODELS.update({134295000+i:'Basin'+str(i) for i in range(4)})
+MODELS.update({134295010+i:'Dust'+str(i) for i in range(4)})
+MIX='6fca116f-f66d-4f4e-8d5f-fe490db75f75'
 
 def mesh_data(name):
-    source,index=WIND.get(name,(name,0))
-    data=(FIELD/(source+'.mesh')).read_bytes()
-    n=dict(HollowCairnField=5880,AmberrootField=6820,AbyssBasalt=18,Shelf=32,**RIM,**GROTTO,**MOTION)[source]
-    assert len(data)==126*n
-    if name not in WIND:return data
-    groups=(FIELD/(source+'.wind')).read_bytes()
-    assert len(groups)==n and set(groups)==set(range(6))
-    ids=[i for i,k in enumerate(groups) if k==index]
-    def stream(start,stride):
-        return b''.join(data[start+i*stride:start+(i+1)*stride] for i in ids)
-    indices=b''.join(struct.pack('<3H',k,k+2,k+1) for k in range(0,len(ids)*3,3))
-    return indices+stream(n*6,72)+stream(n*78,48)
+    if name in chunks.meshes:return chunks.meshes[name]
+    return (FIELD/(name+'.mesh')).read_bytes()
 
 def register(root,repo):
-    assert MOTION==dict(Wick=256,Spark=80,MistA=1456,MistB=1456)
-    assert set(GROTTO.values()) and sum(GROTTO.values())<70000
-    assert set(GROTTO)=={'Veil','Dew','Fronds','Crags','Hearth'}
     import bundle
     folder=root/'custom/CustomImportRepo.local'
     samples=[e for e in repo.findall('.//Item') if e.findtext('Package')=='custom_model/134234139'
@@ -84,12 +58,10 @@ def register(root,repo):
             path=folder/typ/guid[:2]/('{'+guid+'}')
             if typ=='Texture':
                 slot={'tBaseMap':'d','tNormalMap':'n','tMixMap':'m'}[item.findtext('Name').split('_')[-1]]
-                source='Rim' if name in RIM else WIND.get(name,(name,0))[0]
-                tex=FIELD/(source+'_'+slot+'.png')
-                item.find('Annotation/MD5').text=bundle.md5(tex.read_bytes())
-                item.find('Annotation/SourcePath').text=tex.name
-                with Image.open(tex) as im:
-                    write(path/'texture',bundle.texture(im.convert('RGBA')))
+                im=chunks.texture(name,slot)
+                item.find('Annotation/MD5').text=bundle.md5(im.tobytes())
+                item.find('Annotation/SourcePath').text=name+'_'+slot+'.png'
+                write(path/'texture',bundle.texture(im))
             else:
                 xml=ET.fromstring(translate((folder/typ/old[:2]/('{'+old+'}')/'resource.xml').read_text('utf8')))
                 for key in ('VertexCount','IndexCount','IndicesCount','VerticesCount','NumVertices','NumFaces'):
@@ -139,26 +111,15 @@ def verify(root,repo):
         n=int(xml.findtext('.//VertexCount'))
         data=file(mesh,'resource.data').read_bytes()
         assert len(data)==42*n and data==mesh_data(name)
-        if name=='AbyssBasalt':
-            # World-space shadows must stay aligned with the prop batches.
-            assert n==54
-            triangles=list(struct.iter_unpack('<3f4x2f',data[2*n:26*n]))
-            for idx in range(0,n,3):
-                a,b,c=triangles[idx:idx+3]
-                def area(i,j):
-                    return abs((b[i]-a[i])*(c[j]-a[j])-(c[i]-a[i])*(b[j]-a[j]))
-                assert area(3,4)>0 and area(0,2)>0
+        if name=='Tile' or name in chunks.tiles:
+            assert n==96 if name=='Tile' else n>=6
             for x,h,z,u,v in struct.iter_unpack('<3f4x2f',data[2*n:26*n]):
-                assert abs(h-.012)<1e-6
-                for pos,uv in [(x,u),(-z,v)]:
-                    assert abs(uv-(pos+30)/60)<1e-6
-        if name=='Shelf':
-            assert n==96
-            for x,h,z,u,v in struct.iter_unpack('<3f4x2f',data[2*n:26*n]):
-                assert abs(h-.006)<1e-6 and x%30==z%30==0 and u in (0,1) and v in (0,1)
-            for i in range(0,n,6):
-                pane=list(struct.iter_unpack('<3f4x2f',data[2*n+i*24:2*n+(i+6)*24]))
-                assert len({(x-u*30,-z-v*30) for x,_,z,u,v in pane})==1
+                if name=='Tile':
+                    assert (x/30-u)%1==0 and (-z/30-v)%1==0
+                else:
+                    dx,dz=chunks.tiles[name]
+                    assert abs((x+dx+30)/60-u)<1e-5 and abs((30-z-dz)/60-v)<1e-5
+                assert abs(h-(.006 if name=='Tile' else .012))<1e-6
         assert max(struct.unpack_from('<%dH'%n,data))<n
         for t in struct.iter_unpack('<8h',data[n*26:]):
             for v in (t[:3],t[4:7]):
@@ -168,6 +129,6 @@ def verify(root,repo):
         assert set(slots)=={'tBaseMap','tNormalMap','tMixMap'}
         for slot,guid in slots.items():
             texture,=[i for i in items if i.findtext('GUID')==guid and i.findtext('Name').endswith(slot)]
-            size=512 if name in RIM else 256 if name in GROTTO or name in MOTION or name in WIND else (2048 if name=='AbyssBasalt' else 1024)
+            size=chunks.texture(name,{'tBaseMap':'d','tNormalMap':'n','tMixMap':'m'}[slot]).width
             assert struct.unpack_from('<HH',file(texture,'texture').read_bytes(),12)==(size,size)
         print('PASS',name,mid,n//3,'triangles, T4H_B4H and three PBR slots')

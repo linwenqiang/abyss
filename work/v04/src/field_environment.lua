@@ -20,26 +20,24 @@ return function(player,trace)
     end
     require('scenery_cells')(require('wall').blockScenery,trace)
     require('shelf_cells')(require('wall').blockScenery,trace)
-    local basalt=layer(134293103)
-    -- Unit carriers outside the camera can be culled independently of their
-    -- meshes. Keep a nearby copy of the same phase-aligned 30 m stone tiles.
-    -- Shelf and forest are static. Neither joins the per-frame wind loop.
-    local sector=134293129
-    for x=-3000,3000,3000 do
-        for y=-3000,3000,3000 do
-            layer(134293128,x,y)
-            if x~=0 or y~=0 then
-                layer(sector,x,y)
-                sector=sector+1
-            end
+    local basalt
+    for x=-6000,6000,3000 do
+        for y=-6000,6000,3000 do layer(134293128,x,y) end
+    end
+    for x=-1200,1200,2400 do
+        for y=-800,800,1600 do
+            basalt=layer(134295000+(x>0 and 2 or 0)+(y>0 and 1 or 0),x,y)
         end
     end
     local banks={}
-    for i=1,6 do
-        local id=i==1 and 134293104 or 134293113+3*(i-2)
-        banks[i]={layer(id),layer(id+1),layer(id+2)}
+    for _,a in ipairs(require 'field_layout') do
+        local u=layer(a[1],a[2],a[3])
+        if a[4]>0 then
+            local bucket=1+a[4]%3
+            banks[bucket]=banks[bucket] or {}
+            table.insert(banks[bucket],{u=u,x=a[2],y=a[3],wind=a[4],leaf=a[5]==1})
+        end
     end
-    layer(134293107)
     layer(134293108)
     y3.game.set_day_night_time(19.20)
     y3.game.set_day_night_speed(0)
@@ -77,7 +75,19 @@ return function(player,trace)
         fires[i]=f
         for j=1,3 do f.sparks[j]=layer(134293110) end
     end
-    local dust={layer(134293111),layer(134293112)}
+    local dust,habitat={},nil
+    local function cloud(i,x,y,color)
+        local u=dust[i] and dust[i].u or layer(134295010+color,x,y)
+        dust[i]={u=u,x=x,y=y}
+        u:set_facing((i*137)%360,0)
+    end
+    for x=-4500,4500,1500 do
+        for y=-4500,4500,1500 do
+            cloud(#dust+1,x,y,x==0 and y==0 and 3 or 0)
+        end
+    end
+    local base=#dust
+    local palette={['菌林']=0,['腐殖潮坑']=1,['原质晶簇']=2,['原质母脉']=1}
     -- Period, phase, major-axis amplitude and heading. Paired cap and dew never shear.
     local wind={{4.83,.2,12,.35},{3.57,1.14,8,-.71},{5.41,2.17,11,.87},
                 {3.14,3.22,7,.29},{4.28,4.3,13,-.36},{5.66,5.11,10,1.23}}
@@ -109,23 +119,31 @@ return function(player,trace)
                 s:set_scale(.03+(1.21-.13*j)*sin(age*pi)^.85)
             end
         end
-        for i,u in ipairs(dust) do
-            local a=t*(.38+.13*i)+i*3
-            move(u,113*sin(a)+39*sin(2*a),73*sin(a*.84+3))
-            u:set_height(65+56*sin(a*1.53),0)
-            u:set_scale(1+.027*sin(a*.63))
+        local world=require('ecology').current
+        if world and habitat~=world then
+            habitat=world
+            for j,g in ipairs(world.groups) do
+                cloud(base+j*2-1,g.x,g.y,palette[g.name])
+                local r=g.resources[1]
+                cloud(base+j*2,r.x,r.y,g.index==1 and 2 or palette[g.name])
+            end
+        end
+        for i=frame==1 and 1 or 1+frame%3,#dust,frame==1 and 1 or 3 do
+            local d=dust[i]
+            local a=t*(.38+.07*(i%5))+i*3
+            move(d.u,d.x+113*sin(a)+39*sin(2*a),d.y+73*sin(a*.84+3))
+            d.u:set_height(65+56*sin(a*1.53),0)
         end
         for i=frame==1 and 1 or 1+frame%3,#banks,frame==1 and 1 or 3 do
-            local bank=banks[i]
-            local w=wind[i]
-            local phase=t*2*pi/w[1]-w[2]
-            local drift=w[3]*(sin(phase)+.19*sin(phase*1.73+.53*i))
-            local x=drift*math.cos(w[4])
-            local y=drift*sin(w[4])+2.8*sin(1.2*phase)
-            move(bank[1],x,y)
-            move(bank[2],x,y)
-            local leaf=phase*1.29-.6
-            move(bank[3],.49*w[3]*sin(leaf),3.6*sin(leaf+w[4]))
+            for _,bank in ipairs(banks[i]) do
+                local w=wind[bank.wind]
+                local phase=t*2*pi/w[1]-w[2]
+                local drift=w[3]*(sin(phase)+.19*sin(phase*1.73+.53*bank.wind))
+                local x=drift*math.cos(w[4])
+                local y=drift*sin(w[4])+2.8*sin(1.2*phase)
+                local leaf=phase*1.29-.6
+                move(bank.u,bank.x+(bank.leaf and .49*w[3]*sin(leaf) or x),bank.y+(bank.leaf and 3.6*sin(leaf+w[4]) or y))
+            end
         end
         do
             for j=1+frame%2,#grove.nodes,2 do
@@ -139,7 +157,7 @@ return function(player,trace)
             end
             if frame%2==0 then wall.breathe(t) end
         end
-        if frame==60 then trace('LIVING tick=%d nodes=%d fires=2 sparks=6 clouds=2',frame,#grove.nodes) end
+        if frame==60 then trace('LIVING tick=%d nodes=%d fires=2 sparks=6 clouds=%d',frame,#grove.nodes,#dust) end
     end
     animate()
     y3.timer.loop(1/30,animate)

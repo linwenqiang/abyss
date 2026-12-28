@@ -598,6 +598,7 @@ function M.hunt(beast,hero,context)
     if not arrived then return command(beast,hero,nil,B.enemyClearance) end
     if live(beast) and live(hero) and beast:is_enemy(hero) and M.ready(beast,now()) then
         local k=tide.get(beast)
+        if k and k.planted then return end
         if k and k.home and not require('combat_debug').monster.frozen then
             -- 远处跨菌林时先交给原生导航。进入威胁半径后恢复逐帧选敌、拆墙与近身分位。
             local t=now()
@@ -1199,6 +1200,7 @@ function M.launchMelee(u,target,ability,fromDamage)
     if hit and brain.canHit(wall,u:get_point(),scorpion.hero(target,u),u) then
         if tide.charging(u) then return end
         hit.due=hit.time+tide.attack(u,hit.time,hit.interval)
+        tide.plant(u)
         hit.ability=ability
     end
 end
@@ -1276,6 +1278,7 @@ local function measure(u,w)
         if not hit then return nil,'未就绪' end
         tide.face(u,w)
         hit.windup,hit.due=w,now()+tide.attack(u,now(),hit.interval)
+        tide.plant(u,w)
     end
     if now()+.00001<hit.due then return nil,'起手' end
     local intended=hit.windup

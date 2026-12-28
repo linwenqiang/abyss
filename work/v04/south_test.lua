@@ -23,6 +23,14 @@ y3={point={create=point,get_by_handle=function(p) return p end},area={create_rec
     game={event=noop,current_game_run_time=function() return clock end,
           world_pos_to_camera_pos=function(p) return p:get_x(),-p:get_y() end},
     timer={loop=function(_,fn) tick=fn end}}
+local eye,lenses=nil,0
+function y3.camera.create_camera(_,distance,_,yaw,pitch,fov)
+    assert(yaw==360 and pitch==69)
+    assert(math.abs(distance*math.tan(math.rad(fov/2))-4200*math.tan(math.rad(17.5)))<.01)
+    lenses=lenses+1
+    return {apply=noop}
+end
+function y3.camera.set_distance(_,d) eye=d end
 local camera=require 'camera02'
 local function hud() return geometry.hit(mx*1672,my*941,1672) or mx<.15 or mx>.8 end
 camera.init(player,noop,hud)
@@ -33,6 +41,7 @@ end
 for _,fps in ipairs({30,60,120}) do
     for _,x in ipairs({.06,.50,.91}) do
         camera.reset()
+        assert(eye==2650 and lenses==1)
         mx,my=.5,.5
         q=point(0,-850)
         step()
@@ -50,9 +59,9 @@ for _,fps in ipairs({30,60,120}) do
             local before=q:get_y()
             clock=clock+1/fps
             tick()
-            assert(q:get_y()>=before and q:get_y()<=3500)
+            assert(q:get_y()>=before and q:get_y()<=5000)
         end
-        assert(q:get_y()==3500)
+        assert(q:get_y()==5000)
         q=point(0,0)
         panel.captured=true
         local y=q:get_y()

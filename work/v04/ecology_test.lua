@@ -31,7 +31,7 @@ for seed=1,100 do
         end
     end
     local b=world.groups[1].units[1]
-    assert(b.id=='boss' and b.d>2800^2)
+    assert(b.id=='boss' and b.d>4320^2)
     quadrants[(b.x>0 and 1 or 0)+(b.y>0 and 2 or 0)]=true
     local fingerprint=table.concat(keys,';')
     assert(not layouts[fingerprint]);layouts[fingerprint]=true

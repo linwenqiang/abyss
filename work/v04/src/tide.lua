@@ -68,9 +68,23 @@ function T.face(u,w)
     u:set_facing(yaw,0)
     if k then u:add_state('禁止转向');k.fixedYaw=yaw end
 end
+function T.plant(u,target)
+    local k=types[u]
+    if k and not k.planted then
+        u:add_state('禁止移动')
+        k.planted,k.plantedTarget=k.untilTime,target
+    end
+end
+local function release(u,k)
+    if k and k.planted then
+        if u:is_exist() then u:remove_state('禁止移动') end
+        k.planted,k.plantedTarget=nil,nil
+    end
+end
 function T.motion(u,t)
     local k=types[u]
     if not k or k.dying then return end
+    if k.planted and t>=k.planted then release(u,k) end
     if k.exposed and t>=k.exposed then
         k.exposed,T.visualDirty=nil,true
     end
@@ -79,7 +93,8 @@ function T.motion(u,t)
     local pose=u:is_moving() and k.clips.walk or k.clips.idle
     if pose~=k.pose then
         k.pose=pose
-        u:play_animation(pose,1,0,-1,true,false,.08)
+        local idle=pose==k.clips.idle
+        u:play_animation(pose,idle and k.idleRate or 1,idle and k.idlePhase or 0,-1,true,false,.08)
     end
 end
 function T.attack(u,t,interval,peakAfter)
@@ -110,6 +125,7 @@ end
 function T.depart(u)
     local k=types[u]
     T.releaseFacing(u)
+    release(u,k)
     if k then require('depth').release(u,k) end
     if k and k.encounter then
         skills.cancel(k.encounter)

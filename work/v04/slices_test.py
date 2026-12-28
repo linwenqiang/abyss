@@ -26,8 +26,8 @@ def check_whitelist():
     tail = bytes([17])
     before = section([123,tail],[77,tail],[])
     valid = [123,*ids.values(),tail]
-    models_ok=[77,134255819,134249948,134266583,134272098,134218397,134270756,*range(134293101,134293113),
-               *range(134293128,134293137),*range(134293113,134293128),tail]
+    models_ok=[77,134255819,134249948,134266583,134272098,134218397,134270756,134293101,134293102,134293108,
+               134293109,134293110,134293128,*range(134294000,134294185),*range(134295000,134295004),*range(134295010,134295014),tail]
     verify_section(before, section(valid,models_ok))
     try:
         verify_section(before,section(valid,models_ok,audio[:-1]+[101769]))

@@ -244,8 +244,8 @@ function C.init(ctx)
     field('amount','数量',1,30,'只','下次生成')
     add('position','位置','choice',{options={'默认入口','指定坐标'},get=function() return C.position end,
         set=function(v) C.position=v end,reset=function() C.position='默认入口' end,when='下次生成'})
-    field('x','指定 X',-3500,3500,'厘米','下次生成')
-    field('y','指定 Y',-3500,3500,'厘米','下次生成')
+    field('x','指定 X',-5000,5000,'厘米','下次生成')
+    field('y','指定 Y',-5000,5000,'厘米','下次生成')
     for _,k in ipairs(meme.keys) do
         action('elite'..k,'生成精英 · '..meme.name(k),function() ctx.elite(k) end,ctx.active)
     end

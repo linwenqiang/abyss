@@ -208,6 +208,7 @@ local function active(w,t)
 end
 D.active=active
 local function engage(u,k,t,parts,strike,units)
+    if k.planted then return end
     local x,y=xy(u)
     local c=k.cast
     if c then

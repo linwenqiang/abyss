@@ -379,8 +379,11 @@ function S.new(nav)
         local group,attacks={},{}
         for _,u in ipairs(list) do
             local alive=live(u)
-            if alive and tide.charging(u) then
+            local planted=alive and (tide.get(u) or {}).planted
+            if alive and (planted or tide.charging(u)) then
                 local p=u:get_point()
+                local target=planted and tide.get(u).plantedTarget
+                if target and not tide.charging(u) then attacks[#attacks+1]={source=u,target=target} end
                 group[#group+1]={u=u,a=p,seat=p,stationary=true}
                 local s=state(u)
                 s.sent,s.review,s.sample=nil,nil,nil

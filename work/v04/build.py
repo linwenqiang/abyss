@@ -172,7 +172,7 @@ def build(outputs, tag, scene=None, queue=False, scratch=None):
         assert (base / MAP / 'script' / p.name).read_text(encoding='utf8') == p.read_text(encoding='utf8')
         assert p.name in files
     notes = files['release_notes.lua'].decode('utf8')
-    version = re.search(r"'V0\.17 · Native-([0-9]+)'", notes)
+    version = re.search(r"'V0\.17\.1 · Native-([0-9]+)'", notes)
     assert version and (scene or version[1] == tag), 'Update release notes for this build'
     for name, data in files.items():
         check.no_qa(name, data)
@@ -192,7 +192,7 @@ def build(outputs, tag, scene=None, queue=False, scratch=None):
     assert len(textures)==63
     header = root / 'header.project'
     meta = json.loads(header.read_bytes())
-    meta.update(project_name='AbyssV017', project_id=211563490203674704987853668231905189701)
+    meta.update(project_name='AbyssV017', project_id=211563490203674704987853668231905189702)
     header.write_text(json.dumps(meta, ensure_ascii=False, indent=4), encoding='utf8')
     sc = root / MAP / 'script'
     (sc / '.log').mkdir()

@@ -3,7 +3,7 @@
 local B = {
     initialWood = 8,
     cell = 50,
-    limit = 3500,
+    limit = 5000,
     pickRadius = 52, heroClearance = 65, enemyClearance = 85,
     standGap = 160,
     arriveRange = 45,

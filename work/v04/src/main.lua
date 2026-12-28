@@ -166,7 +166,9 @@ local function paint()
     info.boss,info.fraction=tide.status(now())
     if info.world and not info.world.groups[1].alert then info.boss=nil end
     info.event=events.snapshot(now())
-    info.map=battleMap.scan(explorer.hero,wall.structures(),grove.nodes,info.world and {} or entries,enemies,info.event,stage=='win' or stage=='lose',manual)
+    if not info.map or stage~='lose' and (stage=='win' or live(explorer.hero)) then
+        info.map=battleMap.scan(explorer.hero,wall.structures(),grove.nodes,info.world and {} or entries,enemies,info.event,stage=='win' or stage=='lose',manual)
+    end
     info.arming=input.arming and meme.name(input.arming)
     info.inventory=meme.status()
     if meme.reward and now()<meme.untilTime then info.inventory=info.inventory..'  '..meme.reward end
@@ -331,7 +333,7 @@ local function freeSpawn(x,y,kind)
             local p=u:get_point()
             return (p:get_x()-a)^2+(p:get_y()-b)^2<spacing.gap(profile,spacing.profile(u))^2
         end
-        if math.abs(a)>3500 or math.abs(b)>3500 then return false end
+        if math.abs(a)>catalog.limit or math.abs(b)>catalog.limit then return false end
         if live(explorer.hero) and dist(explorer.hero:get_point(),y3.point.create(a,b))<profile.radius+20 then return false end
         for _,u in ipairs(enemies) do if near(u) then return false end end
         local p=y3.point.create(a,b)
@@ -522,7 +524,7 @@ local function cancelBuild()
 end
 
 local function move(p)
-    local function limit(n) return math.min(3500, math.max(-3500, n)) end
+    local function limit(n) return math.min(catalog.limit, math.max(-catalog.limit, n)) end
     local point = y3.point.create(limit(p:get_x()), limit(p:get_y()))
     if wall.action() then
         if not wall.canMove(explorer.hero,point) then say('落点受阻或无法到达'); refresh(); return end
