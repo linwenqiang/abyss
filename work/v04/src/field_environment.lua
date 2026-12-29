@@ -104,6 +104,13 @@ return function(player,trace)
             f.body:set_scale(1.08+.235*flicker)
             f.body:set_facing((a*117+25*sin(a*5))%360,0)
             if frame>12 then
+                if i<=2 then
+                    local range=c[3]+(require('research').level[3]==2 and 600 or 0)
+                    if c.range~=range then
+                        lights[i]:set_point_light_attribute('light_range',range)
+                        c.range=range
+                    end
+                end
                 lights[i]:set_point_light_attribute('light_intensity',c[4]*(1+.08*sin(2.8*a)+.065*flicker))
             end
             for j,s in ipairs(f.sparks) do

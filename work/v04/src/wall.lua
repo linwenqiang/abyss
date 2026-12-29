@@ -58,7 +58,11 @@ function M.select(w,player_id)
     local state=who.input
     if w and (w.player_id~=who.player_id or not M.valid(w)) then w=nil end
     if state.quote and state.quote.target~=w then state.quote=nil end
-    if state.structure and live(state.structure.unit) then state.structure.unit:set_outline_visible(false) end
+    if state.structure and live(state.structure.unit) then
+        local old=state.structure
+        if old.form then old.unit:set_outlined_color(table.unpack(require('research').colors[old.form])) end
+        old.unit:set_outline_visible(old.form~=nil)
+    end
     state.structure=w
     if w and w.unit then
         w.unit:set_outlined_color(92,238,231)
@@ -141,7 +145,7 @@ function M.unlock(w,i,player_id)
     if not w or w.enemy or w.player_id~=who.player_id then return '不可扩槽' end
     if w~=meme.forPlayer(who.player_id).hero and (w.account~=who.account or not M.valid(w)) then return '不可扩槽' end
     if not meme.price[i] or i~=meme.capacityOf(w)+1 then return '请按顺序扩槽' end
-    local cost=rules.unlimited and 0 or meme.price[i]
+    local cost=rules.unlimited and 0 or require('research').price(i)
     if who.account.balance<cost then return ('还差 %d 建材'):format(cost-who.account.balance) end
     who.account.credit(-cost,'扩槽 '..i)
     w.slots[i].open=true
@@ -175,7 +179,7 @@ function M.previewing()
 end
 function M.unlimited() return rules.unlimited or false end
 function M.setUnlimited(value) rules.unlimited=value end
-function M.seconds() return rules.instant and 0 or B.runtime.base.seconds end
+function M.seconds() return rules.instant and 0 or B.runtime.base.seconds*(require('research').level[1]>0 and .6 or 1) end
 function M.setSeconds(value)
     B.runtime.base.seconds=value
 end
@@ -622,6 +626,7 @@ function M.depart(u)
 end
 function M.ready(u,t)
     local kind=tide.get(u)
+    if kind and kind.core then return false end
     if kind and kind.home and not kind.home.alert then return false end
     local start=arrivals[u] or arrived
     return start and t-start>=1
@@ -632,6 +637,21 @@ function M.hunt(beast,hero,context)
         local k=tide.get(beast)
         if k and (k.planted or tide.charging(beast)) then return end
         if k and k.ai~='CHASE' then require('wildlife').enter(beast,k,'CHASE') end
+        if k and k.invasion and not require('combat_debug').monster.frozen then
+            local a=beast:get_point()
+            local camp=at(-260,105)
+            local march=distance(a,hero:get_point())>480
+            for _,w in ipairs(wall.parts) do
+                if distance(a,at(w.x,w.y))<620 then march=false;break end
+            end
+            if march then
+                if not k.marching then brain.forget(beast);k.marching=true end
+                if distance(a,camp)>240 then require('wildlife').chase(beast,k,camp,now(),.75)
+                elseif beast:is_moving() then beast:stop() end
+                return
+            end
+            k.marching=nil
+        end
         if k and k.home and not require('combat_debug').monster.frozen then
             -- 远处跨菌林时先交给原生导航。进入威胁半径后恢复逐帧选敌、拆墙与近身分位。
             local t=now()
@@ -1294,7 +1314,7 @@ local function measure(u,w)
 end
 local function apply(w,hit)
     hit.before=w.hp
-    hit.actual=math.min(w.hp,hit.actual)
+    hit.actual=math.min(w.hp,require('research').absorb(w,hit.actual))
     w.hp=w.hp-hit.actual
     depth.save(w)
     hit.after,hit.lethal=w.hp,w.hp==0 and hit.before>0
@@ -1323,6 +1343,15 @@ local function afterHit(w,u,hit)
                 meme.flash(v,'链弧 -'..arc.actual)
             end
         end
+    end
+    if w.form==1 and hit.time>=(w.shockAt or 0) then
+        w.shockAt=hit.time+1
+        for _,v in ipairs(enemies) do
+            if live(v) and distance(v:get_point(),at(w.x,w.y))<=340 then
+                w.unit:damage{target=v,type='物理',damage=24,no_miss=true}
+            end
+        end
+        effects.field(w.x,w.y,340,'heal')
     end
     meme.reflect(w,u,w.unit)
 end
@@ -1603,6 +1632,9 @@ function M.defend(t,fight,attacks,ended,receive)
     end
     if melee then resolveMelee(t,melee) end
     local preview=M.previewing() and input.draft.preview
+    for _,w in ipairs(built.base or {}) do
+        if w.form==3 then effects.field(w.x,w.y,760,'warm') end
+    end
     tower.tick(built.base or {},enemies,t,fight,brain.record,owner,input.structure,preview,preview and input.draft.reason)
     for _,a in ipairs(pending) do apply(a.target,a.hit) end
     if melee and receive then

@@ -13,10 +13,11 @@ def read(name):
     n=len(data)//42
     return np.frombuffer(data,'3f,4u1,2f',n,2*n).copy(),np.frombuffer(data,'<i2',8*n,26*n).reshape(n,8)
 
-def pack(name,source,v,b):
+def pack(name,source,v,b,reverse=True):
     n=len(v)
     assert n%3==0 and n<65536 and name not in meshes
-    index=np.arange(n,dtype='<u2').reshape(-1,3)[:,[0,2,1]]
+    index=np.arange(n,dtype='<u2').reshape(-1,3)
+    if reverse: index=index[:,[0,2,1]]
     meshes[name]=index.tobytes()+v.tobytes()+b.tobytes()
     materials[name]=source
 
@@ -81,9 +82,34 @@ for i in range(4):
     xyz[:]=(xyz-centers)*.63+centers*[.065,.23,.095]
     pack('Dust'+str(i),'MistA' if i%2==0 else 'MistB',v,b)
 
+# Keep 520021 at its calibrated collision scale. Rebase each visual shell in model space.
+def forms():
+    v,b=read('Hearth')
+    right=v['f0'][:,0]>-2
+    assert (right.reshape(-1,3)==right.reshape(-1,3)[:,:1]).all()
+    v=v[right]
+    v['f0']-=[.505,0,3.547]
+    v['f0']*=.59
+    pack('Resonator','Hearth',v,b[right])
+    v,b=read('AmberrootField')
+    v['f0']*=[.46,1.36,.46]
+    pack('Prism','AmberrootField',v,b,reverse=False)
+    v,b=read('HollowCairnField')
+    cap=v.copy()
+    cap['f0']*=.72
+    cap['f0'][:,1]+=.44
+    pack('Bastion','HollowCairnField',np.concatenate([v,cap]),np.concatenate([b,b]),reverse=False)
+
+forms()
+
 def texture(name,slot):
     source=materials.get(name,name)
     im=Image.open(field/f'{source}_{slot}.png').convert('RGBA')
+    if slot=='d' and name in ('Prism','Bastion'):
+        a=np.array(im)
+        rgb=(.24,1.1,1.65) if name=='Prism' else (.64,1.1,.76)
+        a[:,:,:3]=np.clip(a[:,:,:3].max(2,keepdims=True)*rgb,0,255)
+        return Image.fromarray(a)
     if name.startswith('Dust') and slot=='d':
         rgb=[(137,255,165),(214,112,255),(79,241,255),(255,157,81)][int(name[-1])]
         a=np.array(im)

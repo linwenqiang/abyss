@@ -1,3 +1,4 @@
+local research=require 'research'
 local players=require 'players'
 local book=require 'meme_catalog'
 local function forPlayer(player_id)
@@ -18,7 +19,7 @@ local function forPlayer(player_id)
         local family=w.enemy and 'enemy' or (w==M.hero or w.isHero) and 'hero' or 'base'
         local cached=cache[w]
         local slots=M.slots(w)
-        if cached and cached.revision==book.revision and family==cached.family then
+        if cached and cached.tech==research.revision and cached.form==w.form and cached.revision==book.revision and family==cached.family then
             local same=true
             for i,s in ipairs(slots) do
                 if cached[i]~=(s.open and s.item or false) then same=false;break end
@@ -26,6 +27,8 @@ local function forPlayer(player_id)
             if same then return cached end
         end
         local e=book.resolve(slots,family)
+        if family=='base' then research.amplify(w,e) end
+        e.tech,e.form=research.revision,w.form
         e.revision,e.family=book.revision,family
         for i,s in ipairs(slots) do e[i]=s.open and s.item or false end
         cache[w]=e
@@ -134,7 +137,7 @@ local function forPlayer(player_id)
         return speed
     end
     function M.reduce(damage) return damage*(M.effects(M.hero).taken or 1) end
-    function M.interval(w,base) return base*(M.effects(w).interval or 1) end
+    function M.interval(w,base) return base*(M.effects(w).interval or 1)*(w.linked and .72 or 1) end
     function M.retire(w)
         if w.player_id and w.player_id~=player_id then return false end
         for _,slot in ipairs(M.slots(w)) do

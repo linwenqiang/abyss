@@ -1,4 +1,4 @@
-﻿"""Pinned runtime Y3 payload. Only the repository index is merged."""
+"""Pinned runtime Y3 payload. Only the repository index is merged."""
 import hashlib
 import math
 import subprocess
@@ -48,7 +48,33 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def source_entries(origin, mid):
+    if (origin / REPO).is_file():
+        return entries(origin)
+    # The 9704 release retains all nine GUID records per package in one index.
+    release = HERE.parents[2] / 'outputs/V0.17/Y3-Abyss-V017/Native-9704/AbyssV017_9704'
+    assert digest(release / REPO) == 'bdb1f7238b65b4214ec09e6ea84d2dc4b7938b76efb1d1690ff2c42ab90aef02'
+    return [e for e in entries(release) if e.findtext('Package') == f'custom_model/{mid}']
+
+
+def restore_assets():
+    # Fresh worktrees omit the large V0.14 payload. Only accept exact pinned bytes.
+    release = HERE.parents[2] / 'outputs/V0.17/Y3-Abyss-V017/Native-9704/AbyssV017_9704'
+    for path, expected in json.loads((HERE/'monsters.json').read_bytes()).items():
+        dest = ASSETS/path
+        name = Path(*Path(path).parts[1:])
+        if name == REPO or dest.exists():
+            continue
+        data = (release/name).read_bytes()
+        if name.parent.as_posix() == 'editor_table/editormodel':
+            data = json.dumps(dict(json.loads(data),yaw=0),indent=4,separators=(', ',': '),ensure_ascii=False).encode()
+        assert hashlib.sha256(data).hexdigest() == expected, name
+        dest.parent.mkdir(exist_ok=True,parents=True)
+        dest.write_bytes(data)
+
+
 def register(root):
+    restore_assets()
     pinned = json.loads((HERE / 'monsters.json').read_bytes())
     result = {}
     repo = ET.parse(root / REPO)
@@ -75,7 +101,9 @@ def register(root):
                 target.write_text(json.dumps(table, indent=4), 'utf8')
                 sha = digest(target)
             result[name.as_posix()] = sha
-        group = entries(origin)
+        group = source_entries(origin, mid)
+        if not (origin / REPO).exists():
+            pinned.pop(f'{folder}/{REPO.as_posix()}')
         assert len(group) == 9
         for item in group:
             guid = item.findtext('GUID')
@@ -99,8 +127,8 @@ def verify(root, base, assets):
         assert digest(root / name) == sha, name
     items = {i.findtext('GUID'): ET.tostring(i).strip() for i in entries(root)}
     assert len(items) == len(entries(root))
-    for source in [base, *(ASSETS / k for k in PACKS)]:
-        for e in entries(source):
+    for group in [entries(base), *(source_entries(ASSETS/k, mid) for k, mid in PACKS.items())]:
+        for e in group:
             assert items[e.findtext('GUID')] == ET.tostring(e).strip()
     field_assets.verify(root,entries(root))
     assert registry(root/'maps/EntryMap/script') == BOOK

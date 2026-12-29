@@ -9,7 +9,7 @@ from PIL import Image
 
 FIELD = Path(__file__).parent/'field'
 import field_chunks as chunks
-MODELS={134293101:'HollowCairnField',134293102:'AmberrootField',134293108:'Hearth',
+MODELS={134293111:'Bastion',134293112:'Prism',134293113:'Resonator',134293101:'HollowCairnField',134293102:'AmberrootField',134293108:'Hearth',
         134293109:'Wick',134293110:'Spark',134293128:'Tile'}
 MODELS.update({134294000+i:'Local'+str(134294000+i) for i in range(len(chunks.anchors))})
 MODELS.update({134295000+i:'Basin'+str(i) for i in range(4)})

@@ -166,7 +166,7 @@ function M.draw(player,t,w,r,reason,preview)
                 line(x,y,a,b,(outer and 9 or 6)+crest*5,{95,29,137},188,14)
                 line(x,y,a,b,outer and 3.8 or 2.2,crest>.66 and {227,255,255} or outer and {190,109,255} or {81,254,243},255,15)
             else
-                local color=f.hostile=='heal' and {93,255,149} or f.hostile and {195,111,255} or blue
+                local color=f.hostile=='warm' and {255,185,65} or f.hostile=='heal' and {93,255,149} or f.hostile and {195,111,255} or blue
                 if not dense then line(x,y,a,b,4,color,35,3) end
                 line(x,y,a,b,1.4,color,165,4)
             end

@@ -222,7 +222,7 @@ function S.new(nav)
             if last and r<=LEASH and not (s.d.waiting and w.id and #layout.parts>1) then score=score*(t-s.d.changed<.45 and 10 or 1.25) end
             choices[#choices+1]={w=w,priority=not not (weights.active and w.id and (hot or effects.reflect and contact)),score=score,contact=not not contact}
         end
-        consider(HERO)
+        if not kind or not kind.invasion or gap(HERO)<=480 then consider(HERO) end
         for _,w in ipairs(layout.parts) do if nav.valid(w) then consider(w) end end
         table.sort(choices,function(x,y)
             if x.priority~=y.priority then return x.priority end
