@@ -5,12 +5,15 @@ a.credit=function(n) a.balance=a.balance+n end
 tech.reset(a)
 assert(tech.ore==0 and tech.price(6)==30)
 local hero={add_attr=function(_,_,v) assert(v==60) end}
-local function learn(i) tech.learn(i,hero) end
-learn(1);learn(1)
-assert(a.balance==26 and tech.level[1]==1 and tech.price(3)==4)
-tech.collect(24)
+local function learn(i) tech.learn(i,hero,1) end
+tech.learn(1,hero,0)
+assert(a.balance==30 and tech.level[1]==0)
+learn(1)
+local candidate={hp=10,account=a}
+tech.evolve(candidate,1)
+assert(not candidate.form and a.balance==28 and tech.level[1]==1 and tech.price(3)==4)
 for i=1,3 do learn(i);learn(i) end
-assert(tech.ore==12 and a.balance==6 and tech.yield()==3)
+assert(tech.ore==0 and a.balance==12 and tech.yield()==3)
 local towers={}
 for i=1,3 do
  local w={hp=64,maxHp=100,account=a,x=i*150,y=0,slots={{item='F'},{item='X'}},ready=7}
@@ -19,7 +22,12 @@ for i=1,3 do
  tech.evolve(w,1)
  assert(w.form==i and w.slots[1].item=='F' and w.ready==7)
 end
-assert(tech.ore==0 and towers[1].hp==192)
+assert(tech.ore==0 and towers[1].hp==192 and a.balance==0)
+tech.collect(8)
+tech.evolve(candidate,2)
+assert(not candidate.form and a.balance==0 and tech.ore==8)
+tech.exchange();tech.exchange()
+assert(a.balance==24 and tech.ore==0)
 tech.network(towers,1)
 assert(towers[1].linked and towers[1].hp>192 and tech.absorb(towers[1],20)==0)
 local e={hops=2,cutCast=true}

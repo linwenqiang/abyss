@@ -229,7 +229,7 @@ local function spawn(owner, key, x, y, yaw, size, health, atk, kind)
     u:set_alert_range(kind and 900 or 0)
     if kind and u.set_cancel_alert_range then u:set_cancel_alert_range(2100) end
     u:add_state('禁止普攻')
-    u:set_scale(size)
+    if not kind then u:set_scale(size) end
     if key==520010 then u:set_blood_bar_type('无') end
     u:set_attr('生命恢复', 0)
     u:set_attr('最大生命', health)
@@ -605,9 +605,9 @@ local function command(k,index)
         if k=='ESCAPE' and tech.open then tech.open=false;paint();return end
         local study=tonumber(k:match('^STUDY([123])$'))
         local form=tonumber(k:match('^FORM([123])$'))
-        if study or form then
+        if study or form or k=='TRADE' then
             local w=wall.selection()
-            local msg=study and tech.learn(study,explorer.hero) or tech.evolve(w,form)
+            local msg=k=='TRADE' and tech.exchange() or study and tech.learn(study,explorer.hero,wall.count()) or tech.evolve(w,form)
             say(msg)
             trace('RESEARCH action=%s wood=%d ore=%d msg=%s',k,wall.wood(),tech.ore,msg)
             paint();return

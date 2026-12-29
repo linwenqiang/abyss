@@ -32,6 +32,12 @@ dofile(mainPath)''')
 adapter = adapt(adapter, "    function u:get_attr(k)", "    function u:remove_state(k) self._states[k]=nil end; function u:get_attr(k)")
 src = here / "src"
 
+# Keep the frozen siege schedule stable. Scorpion review phases are keyed by
+# combat ID modulo six. Pure preview handles have no collision or AI membership.
+adapter=adapt(adapter,'local nextUid = 1','local nextUid,previewUid = 1,-1')
+adapter=adapt(adapter,'local id = nextUid; nextUid = nextUid + 1','''local id
+    if key==520034 then id=previewUid;previewUid=previewUid-1
+    else id=nextUid;nextUid=nextUid+1 end''')
 adapter=simulate(adapter)
 adapter = adapter.replace('function p:get_x()', 'function p:get_z() return 0 end; function p:get_x()')
 # The legacy adapter has no rendering engine. Keep this separate from field_tests.lua.

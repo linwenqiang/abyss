@@ -177,8 +177,8 @@ function M.draw(player,t,w,r,reason,preview)
         local corners={{-1,-1},{1,-1},{1,1},{-1,1}}
         for j,c in ipairs(corners) do
             local nextCorner=corners[j%4+1]
-            local x,y=project(w.x+w.hx*c[1],w.y+w.hy*c[2],6)
-            local u,v=project(w.x+w.hx*nextCorner[1],w.y+w.hy*nextCorner[2],6)
+            local x,y=project(w.x+w.hx*c[1],w.y+w.hy*c[2],0)
+            local u,v=project(w.x+w.hx*nextCorner[1],w.y+w.hy*nextCorner[2],0)
             line(x,y,u,v,7,dark,170,7)
             line(x,y,u,v,3,reason and red or blue,255,8)
         end

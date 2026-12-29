@@ -79,7 +79,7 @@ function T.world(p,u,t,event,entries,hero)
             or n.rich and ('剩 %ds · 本次已获 %d 建材'):format(math.max(0,math.ceil(n.expires-t)),n.total)
             or n.left==0 and ('%ds 后再生'):format(wait) or '采尽后可再生'
         return {(n.rich and n.group and '深渊晶髓' or n.rich and '原质富矿  ×2' or '活木')..' · '..stock,status,
-            n.rich and n.group and ('每份 %d 晶髓 · 高阶科研与升阶'):format(require('research').yield()) or ('每份 %d 建材 · 装采集模因可持续采集'):format(data.yield*(n.rich and 2 or 1)),
+            n.rich and n.group and ('每份 %d 晶髓 · 每颗可换 3 活木'):format(require('research').yield()) or ('每份 %d 建材 · 装采集模因可持续采集'):format(data.yield*(n.rich and 2 or 1)),
             n.rich and '右键手采 · 范围内的采集构筑会优先开采' or '右键手采 · 采集构筑可自动转向下一处'},n
     end
     if hero then

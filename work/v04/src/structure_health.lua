@@ -175,7 +175,7 @@ function M.draw(player,parts,hero,time,step,enemies)
         local show=w.form~=nil or rules.showHealth or w.hp<w.maxHp
         if w.hp>0 and (show or meme.count(w)>0 or w.job) then
             local z=w.spec and w.spec.sizeCm and w.spec.sizeCm[3] or 124
-            if w.visualScale then z=z*w.visualScale/2 end
+            if w.spec and w.spec.scale then z=z*w.spec.scale/2 end
             draw(w,y3.point.create(w.x,w.y,z),26,w.hp,w.maxHp,show)
         elseif w.hp==w.maxHp then
             history[w]={tail=1,time=time}

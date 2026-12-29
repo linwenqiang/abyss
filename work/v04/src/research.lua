@@ -12,13 +12,22 @@ function R.price(i)
     local n=require('meme_catalog').price[i]
     return R.level[1]>0 and math.floor(n*.75) or n
 end
-function R.learn(i,hero)
+function R.exchange()
+    if R.ore<=0 then return '暂无晶髓 · 可在潮坑、晶簇或首领处获取' end
+    local gain=R.ore*3
+    R.ore=0
+    R.account.credit(gain,'晶髓兑换')
+    return '兑换活木 +'..gain
+end
+function R.learn(i,hero,built)
     local level=R.level[i]
     if not level or level==2 then return '已完成研究' end
     local a=R.account
-    if not a or a.balance<4 or R.ore<level*4 then return '需要 4 活木'..(level==1 and '、4 晶髓' or '') end
-    a.credit(-4,R.names[i])
-    R.ore,R.level[i],R.revision=R.ore-level*4,level+1,R.revision+1
+    if level==0 and (built or 0)<1 then return '需建成至少 1 座构筑' end
+    local cost=level==0 and 2 or 4
+    if not a or a.balance<cost then return '需要 '..cost..' 活木' end
+    a.credit(-cost,R.names[i])
+    R.level[i],R.revision=level+1,R.revision+1
     if i==3 and level==0 then hero:add_attr('移动速度',60,'增益') end
     return R.names[i]..(level==1 and ' · 解锁'..R.forms[i] or ' · 初研完成')
 end
@@ -26,8 +35,9 @@ function R.evolve(w,i)
     if not w or w.account~=R.account or w.hp<=0 or w.job then return '请选择空闲构筑' end
     if w.form then return '已升阶 · '..R.forms[w.form] end
     if R.level[i]~=2 then return '请先完成'..R.names[i] end
-    if R.ore<4 then return '需要 4 晶髓' end
-    R.ore,w.form=R.ore-4,i
+    if w.account.balance<4 then return '需要 4 活木' end
+    w.account.credit(-4,R.forms[i])
+    w.form=i
     if i==1 then w.hp,w.maxHp=w.hp*3,w.maxHp*3 end
     if w.unit then
         w.unit:set_name(R.forms[i])

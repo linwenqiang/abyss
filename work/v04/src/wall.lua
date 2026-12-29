@@ -16,7 +16,8 @@ local input=explorer.input
 local routeTimer
 local receipts={}
 local wall={parts={}}
-local spill, unsupported = {}, {}
+local spill = {}
+local previewGrid=require 'build_preview'
 local rules=B.rules
 local enemies,entries={},{}
 local shownEntries=0
@@ -124,16 +125,6 @@ function M.count(kind)
     prune()
     local parts=built[kind or 'base']
     return parts and #parts or 0
-end
--- Cosmetic reads must never invoke prune or change occupancy on a render tick.
-function M.breathe(t)
-    for _,w in ipairs(built.base or {}) do
-        if w.visualScale and w.unit and w.unit:is_exist() then
-            local p=.5+.5*math.sin(t*3.54+w.id*2)
-            w.breath=.925+.075*p
-            fx.structureScale(w,t)
-        end
-    end
 end
 function M.structures()
     prune()
@@ -405,26 +396,41 @@ local function candidate(point)
     local x,y=xy(point)
     if not (math.abs(x)<math.huge and math.abs(y)<math.huge) then return nil,'超出场地' end
     local w=B.pose(d.kind,x,y,d.yaw)
-    if math.abs(w.x)+w.hx>LIMIT or math.abs(w.y)+w.hy>LIMIT then return w,'超出场地' end
-    for _,parts in pairs(built) do for _,part in ipairs(parts) do
-        if math.abs(w.x-part.x)<w.hx+part.hx and math.abs(w.y-part.y)<w.hy+part.hy then
-            return w,'重叠'
-        end
-    end end
-    for _,sp in ipairs(sourcePoints) do
-        local sx,sy=xy(sp)
-        if math.abs(w.x-sx)<w.hx+B.sourceHalf and math.abs(w.y-sy)<w.hy+B.sourceHalf then
-            return w,'重叠'
-        end
-    end
     local hero=d.hero:get_point()
-    if gap(w,hero)==0 then return w,'距单位过近' end
-    for _,u in ipairs(enemies) do
-        if live(u) and gap(w,u:get_point())==0 then return w,'距敌过近' end
+    local half=B.cell/2
+    local reason
+    w.blockedCells={}
+    local function deny(i,why)
+        w.blockedCells[i]=w.blockedCells[i] or why
+        reason=reason or why
     end
-    for _,p in ipairs(w.cells) do
-        if blocked(p) and not spill[p:get_x()*10000+p:get_y()] then return w,'地面阻挡' end
+    for i,p in ipairs(w.cells) do
+        local cx,cy=xy(p)
+        if math.abs(cx)+half>LIMIT or math.abs(cy)+half>LIMIT then deny(i,'超出场地')
+        elseif footprint.occupied(p) or not spill[cx*10000+cy] and blocked(p) then deny(i,'地面阻挡') end
     end
+    -- 资源预留区可能不在格心，按矩形相交逐格染色。贴边不重叠。
+    local function reserve(cx,cy,hx,hy,why)
+        if math.abs(cx-w.x)>=hx+w.hx or math.abs(cy-w.y)>=hy+w.hy then return end
+        for i,p in ipairs(w.cells) do
+            if math.abs(cx-p:get_x())<hx+half and math.abs(cy-p:get_y())<hy+half then deny(i,why) end
+        end
+        reason=why
+    end
+    for _,parts in pairs(built) do
+        for _,part in ipairs(parts) do reserve(part.x,part.y,part.hx,part.hy,'重叠') end
+    end
+    for _,sp in ipairs(sourcePoints) do reserve(sp:get_x(),sp:get_y(),B.sourceHalf,B.sourceHalf,'重叠') end
+    local function unit(p,why)
+        if gap(w,p)>0 then return end
+        local x,y=xy(p)
+        for i,cell in ipairs(w.cells) do
+            if math.abs(x-cell:get_x())<=half and math.abs(y-cell:get_y())<=half then deny(i,why) end
+        end
+    end
+    unit(hero,'距单位过近')
+    for _,u in ipairs(enemies) do if live(u) then unit(u:get_point(),'距敌过近') end end
+    if reason then return w,reason end
     local layout=wall
     if w.spec.blocks and not rules.remote then
         -- 同一格悬停只缓存静态连线。英雄和活怪的位置每次复查，提交时连线也重算。
@@ -742,47 +748,6 @@ function M.stop(u) if u then paths[u]=nil; clock.cancel(u) end end
 function M.busy(u) return paths[u]~=nil and paths[u].via~=nil end
 
 
-local function clearModel(d)
-    if d.model then
-        d.deleteModel(d.model)
-        d.model,d.deleteModel=nil,nil
-    end
-    d.mx,d.my,d.angle=nil,nil,nil
-end
-local function showModel(d,w)
-    -- 物编单位在本客户端无法创建独立预览模型。直接投影实际占地，绝不生成影子碰撞体。
-    if d.spec.unit then return end
-    if not w then clearModel(d); return end
-    if d.mx==w.mx and d.my==w.my and d.angle==w.yaw then return end
-    clearModel(d)
-    if not GameAPI or math.abs(w.mx)>LIMIT or math.abs(w.my)>LIMIT then return end
-    d.mx,d.my,d.angle=w.mx,w.my,w.yaw
-    local p=at(w.mx,w.my).handle
-    -- SDK 261203 分开声明了两对创建/销毁接口，场景版接收定点坐标与定点朝向。
-    local ok,m
-    if not unsupported.primary and not d.skipPrimary and GameAPI.create_model_on_point and GameAPI.delete_model_entity then
-        ok,m=pcall(GameAPI.create_model_on_point,w.spec.model,p,w.yaw)
-        if ok and m and m~=0 then
-            d.model,d.deleteModel=m,GameAPI.delete_model_entity
-            return
-        end
-        -- 实机 BlackBoxClient 缺该控制器，整局及 R 后都不会随鼠标逐格重试。
-        d.skipPrimary=true
-        unsupported.primary=not ok and tostring(m):find('model_entity_controller',1,true)~=nil
-        trace('MODEL_RETRY kind=%s primary=%s',d.kind,tostring(m))
-    end
-    if not unsupported.scene and not d.skipScene and GameAPI.create_model_in_scene and GameAPI.destroy_model_in_scene then
-        ok,m=pcall(GameAPI.create_model_in_scene,w.spec.model,p,Fix32(w.yaw))
-        if ok and m and m~=0 then
-            d.model,d.deleteModel=m,GameAPI.destroy_model_in_scene
-            return
-        end
-        d.skipScene=true
-        unsupported.scene=not ok and tostring(m):find('model_entity_controller',1,true)~=nil
-        trace('MODEL_UNAVAILABLE kind=%s fallback=%s',d.kind,tostring(m))
-    end
-end
-
 local function hide(pool)
     for _,n in pairs(pool) do n:set_visible(false) end
 end
@@ -839,21 +804,9 @@ local function draw(d,w,reason)
     local mark=projector(labels,d.player,50)
     hide(labels)
     if not d.site then d.preview,d.reason=w,reason end
-    if not d.site and #wall.parts==0 then mark(2,d.middle,'◇',27,255,230,153) end
+    previewGrid.draw(d,w)
     if not w then return end
-    local r,g,b=reason and 230 or 74,reason and 92 or 214,reason and 82 or 150
-    -- 标记直接投影将要写入的格点，中心、站位、范围均从这个落位对象读取。
-    for i,p in ipairs(w.cells) do
-        mark(3+i,p,reason and '×' or '■',15,r,g,b,0,155)
-    end
     local center=at(w.x,w.y)
-    if not d.model then
-        if d.spec.blocks then
-            mark(3,center,reason and '×' or (w.yaw==90 and '┃' or '━━━'),22,r,g,b)
-        else
-            mark(3,center,reason and '×' or '＋',27,r,g,b)
-        end
-    end
     if d.action and d.ticks then return end
     if d.ticks then
         local n=math.min(10,math.floor(10*d.ticks/d.duration))
@@ -865,7 +818,6 @@ local function draw(d,w,reason)
     if not rules.remote and not reason and (d.stand or w.stand) and not d.ticks then mark(15,d.stand or w.stand,'◇ 施工',15,255,222,160) end
 end
 local function dismantle(w)
-    clearModel(w)
     if w.unit and w.unit:is_exist() then w.unit:remove() end
     footprint.remove(w)
     wall.terrain=nil
@@ -931,19 +883,6 @@ local function refreshLayout(changed)
         wall={parts={}}
         for _,w in pairs(instances) do
             if w.blocks then wall.parts[#wall.parts+1]=w end
-        end
-        -- Only shrink the rendered shell where two 150 cm footprints touch.
-        for _,w in ipairs(wall.parts) do
-            if w.unit and w.kind=='base' then
-                local width=w.spec.scale*75
-                for _,other in ipairs(wall.parts) do
-                    if other~=w then
-                        width=math.min(width,math.max(math.abs(w.x-other.x),math.abs(w.y-other.y)))
-                    end
-                end
-                w.visualScale=math.min(w.spec.scale,width/75)
-                fx.structureScale(w,now())
-            end
         end
         if input.draft then input.draft.test=nil end
         for u,path in pairs(paths) do
@@ -1032,7 +971,7 @@ function M.cancel()
         d.paid=nil
     end
     if d.timer then d.timer:remove() end
-    clearModel(d)
+    previewGrid.clear(d)
     hide(labels)
     if d.site then
         M.stop(d.hero)
@@ -1118,7 +1057,6 @@ local function tick(d,submit)
         local ok,p=pcall(d.player.get_mouse_pos,d.player)
         local w,reason=candidate(ok and p or nil)
         if explorer.account.balance<B.cost(d.kind) then reason='余木 '..explorer.account.balance..'，需 '..B.cost(d.kind) end
-        showModel(d,w)
         local hint
         if reason then hint='× '..reason
         elseif d.spec.rotate then
@@ -1244,7 +1182,6 @@ function M.place(point,onDone)
     if not d then return false,'请先选择建筑' end
     if d.site then return false,'正在施工' end
     local w,reason=candidate(point)
-    showModel(d,w)
     local allowed,why=M.canBuild(d.kind)
     if not allowed then reason=why end
     if reason then
@@ -1260,7 +1197,7 @@ function M.place(point,onDone)
     d.site,d.done,d.stand=w,onDone,w.stand
     d.nearest,d.stall,d.age=math.huge,0,0
     d.status=rules.remote and '远程建造' or '走近工地'
-    trace('PLACE order=%d kind=%s x=%d y=%d yaw=%d model=%s paid=%d wood=%d',d.orderId,d.kind,w.x,w.y,w.yaw,tostring(d.model~=nil),d.paid,explorer.account.balance)
+    trace('PLACE order=%d kind=%s x=%d y=%d yaw=%d model=%s paid=%d wood=%d',d.orderId,d.kind,w.x,w.y,w.yaw,tostring(d.ghost~=nil),d.paid,explorer.account.balance)
     draw(d,w)
     d.remote=rules.remote
     if not rules.remote and not M.move(d.hero,w.stand) then d.hero:move_to_pos(w.stand,0) end

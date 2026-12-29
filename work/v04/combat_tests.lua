@@ -474,7 +474,7 @@ end
 local fence=place('base',225,125)
 local turret=place('base',75,-225)
 press(makePt(296,195))
-assert(state().selected=='base' and fence.unit._scale==3)
+assert(state().selected=='base' and fence.unit._scale==1.5)
 local function petal()
     local s=require('ui_v4').sockets[6]
     assert(s.v4_index==1)
@@ -1701,7 +1701,7 @@ do
     assert(b.area and b.target==w)
     local tech=require 'research'
     wall.setWood(40);tech.collect(20)
-    tech.learn(1,h);tech.learn(1,h)
+    tech.learn(1,h,1);tech.learn(1,h,1)
     local original=w.unit
     function original:set_name(value) self._name=value end
     function original:set_outlined_color() end
@@ -1718,4 +1718,49 @@ do
     wall.hunt(u,h)
     assert(k.destination:get_x()==1000,'must not turn back after crossing camp')
     print('PASS 9802 boss/fin/eel death, invalid handle, cooldown, cast, evolve, camp handoff')
+end
+
+do
+    apply('game.defaults');apply('game.pause',true);apply('build.instant',true);apply('build.remote',true)
+    local slot=require('players').primary
+    local h=actors(520010)[1]
+    local w=place('base',225,125)
+    local function pointAt(x,y)
+        mousePos.x,mousePos.y=x,y
+        step(.1)
+        local d=assert(slot.input.draft)
+        local mask=''
+        for i=1,9 do mask=mask..(d.preview.blockedCells[i] and 'R' or 'G') end
+        return mask,d
+    end
+    mousePos.x,mousePos.y=325,125
+    assert(wall.begin(playerObj,h,'base'))
+    local mask,d=pointAt(326,123)
+    local ghost=assert(d.ghost)
+    assert(mask=='RRRGGGGGG' and d.preview.x==325 and d.preview.y==125 and d.reason)
+    local wood=wall.wood()
+    assert(not wall.place(makePt(325,125)) and wall.wood()==wood)
+    assert(pointAt(375,125)=='GGGGGGGGG' and d.ghost==ghost and not d.reason)
+    assert(ghost._scale==w.unit._scale and ghost._radius==0 and ghost:get_key()==520034)
+    local owner={}
+    local footprint=require 'footprint'
+    footprint.register(owner,makePt(375,125))
+    assert(pointAt(375,125)=='GGGGRGGGG' and d.reason)
+    footprint.remove(owner)
+    wall.sources({makePt(475,125)})
+    assert(pointAt(375,125)=='GGGGGGRRR')
+    wall.sources({})
+    h:set_point(makePt(375,125))
+    assert(pointAt(375,125):sub(5,5)=='R' and not wall.place(makePt(375,125)))
+    h:set_point(makePt(-260,105))
+    assert(pointAt(375,125)=='GGGGGGGGG')
+    wall.cancel()
+    assert(not ghost:is_exist() and wall.wood()==wood and wall.count()==1)
+    local neighbor=place('base',375,125)
+    assert(w.unit._scale==1.5 and neighbor.unit._scale==w.unit._scale)
+    assert(wall.begin(playerObj,h,'base'))
+    local draft=slot.input.draft
+    apply('game.restart')
+    assert(not draft.ghost and not slot.input.draft)
+    print('PASS 9803 nine-cell preview matches placement, adjacency, terrain, resource, hero, ghost reuse, cancellation and reset')
 end

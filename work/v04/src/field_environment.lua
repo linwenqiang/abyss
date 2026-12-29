@@ -64,7 +64,7 @@ return function(player,trace)
         end)
     end
     -- All motion is cosmetic. The single timer and the carriers live for the map lifetime.
-    local grove,wall=require 'grove',require 'wall'
+    local grove=require 'grove'
     local sin,pi=math.sin,math.pi
     local function move(u,x,y)
         u:set_point(y3.point.create(x,y),false)
@@ -149,18 +149,6 @@ return function(player,trace)
                 local leaf=phase*1.29-.6
                 move(bank.u,bank.x+(bank.leaf and .49*w[3]*sin(leaf) or x),bank.y+(bank.leaf and 3.6*sin(leaf+w[4]) or y))
             end
-        end
-        do
-            for j=1+frame%2,#grove.nodes,2 do
-                local n=grove.nodes[j]
-                if n.u and n.u:is_exist() and not n.restore then
-                    local period=2.81+(j*17%31)*.094
-                    local phase=t*2*pi/period+j*2.39996
-                    local pulse=sin(phase)*.83+.17*sin(phase*1.81)
-                    n.u:set_scale(n.scale*(n.left==0 and .81 or 1+(.041+.006*(j%5))*pulse))
-                end
-            end
-            if frame%2==0 then wall.breathe(t) end
         end
         if frame==60 then trace('LIVING tick=%d nodes=%d fires=2 sparks=2 clouds=%d',frame,#grove.nodes,#dust) end
     end

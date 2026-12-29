@@ -40,6 +40,9 @@ do
     at(10,function() assert(tech.ore>0);inspect(2) end)
     at(11,function()
         grove.stop()
+        local wood,ore=wall.wood(),tech.ore
+        command('TECH');command('TRADE');command('TECH')
+        assert(tech.ore==0 and wall.wood()==wood+ore*3)
         s=info.world.tide
         s.next=0
     end)
@@ -58,10 +61,8 @@ do
         setup()
         s=info.world.tide
         assert(s.done==0 and tech.ore==0)
-        wall.addWood(30,'验收')
-        tech.collect(24)
+        wall.addWood(36,'验收')
         command('TECH')
-        for i=1,3 do command('STUDY'..i);command('STUDY'..i) end
     end)
     local sites={pt(-75,125),pt(-525,125),pt(-275,425)}
     for i,p in ipairs(sites) do
@@ -74,6 +75,7 @@ do
         end)
         at(18.6+i,function()
             local w=assert(wall.at(sites[i]),'site '..i)
+            if i==1 then for j=1,3 do command('STUDY'..j);command('STUDY'..j) end end
             input.selected='base'
             wall.select(w)
             meme.grant('X');meme.grant('F')

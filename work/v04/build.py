@@ -73,9 +73,10 @@ def prototypes(root, original, probe):
     runtime=msgpack.unpackb(check.unzip(parts[25880][2]),strict_map_key=False)
     triggers=check.unpack(parts[20])
     # static footprint (map units), dynamic radius (Y3 grid). 520020 is scenery only.
-    variants={520021:(.75/3,1.),520025:(.70/.445,1.),520026:(1.45/1.01,2.),
+    variants={520021:(.75/1.5,1.),520025:(.70/.445,1.),520026:(1.45/1.01,2.),
               520027:(.52,1.),520028:(.68/1.42,1.),520029:(.70/.5,1.),
-              520030:(.70/.565,1.),520031:(.70/.368,1.),520032:(.70/.364,1.),520033:(.70/.565,1.)}
+              520030:(.70/.565,1.),520031:(.70/.368,1.),520032:(.70/.364,1.),520033:(.70/.565,1.),
+              520034:(0.,0.)}  # Preview only, no static or dynamic pathing.
     if probe:
         variants.update({520022:(.75,0.),520023:(0.,1.),520024:(.75,1.)})
     for key,(radius,grid) in variants.items():
@@ -175,7 +176,7 @@ def build(outputs, tag, scene=None, queue=False, scratch=None):
         assert (base / MAP / 'script' / p.name).read_text(encoding='utf8') == p.read_text(encoding='utf8')
         assert p.name in files
     notes = files['release_notes.lua'].decode('utf8')
-    version = re.search(r"'V0\.18(?:\.1)? · Native-([0-9]+)'", notes)
+    version = re.search(r"'V0\.18(?:\.[12])? · Native-([0-9]+)'", notes)
     assert version and (scene or version[1] == tag), 'Update release notes for this build'
     for name, data in files.items():
         check.no_qa(name, data)

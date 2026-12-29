@@ -134,7 +134,6 @@ function T.die(u,t)
     if u:is_exist() then
         fx.death(u,t,k)
         if u.set_outline_visible then u:set_outline_visible(false) end
-        u:set_scale(k.size)
         if u.set_height then u:set_height(0,0) end
         u:play_animation(k.clips.death,1,0,-1,false,true,.05,true)
         corpses[u]=t+k.deathSeconds

@@ -94,13 +94,13 @@ do
     grove.step(nowTime,{farm})
     grove.step(nowTime+1.5,{farm})
     assert(tech.ore==2 and wall.wood()==before+1 and wood.left==17 and ore.left==35)
-    tech.collect(6)
-    tech.learn(3,slot.hero)
-    tech.learn(3,slot.hero)
+    tech.exchange()
+    tech.learn(3,slot.hero,1)
+    tech.learn(3,slot.hero,1)
     tech.evolve(farm,3)
     assert(tech.ore==0 and farm.form==3 and meme.effects(farm).loads==2)
     grove.step(nowTime+3,{farm})
-    assert(tech.ore==3 and wall.wood()==before-6 and wood.left==16 and ore.left==34)
+    assert(tech.ore==3 and wall.wood()==before-2 and wood.left==16 and ore.left==34)
     wood.p=point
     grove.nodes=saved
     print('PASS automatic mixed wood+crystal, insert G+F, production gain after evolution, no re-equipping')

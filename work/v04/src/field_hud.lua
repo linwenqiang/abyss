@@ -362,16 +362,20 @@ return function(player, command)
             end
         end
         lab.toggle=button(72,9,217,'TECH',function() return lab.visible end,
-            {'营地科研 · 深渊晶髓','潮坑、晶簇与首领掉落晶髓','初研消耗 4 活木，高研再付 4 木 4 晶','选中基础构筑，花 4 晶升阶并保留模因'})
+            {'营地科研 · 深渊晶髓','潮坑、晶簇与首领掉落晶髓','建成一座构筑后可用活木科研、升阶','晶髓可选，每颗兑换 3 活木'})
+        lab.trade=button(14,197,406,'TRADE',function() return lab.visible and tech.open end,
+            {'一次兑换全部晶髓','每颗换 3 活木 · 无需科研','晶髓来自潮坑、晶簇与首领'})
         local help={
             {'工时缩短 40%，扩槽费用七五折','高研 · 相邻 540 内每 10 秒获 30 护盾','堡垒耐久三倍，减伤 45%，受击震荡'},
             {'双槽链弧多跳一次，爆囊半径增至 285','高研 · 链弧再加一跳，汲能截断翻倍','棱塔射程 +480，伤害 ×2.2，可断蓄力'},
             {'开拓者移动速度 +60','高研 · 每份晶髓增至 3，扩展暖光视野','中枢 760 内邻塔减伤 20%，每秒修 6','射击间隔缩短 28%，采集间隔缩短 35%'}}
         for i=1,3 do
-            local tip={tech.names[i]..'  /  '..tech.forms[i],table.unpack(help[i])}
+            local tip={tech.names[i],'Ⅰ · 2 活木 · 需建成至少 1 座构筑',help[i][1],
+                'Ⅱ · 4 活木 · 需'..tech.names[i]..'Ⅰ',help[i][2],'解锁'..tech.forms[i]}
+            local formTip={tech.forms[i]..' · 4 活木','需'..tech.names[i]..'Ⅱ · 选中空闲基础构筑','保留全部模因槽',table.unpack(help[i],3)}
             local y=59+46*(i-1)
             lab.rows[i]=button(190,y,230,'STUDY'..i,function() return lab.visible and tech.open end,tip)
-            lab.rows[i+3]=button(14,y,170,'FORM'..i,function() return lab.visible and (tech.open or lab.asset~=nil) end,tip)
+            lab.rows[i+3]=button(14,y,170,'FORM'..i,function() return lab.visible and (tech.open or lab.asset~=nil) end,formTip)
         end
     end
     local setTideDir, tideDirLbl = shadow(top, 396, 6, 112, 32, 14)
@@ -585,11 +589,12 @@ return function(player, command)
         local totalWaves = stats.totalWaves or 3
         local eta = stats.eta or 0
         lab.visible,lab.asset=stats.world~=nil and stage=='fight',stats.asset
+        lab.trade(('全部兑换    %d 晶髓  →  %d 活木'):format(tech.ore,tech.ore*3))
         lab.toggle(('科研  ·  活木 %d   晶髓 %d'):format(wood or 0,tech.ore))
         for i=1,3 do
             local level=tech.level[i]
-            lab.rows[i](tech.names[i]..({'  Ⅰ  4木','  Ⅱ  4木 4晶','  ◆ 已完成'})[level+1])
-            lab.rows[i+3](tech.forms[i]..(level<2 and '  待解锁' or lab.asset and lab.asset.form and (lab.asset.form==i and '  ◆' or '  —') or '  4晶'))
+            lab.rows[i](tech.names[i]..({'  Ⅰ 2木·需1座','  Ⅱ 4木·需Ⅰ','  ◆ 已完成'})[level+1])
+            lab.rows[i+3](tech.forms[i]..(level<2 and '  需Ⅱ' or lab.asset and lab.asset.form and (lab.asset.form==i and '  ◆' or '  —') or '  4木'))
         end
         if stats.world then
             local zone=stats.world

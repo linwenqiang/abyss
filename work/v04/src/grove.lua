@@ -292,10 +292,6 @@ local function collect(n,t,amount,w,player_id)
     else wall.addWood(count,n.rich and '原质富矿' or w and '自动采集' or '手采',player_id) end
     require('combat_sound').play(n.rich and 'ore' or 'wood',nil,t)
     n.hitAt, n.gain = t, count
-    if n.u and n.u:is_exist() then
-        n.u:set_scale(n.scale * .9)
-        n.restore = t + .12
-    end
     if not ore and log and log.info then
         log.info(('[Grove] %s +%d left=%d balance=%d'):format(w and 'AUTO' or 'HAND',count,n.left,wall.wood(player_id)))
     end
@@ -416,10 +412,6 @@ end
 
 function M.step(t,structures)
     for _, n in ipairs(M.nodes) do
-        if n.restore and t >= n.restore then
-            if n.u and n.u:is_exist() then n.u:set_scale(n.scale) end
-            n.restore = nil
-        end
         if not n.rich and n.left == 0 and n.empty and t + 1e-6 >= n.empty + woodCfg.regen then
             n.left, n.capacity, n.empty = woodCfg.stock, woodCfg.stock, nil
             if log and log.info then
