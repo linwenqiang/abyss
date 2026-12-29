@@ -12,12 +12,15 @@ vision=here/'private'/('runner'+tag)
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
-src=here/'private'/('AbyssV018_'+tag)
-assert proof['scene'] in ('drag_scene.lua','grid_scene.lua','home_scene.lua','model_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','biomes_scene.lua','ecology_scene.lua','bench_scene.lua','pan_scene.lua','swing_scene.lua')
+src=here/'private'/(('AbyssV019_' if proof['release']=='9901' else 'AbyssV018_')+tag)
+assert proof['scene'] in ('contrast_scene.lua','crowd_scene.lua','hit_scene.lua','drag_scene.lua','grid_scene.lua','home_scene.lua','model_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','biomes_scene.lua','ecology_scene.lua','bench_scene.lua','pan_scene.lua','swing_scene.lua')
 if proof['scene'] in LIVE:
     assert proof['frame_sha256']==digest(here/'private_frame.lua')
 assert proof['scene_sha256']==digest(here/proof['scene'])
-if proof['release']=='9803':
+if (proof['scene'],tag) in {('hit_scene.lua','99104'),('crowd_scene.lua','99211')}:
+    from hit_reference import reference
+    assert proof['source']=={n:hashlib.sha256(b).hexdigest() for n,b in reference().items()}
+elif proof['release']=='9803':
     assert proof['scene']=='model_scene.lua'
     assert proof['source']==json.loads((here.parents[1]/'outputs/V0.18/Y3-Abyss-V018/Native-9803/build.json').read_bytes())['source']
 else:
@@ -45,6 +48,10 @@ for name in ['Private30.cs','Window.cs','Probe.csproj']:
     from mix_guard import instrument
     from silent_guard import silent
     data=silent(name,instrument(vision,name,data,True))
+    if proof['scene']=='hit_scene.lua' and name=='Private30.cs':
+        phase=int(sys.argv[2])
+        assert phase in (1,2,3)
+        data=data.replace('release@true,lua_abyss_silent@1,',f'release@true,lua_abyss_silent@1,lua_hit_phase@{phase},')
     (vision/name).write_text(data,encoding='utf8')
 subprocess.run(['dotnet','build',vision/'Probe.csproj','-c','Release','-o',vision/'bin/app','-p:NuGetAudit=false'],check=True)
 shutil.copytree(here/'samples',folder/'samples')
@@ -58,7 +65,13 @@ assert 'AUDIO_OFF' in log and '[CombatSound]' not in log and 'PCM silent state=p
 assert 'ISOLATED_COMPLETE' in log and 'FRAME_ERROR' not in log
 if proof['scene'].removesuffix('_scene.lua') in SCENES:
     assert '[error]' not in log and 'stack traceback' not in log
-    if proof['scene']=='native_scene.lua':
+    if proof['scene']=='contrast_scene.lua':
+        assert 'ISOLATED_COMPLETE CONTRAST' in log
+    elif proof['scene']=='crowd_scene.lua':
+        assert 'ISOLATED_COMPLETE CROWD' in log and log.count('alive=30 onscreen=30')==20
+    elif proof['scene']=='hit_scene.lua':
+        assert 'ISOLATED_COMPLETE HIT' in log and log.count(f'phase={phase}\n')>=7
+    elif proof['scene']=='native_scene.lua':
         assert 'ISOLATED_COMPLETE NATIVE' in log
     elif proof['scene']=='core_scene.lua':
         assert 'ISOLATED_COMPLETE CORE' in log

@@ -41,6 +41,34 @@ end
 ''')
     if scene.name=='insert_scene.lua':
         replace('camera02.lua', "player:is_key_pressed('F1')", "require('battle_layout').followProbe")
+    if scene.name=='crowd_scene.lua':
+        def after(name,marker,body):
+            replace(name,marker,marker+'\n'+body)
+        after('structure_health.lua','    M.layout=placed','    layout.auditBars={};layout.auditWarnings={}')
+        after('structure_health.lua',"            sprite('hp_track',x,y,bar,11,18)",'''            if w.enemy then
+                local id=w
+                local m=scale*h/1080
+                local prev=layout.auditBars[id]
+                layout.auditBars[id]={x*m,h-(y+11)*m,bar*m,11*m,prev and prev[5]+1 or 1}
+            end''')
+        after('wall.lua','        if not left then return end', '''        if label:find('破绽') then
+            local a,b=y3.game.world_pos_to_camera_pos(p)
+            local s=y3.ui.get_window_height()/1080
+            local r=require('battle_layout').auditWarnings
+            r[#r+1]={a+left*s,y3.ui.get_window_height()-b-bottom*s,math.min(286,math.max(88,utf8.len(label)*22+8))*s,32*s}
+        end''')
+        after('field_hud.lua','        bossPanel:set_visible(bossVisible)',"        require('battle_layout').auditTop=bossVisible")
+        after('main.lua','        grove.draw(now())',"        require('battle_layout').sampleCrowd(now())")
+    if scene.name=='hit_scene.lua':
+        hook="require('battle_layout').hitProbe"
+        for name,marker,event in [
+            ('tower.lua','w.shot={target=u,started=t,due=t+math.min(.16,interval*.4)}',"start',u,w.ready"),
+            ('tower.lua','local actual=hp-(live(u) and u:get_hp() or 0)',"deal',u,actual"),
+            ('combat_fx.lua',"push('hurt',x,y,t,cyan,53,x-(a or x-1),y-(b or y))","hurt',u"),
+            ('main.lua','        grove.draw(now())',"tick'")]:
+            replace(name,marker,marker+"; "+hook+"('"+event+")")
+        marker='line(x+(u-x)*(f-.32),y+(v-y)*(f-.32),x+(u-x)*f,y+(v-y)*f,3,gold,245,8)'
+        replace('tower_ring.lua',marker,marker+"; "+hook+"('line',nil,f)")
     if scene.name=='bench_scene.lua':
         replace('scorpion.lua','if #group>1 then spacing.assign(group) end','local since=python.debug_ns_timestamp(); if #group>1 then spacing.assign(group) end; spacing.cost=(python.debug_ns_timestamp()-since)/1e6')
         replace('wall.lua','        attacks=live(builder)', '        local since=python.debug_ns_timestamp(); attacks=live(builder)')
@@ -81,7 +109,7 @@ end
         replace('camera02.lua','if t>=20 and t<20.5', '''if t>=29 and t<29.21 then return .994,.5 end
     if t>=0 then return .5,.5 end
     if t>=20 and t<20.5''')
-    if scene.name in ('drag_scene.lua','model_scene.lua','home_scene.lua','grid_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','pan_scene.lua','biomes_scene.lua','swing_scene.lua'):
+    if scene.name in ('contrast_scene.lua','crowd_scene.lua','hit_scene.lua','drag_scene.lua','model_scene.lua','home_scene.lua','grid_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','pan_scene.lua','biomes_scene.lua','swing_scene.lua'):
         # An inactive desktop has no player pointer. Do not hover passing objects.
         replace('main.lua','local ok, pt = pcall(explorer.player.get_mouse_pos, explorer.player)','local ok, pt=true,nil')
     if scene.name=='natural_scene.lua':
