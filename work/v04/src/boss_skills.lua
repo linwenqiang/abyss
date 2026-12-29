@@ -57,7 +57,7 @@ end
 function M.cancel(b)
     if not b.area then return end
     require('combat_sound').cancel(b.area)
-    b.area,b.energy=nil,nil
+    b.area,b.energy,b.target,b.winding=nil,nil,nil,nil
     if b.unit:is_exist() then
         b.unit:remove_state('禁止转向')
         b.unit:remove_state('禁止移动')
@@ -75,15 +75,16 @@ function M.tick(b,t,target,summon,smash,pose)
             local p=u:get_point()
             local center={x=p:get_x(),y=p:get_y()}
             b.called,b.next=true,t
-            summon(1,'sac',center)
-            summon(group.count,group.kind,center)
-        elseif group then b.called=true;summon(group.count,group.kind) end
+            summon(1,'sac',center,b.kind.invasion)
+            summon(group.count,group.kind,center,b.kind.invasion)
+        elseif group then b.called=true;summon(group.count,group.kind,nil,b.kind.invasion) end
     end
     if b.kind.stunned or b.kind.planted or b.kind.pushed then return end
     local skill=M.skill(b)
     if not b.area and t>=b.next and target then
         local p=u:get_point()
         pose.releaseFacing(u)
+        b.target=target.id and target
         b.area=M.area(skill,p:get_x(),p:get_y(),target.x,target.y)
         b.due,b.winding,b.castPhase=t+skill.windup,false,b.phase
         require('combat_sound').warn(b.area,t)

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>破墙之后 · Native-9802 同场复验</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#09141b;color:#edf5f6;font:15px/1.6 "Microsoft YaHei",sans-serif}
+main{width:min(1510px,94vw);margin:30px auto}header,nav,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+small,.dim,footer{color:#9bb0bc}small{letter-spacing:.16em}h1,h2,p{margin:0}h1{font-size:clamp(24px,3.1vw,42px);font-weight:600}h2{font-size:18px;margin-bottom:6px}
+strong,a{color:#79eed3}a{text-underline-offset:4px}nav{border-block:1px solid #284451;padding:14px 0;margin:20px 0 14px}
+button{background:#112634;border:1px solid #284451;padding:9px 15px;border-radius:7px;color:#bdd0d9;cursor:pointer;font:inherit}
+button[aria-pressed=true],button:hover{background:#153c40;border-color:#63cfb9;color:#a9ffed}
+button:focus-visible,a:focus-visible{outline:3px solid #ffe4aa}figure{margin:0;min-width:0}figcaption{display:flex;justify-content:space-between;padding:10px 0}
+img{width:100%;display:block;aspect-ratio:16/9;border-radius:8px;background:#152632}section{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:10px}
+#info{background:#102530;border-left:3px solid #56cdb8;padding:15px 18px;margin:14px 0 24px}#cap1{color:#facd8a}#cap2{color:#86f1d8}
+footer{border-top:1px solid #284451;padding:18px 0}footer div{display:flex;gap:16px;flex-wrap:wrap}.stat{text-align:right}.stat strong{font-size:26px}
+@media(max-width:850px){section{grid-template-columns:1fr}.stat{text-align:left}button{padding:7px 10px}.row{gap:6px}}
+</style>
+<main>
+<header><div><small>来自深渊　/　V0.18.1　/　NATIVE-9802</small><h1>破墙之后，首领去哪了？</h1>
+<p class="dim">种子 17 · 同一侧翼诱饵 · 2560 × 1440 双源原图</p></div>
+<div class="stat"><strong>@LAG@ 秒</strong> 重锁开拓者<br><strong>@DIST@ 厘米</strong> 破墙 3 秒后净位移</div></header>
+<nav><div class="row" id="stages"></div><div class="row"><button id="e">引擎截图</button><button id="w">隔离窗口</button></div></nav>
+<section><figure><figcaption><b id="cap1"></b><a target="_blank" id="a1">原图 ↗</a></figcaption><img id="i1"></figure>
+<figure><figcaption><b id="cap2"></b><a target="_blank" id="a2">原图 ↗</a></figcaption><img id="i2"></figure></section>
+<div id="info" aria-live="polite"><h2 id="title"></h2><p id="note"></p></div>
+<footer><div><a href="验收9802.md">验收报告</a><a href="baseline.log">9801 日志</a><a href="aggro.log">9802 日志</a>
+<a href="relock.log">拆除与升阶</a><a href="aggro-pairs.json">双源指纹</a><a href="offline/checks.json">离线门禁</a>
+<a href="启动复验/launch.json">冷启动</a></div><span>30 怪 · @HZ@ Hz · P95 @P95@ ms</span></footer>
+<p class="dim">点击图片查看原始帧，方向键切换场景。受控回放将诱饵设为 18 生命，攻击和行军由游戏逻辑执行。</p>
+</main>
+<script>
+const screens=[
+['破墙前','6.033 秒 · 已锁定侧翼构筑','首领从营地路线转向左上方的残血构筑。红色冲撞预警覆盖诱饵。','baseline1','aggro1','9801 · 预警','9802 · 预警'],
+['打爆瞬间','7.533 秒 · 命中后的第一拍','7.500 秒，首领冲撞将诱饵生命从 18 打到 0。残留的受击画面与冲撞余势都不能证明追击已恢复。','baseline2','aggro2','9801 · 破墙','9802 · 破墙'],
+['3 秒后','10.533 秒 · 对照右侧火盆观察首领位置','9801 只滑行了 65 厘米，最后一秒净位移没有变化。9802 在命中后 @LAG@ 秒下达追击指令，3 秒净位移 @DIST@ 厘米，最后一秒又推进 @LAST@ 厘米。','baseline3','aggro3','9801 · 留在火盆之间','9802 · 越过右侧火盆'],
+['手动拆除','满血拆除 · 首领转向开拓者','拆除完成时构筑仍有 144 生命。首领在同一拍向开拓者行军，1 秒后仍在移动。@CONTACT@','relock1','relock2','9802 · 拆除施工中','9802 · 拆除后 1 秒'],
+['升阶','普攻前摇中升阶 · 第一次命中取消','镰鳍锁定基础构筑后，玩家升阶为重垒堡垒。原单位保留，旧攻击解除锁定，第二次攻击才对新形态造成 6.05 点伤害。','relock3','relock4','9802 · 基础构筑','9802 · 重垒堡垒'],
+['反哺潮','三轮实战回归','聚集计时加速，战斗按游戏规则结算。查看首领破壳和第三轮结束时的原始画面。','frontier7','frontier11','9802 · 首轮破壳','9802 · 三轮结束'],
+['压力测试','30 怪 · 480 帧','逻辑频率 @HZ@ Hz，P95 帧间隔 @P95@ 毫秒。压力测试独立运行，右图为可玩包隔离冷启动。','bench1','cold','9802 · 压测','9802 · 冷启动窗口']];
+const get=id=>document.getElementById(id)
+let stage=2, source='e'
+function show(n){
+ stage=(n+screens.length)%screens.length
+ const row=screens[stage]
+ get('title').textContent=row[1];get('note').textContent=row[2]
+ for(let i=1;i<=2;i++){
+  const key=row[i+2], path=key==='cold'?'启动复验/启动窗口.png':key.replace(/(\d+)$/,'-'+source+'$1.png')
+  get('cap'+i).textContent=get('i'+i).alt=row[i+4]
+  get('i'+i).src=get('a'+i).href=path
+  get('i'+i).onclick=()=>get('a'+i).click();get('i'+i).style.cursor='zoom-in'
+ }
+ Array.from(get('stages').children).forEach((x,i)=>x.setAttribute('aria-pressed',i===stage))
+ for(const s of ['e','w'])get(s).setAttribute('aria-pressed',s===source)
+}
+screens.forEach((row,i)=>{const b=document.createElement('button');b.textContent=row[0];b.onclick=()=>show(i);get('stages').append(b)})
+for(const s of ['e','w'])get(s).onclick=()=>{source=s;show(stage)}
+document.onkeydown=e=>{if(e.key==='ArrowLeft')show(stage-1);if(e.key==='ArrowRight')show(stage+1)}
+show(stage)
+</script></html>

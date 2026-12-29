@@ -1325,9 +1325,15 @@ local function start()
         ground.event(info.event)
         ground.zones(info.world and {} or entries,grove.nodes,stage=='win' or stage=='lose')
         if stage=='fight' and live(explorer.hero) and tide.boss and (not info.world or info.world.tide or info.world.groups[1].alert) and combat.canAttack() then
-            tide.tick(now(),wall.front,function(n,k,p)
+            tide.tick(now(),wall.front,function(n,k,p,invasion)
                 local before=#enemies
-                spawnGroup(n,false,k,nil,p)
+                if invasion then
+                    for i=1,n do
+                        local kind=tide.create(k)
+                        kind.invasion=true
+                        spawnGroup(1,false,kind,nil,p)
+                    end
+                else spawnGroup(n,false,k,nil,p) end
                 for i=before+1,#enemies do require('combat_fx').spawn(enemies[i],now()) end
                 trace('RALLY count=%d',n)
             end,wall.smash)

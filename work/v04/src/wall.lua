@@ -613,6 +613,43 @@ M.recordDamage=brain.record
 local arrived,history,active
 -- 一次性配置整批敌人用 wave，运行中追加和移除只改对应单位的时钟与决策。
 local arrivals={}
+local wildlife=require 'wildlife'
+-- 打爆、拆除、原生部件失效和换模共用同一失效通知。只取消指向旧资产的动作，保留出手冷却。
+function M.invalidateTarget(w)
+    for _,u in ipairs(enemies) do
+        local k,a=tide.get(u),clock.get(u)
+        local stale=brain.invalidate(u,w)
+        if a and a.victim==w then
+            clock.cancel(u,false)
+            a.victim=nil
+            stale=true
+        end
+        local casting=k and k.cast and k.cast.target==w
+        local boss=k and k.encounter
+        local charging=boss and boss.target==w
+        if casting or charging then
+            if casting then
+                k.nextCast=math.max(now()+STEP,k.cast.due)
+                depth.release(u,k)
+            else
+                boss.next=math.max(now()+STEP,boss.due)
+                require('boss_skills').cancel(boss)
+            end
+            if k.windup and live(u) then
+                if k.windup.rateNow then u:set_animation_speed(1) end
+                u:stop_animation(k.clips.attack)
+                k.windup,k.untilTime,k.pose=nil,nil,nil
+            end
+            stale=true
+        end
+        if stale and k and live(u) then
+            brain.forget(u)
+            wildlife.release(u,k)
+            k.reselect=k.invasion
+            k.destination,k.nextSense,k.approach,k.marching=nil,nil,nil,nil
+        end
+    end
+end
 function M.arrive(u,t)
     arrived=arrived or t
     arrivals[u]=t
@@ -627,7 +664,7 @@ end
 function M.ready(u,t)
     local kind=tide.get(u)
     if kind and kind.core then return false end
-    if kind and kind.home and not kind.home.alert then return false end
+    if kind and kind.home and not kind.invasion and not kind.home.alert then return false end
     local start=arrivals[u] or arrived
     return start and t-start>=1
 end
@@ -640,19 +677,30 @@ function M.hunt(beast,hero,context)
         if k and k.invasion and not require('combat_debug').monster.frozen then
             local a=beast:get_point()
             local camp=at(-260,105)
-            local march=distance(a,hero:get_point())>480
+            local nearHero=distance(a,hero:get_point())<=480
+            local defense=false
             for _,w in ipairs(wall.parts) do
-                if distance(a,at(w.x,w.y))<620 then march=false;break end
+                if distance(a,at(w.x,w.y))<620 then defense=true;break end
             end
-            if march then
-                if not k.marching then brain.forget(beast);k.marching=true end
-                if distance(a,camp)>240 then require('wildlife').chase(beast,k,camp,now(),.75)
-                elseif beast:is_moving() then beast:stop() end
+            -- 营地是路标，没有可攻击的核心。进入营区后持续追人，不能跨过边界又折返。
+            if distance(a,camp)<=360 then k.breached=true end
+            -- 无墙时一直把开拓者的真实位置交给原生导航，进可命中范围才交给近战。
+            -- 从 480 厘米起改发短分位指令，会让低速首领在交接处停步。
+            if not defense and (not nearHero or not brain.canHit(wall,a,scorpion.hero(hero,beast),beast)) then
+                local goal=(k.breached or nearHero) and 'hero' or 'camp'
+                if k.marching~=goal then
+                    brain.forget(beast)
+                    k.marching,k.destination,k.nextSense=goal,nil,nil
+                end
+                if wildlife.chase(beast,k,goal=='hero' and hero:get_point() or camp,now(),.32) and k.boss then
+                    trace('MARCH t=%.3f actor=%d goal=%s x=%.1f y=%.1f',now(),beast:get_id(),
+                        goal,k.destination:get_x(),k.destination:get_y())
+                end
                 return
             end
-            k.marching=nil
+            if k.marching then k.marching,k.destination,k.nextSense=nil,nil,nil end
         end
-        if k and k.home and not require('combat_debug').monster.frozen then
+        if k and k.home and not k.invasion and not require('combat_debug').monster.frozen then
             -- 远处跨菌林时先交给原生导航。进入威胁半径后恢复逐帧选敌、拆墙与近身分位。
             local t=now()
             local a,b=beast:get_point(),hero:get_point()
@@ -921,6 +969,7 @@ prune=function()
         for i=#list,1,-1 do
             local w=list[i]
             if not M.valid(w) then
+                M.invalidateTarget(w)
                 local who=slot(w.player_id)
                 meme.forPlayer(who.player_id).retire(w)
                 instances[w.id]=nil

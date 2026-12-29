@@ -199,7 +199,7 @@ function S.new(nav)
             local firing=t-(carrier.lastShot or -10)<1.6 and (not w.id or effects.shoot)
             local hot=firing or carrier.harvesting or t-(carrier.workAt or -10)<.5
             -- 普通空载墙只在近处参与竞争，远处由前进路径的首个阻挡拦截。
-            if w.id and not last and not source and not hot and r>math.max(400,body.reach)
+            if w.id and not (kind and kind.invasion) and not last and not source and not hot and r>math.max(400,body.reach)
                 and meme.count(w)==0 and not weights.seekEmpty then return end
             local score=1200/(1+r/430)
             if source then score=score+(450+math.min(650,source.actual*14))*(1-(t-source.time)/4) end
@@ -224,7 +224,12 @@ function S.new(nav)
         end
         if not kind or not kind.invasion or gap(HERO)<=480 then consider(HERO) end
         for _,w in ipairs(layout.parts) do if nav.valid(w) then consider(w) end end
+        local nearest=kind and kind.reselect
         table.sort(choices,function(x,y)
+            if nearest then
+                local dx,dy=edgeDistance(a,x.w),edgeDistance(a,y.w)
+                if dx~=dy then return dx<dy end
+            end
             if x.priority~=y.priority then return x.priority end
             if x.contact~=y.contact then return x.contact end
             if x.score~=y.score then return x.score>y.score end
@@ -233,6 +238,7 @@ function S.new(nav)
         for _,choice in ipairs(choices) do
             local d,target,path=plan(choice.w)
             if d then
+                if nearest then kind.reselect=nil end
                 d.score=choice.score
                 if target==choice.w then
                     d.reason=farm(target) and '噬源' or choice.contact and '贴身破障' or d.source and '反击' or target.id and '威胁' or '追人'
@@ -300,7 +306,10 @@ function S.new(nav)
             if not d then
                 tide.releaseFacing(u)
                 nav.trace('NO_ROUTE t=%.3f actor=%d reason=%s',t,u:get_id(),s.failed and '连续卡住' or '无路')
-                u:stop()
+                local k=tide.get(u)
+                if k and k.invasion and speed>0 then
+                    wildlife.chase(u,k,hero:get_point(),t)
+                else u:stop() end
                 s.d,s.sent,s.leg,s.sample,s.target,s.stuck,s.lease=nil,nil,nil,nil,nil,0,nil
                 if s.failed then s.review=s.failed.untilTime end
                 return
@@ -420,6 +429,16 @@ function S.new(nav)
             end
         end,
         decision=function(u) return agents[u] and agents[u].d end,
+        invalidate=function(u,w)
+            local s=agents[u]
+            if not s then return false end
+            s.sources[w]=nil
+            if s.target==w or s.engaged==w or s.contact==w or s.lease and s.lease.key==w
+                or s.d and (s.d.primary==w.id or s.d.target==w.id) then
+                agents[u]=nil
+                return true
+            end
+        end,
         forget=function(u) tide.releaseFacing(u);agents[u]=nil end,
         reset=function() for u in pairs(agents) do tide.releaseFacing(u) end;agents={} end,
     }

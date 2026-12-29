@@ -34,6 +34,7 @@ function R.evolve(w,i)
         w.unit:set_outlined_color(table.unpack(R.colors[i]))
         w.unit:set_outline_visible(true)
         w.unit:replace_model(134293110+i)
+        require('wall').invalidateTarget(w)
     end
     return '升阶 · '..R.forms[i]
 end
