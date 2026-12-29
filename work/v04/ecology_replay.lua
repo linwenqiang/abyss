@@ -71,3 +71,37 @@ hero:set_hp(0)
 step(.4)
 assert(state().stage=='lose' and not state().event and state().map==before and #state().map.points>30)
 print('PASS planted swing, miss, release, asynchronous idle and defeat map')
+
+-- Two real harvest nodes aligned at a deterministic test site in this offline fixture.
+AbyssV01Debug.command('INTERNAL_RESET')
+step(.5)
+do
+    local tech=require 'research'
+    local meme=require 'meme'
+    local slot=require('players').primary
+    local saved=grove.nodes
+    local ore=require('ecology').current.groups[4].resources[1].node
+    local wood=saved[1]
+    local point=wood.p
+    wood.p=makePt(ore.p:get_x()+200,ore.p:get_y())
+    grove.nodes={wood,ore}
+    local farm={x=ore.p:get_x()+100,y=ore.p:get_y()+175,hp=144,maxHp=144,account=slot.account,player_id=1}
+    meme.grant('F')
+    meme.insert(farm,'G',slot.hero)
+    meme.insert(farm,'F',slot.hero)
+    assert(farm.slots[1].item=='G' and farm.slots[2].item=='F')
+    local before=wall.wood()
+    grove.step(nowTime,{farm})
+    grove.step(nowTime+1.5,{farm})
+    assert(tech.ore==2 and wall.wood()==before+1 and wood.left==17 and ore.left==35)
+    tech.collect(6)
+    tech.learn(3,slot.hero)
+    tech.learn(3,slot.hero)
+    tech.evolve(farm,3)
+    assert(tech.ore==0 and farm.form==3 and meme.effects(farm).loads==2)
+    grove.step(nowTime+3,{farm})
+    assert(tech.ore==3 and wall.wood()==before-6 and wood.left==16 and ore.left==34)
+    wood.p=point
+    grove.nodes=saved
+    print('PASS automatic mixed wood+crystal, insert G+F, production gain after evolution, no re-equipping')
+end

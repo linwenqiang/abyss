@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>来自深渊 · 建造师科研与首领生态潮</title>
+<style>
+:root{color-scheme:dark;--paper:#dcebef;--mute:#91aab8;--gold:#ffc472;--blue:#76ead8;--stroke:#263d48}
+*{box-sizing:border-box}body{margin:0 auto;max-width:1840px;padding:28px 4vw;background:#071117;color:var(--paper);font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+header,.controls,footer,.bar,.menu{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar{justify-content:space-between}header{border-bottom:1px solid var(--stroke);padding-bottom:20px}
+small,footer,.hint{color:var(--mute)}small{letter-spacing:.15em;font-size:12px}
+h1,h2,p{margin:0}h1{font-size:clamp(21px,2.2vw,36px);letter-spacing:.04em;font-weight:600}h2{font-size:21px}
+strong{color:var(--gold)}.stat{border-left:1px solid var(--stroke);padding:0 22px;color:var(--mute);font-size:13px}
+.stat b{display:block;color:var(--blue);font-size:21px;font-weight:500;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:220px 1fr;gap:24px;margin:24px 0}
+button,a{color:inherit;font:inherit}button{background:#0f2029;border:1px solid var(--stroke);border-radius:6px;padding:7px 13px;cursor:pointer}
+button:hover,button:focus-visible,a:hover{color:var(--gold);border-color:var(--gold)}
+button[aria-pressed=true]{color:var(--blue);background:#143139;border-color:#347c7e}
+nav button{text-align:left;width:100%;display:flex;gap:14px;margin-bottom:5px}
+nav button span{font:13px/25px monospace;color:var(--mute)}
+nav small{display:block;margin:14px 0 8px}nav small:first-child{margin-top:0}
+figure{margin:14px 0 10px;background:black;aspect-ratio:16/9;position:relative;overflow:hidden;border-radius:7px;outline:1px solid var(--stroke);--split:50%}
+figure img{position:absolute;width:100%;height:100%;inset:0;object-fit:contain}
+#over{clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#divider{position:absolute;top:0;bottom:0;left:var(--split);width:2px;background:#fff9}
+input{accent-color:var(--blue);flex:1;min-width:120px}
+a{color:var(--blue);text-underline-offset:4px;text-decoration-color:#397676}
+#desc{margin:10px 0;color:var(--gold)}
+footer{border-top:1px solid var(--stroke);padding:18px 0;font-size:13px}
+.note{background:#10202a;border-left:3px solid #da985c;padding:13px 16px;font-size:14px;margin-top:16px}
+@media(max-width:920px){main{display:flex;flex-direction:column;gap:14px}nav{display:flex;overflow-x:auto;gap:6px}nav button{width:auto;white-space:nowrap}nav small{display:none}.stat{padding:0 9px}body{padding:16px}}
+</style>
+<header><div><small>来自深渊　/　V0.18　/　NATIVE-9801</small><h1>建造师科研与首领生态潮</h1></div>
+<div class="menu"><div class="stat">生态首领<b>3 / 3</b></div><div class="stat">30 怪逻辑频率<b>@HZ@ Hz</b></div><div class="stat">帧间隔 P95<b>@P95@ ms</b></div></div></header>
+<main><nav id="nav"></nav><section>
+<div class="bar"><h2 id="title"></h2><div class="controls"><button id="prev" aria-label="上一张">←</button><button id="next" aria-label="下一张">→</button><button id="both">双源对照</button><button id="engine">引擎</button><button id="windowBtn">窗口</button></div></div>
+<figure id="frame"><img id="under" alt="私桌窗口采样"><img id="over" alt="引擎截图"><i id="divider"></i></figure>
+<div class="menu"><a id="left" target="_blank">引擎原图 ↗</a><input id="slider" aria-label="左右对照分界" type="range" value="50"><a id="right" target="_blank">窗口原图 ↗</a></div>
+<p id="desc"></p><p class="hint">2560 × 1440　·　种子 17　·　拖动分界或切换图源。窗口图取引擎截图请求后的首次采样，两路存在时间差。</p>
+<div class="note"><strong>这次回放验证了什么</strong>　采集使用内部指令与定点站位。断粮和破核用脚本击杀，随后重开，预置资源与模因，开启英雄无敌和瞬建，缩短聚集等待。三轮成型首领均由战斗击杀。正常经济、真实鼠标手感及完整自然局难度仍需试玩。</div>
+</section></main>
+<footer>证据　<a href="frontier.log">玩法日志</a><a href="bench.log">帧耗时</a><a href="native-plan.json">原生契约</a><a href="offline/checks.json">离线门禁</a><a href="frontier.session">隔离回执</a><a href="启动复验/launch.json">冷启动</a><a href="验收9801.md">验收报告</a></footer>
+<script>
+const data=[
+['活木手采','近营地装备采集，活木从 8 增至 12，晶髓仍为 0。'],
+['晶髓手采','移至原质晶簇，活木 14，晶髓 12。右上科研入口与底栏分别显示两种余额。'],
+['能量聚集','橙色脉冲圈标出聚集核，左上预告链弧与汲能，顶部显示破壳时间。'],
+['清精英断粮','同一片晶簇清除一只精英后，剩余汲能。'],
+['破核免潮','破核计为一轮，截获过载。随后重开验证独立三轮攻营。'],
+['三阶同屏','左侧高能棱塔，右侧重垒堡垒，下方共鸣中枢。每座保留疾锋与链弧，暖光圈覆盖左右邻塔。'],
+['首领破壳','原质晶簇形成链弧、汲能首领，同源反哺 6 只。'],
+['首轮攻营','晶簇领主压到营地，棱塔和邻塔共同迎击。'],
+['第二轮潮坑','腐殖潮坑吸收链弧、过载，反哺 8 只。'],
+['母脉霸主','第三轮携带过载、棘甲，带领 10 只同源小怪进军。'],
+['三轮通关','三轮首领奖励共 60 晶髓。对照日志查看各轮掉落。'],
+['9704 对照','改动前同种子营地，开局已有母脉首领。','reference/core',1],
+['9801 营地','同种子混合方案，保留原生碰撞与跟随。','core',1],
+['原生探针','裸原生对照中的物编碰撞与动态格读数，详见契约。','native',1],
+['30 怪负载','压测布阵图。第 5 秒补至 30 怪，第 7 秒起记录 480 帧，截图不在采样段内。','bench',1]]
+const $=id=>document.getElementById(id)
+let current=5
+const buttons=data.map(([name],i)=>{
+ if([0,5,11].includes(i)){const h=document.createElement('small');h.textContent=i===0?'01　采集与截胡':i===5?'02　科研与攻营':'03　同场对照';$('nav').append(h)}
+ const b=document.createElement('button');b.innerHTML='<span>'+String(i+1).padStart(2,'0')+'</span>'+name;b.onclick=()=>show(i);$('nav').append(b);return b})
+function show(i){
+ current=(i+data.length)%data.length
+ const [n,d,p='frontier',k=current+1]=data[current]
+ $('title').textContent=n;$('desc').textContent=d
+ $('left').href=$('over').src=p+'-e'+k+'.png';$('right').href=$('under').src=p+'-w'+k+'.png'
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===current))
+}
+function split(v){$('slider').value=v;$('frame').style.setProperty('--split',v+'%');$('divider').hidden=+v===0||+v===100
+ for(const [id,on] of [['engine',+v===100],['both',v>0&&v<100],['windowBtn',+v===0]])$(id).setAttribute('aria-pressed',on)}
+$('slider').oninput=e=>split(e.target.value)
+$('engine').onclick=()=>split(100);$('windowBtn').onclick=()=>split(0);$('both').onclick=()=>split(50)
+$('prev').onclick=()=>show(current-1);$('next').onclick=()=>show(current+1)
+document.onkeydown=e=>{if(e.target!==$('slider')&&['ArrowLeft','ArrowRight'].includes(e.key))show(current+(e.key==='ArrowLeft'?-1:1))}
+show(current);split(100)
+</script></html>

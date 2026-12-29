@@ -36,7 +36,14 @@ def check():
         assert scene['source']=={p.name:sha(p) for p in (HERE/'src').glob('*.lua')}
         assert scene['scene']==name+'_scene.lua' and scene['scene_sha256']==sha(HERE/scene['scene'])
         assert scene['frame_sha256']==sha(HERE/'private_frame.lua')
-        verify_run(REPORT,name,{'core':7,'native':5,'bench':1,'frontier':11}[name])
+        count={'core':7,'native':5,'bench':1,'frontier':11}[name]
+        verify_run(REPORT,name,count)
+        pairs=json.loads((REPORT/f'{name}-pairs.json').read_bytes())
+        assert len(pairs)==count
+        for i,pair in enumerate(pairs,1):
+            assert int(pair['shot'][0])==i and int(pair['window'][1])==pair['ordinal']
+            for source in 'ew':
+                assert sha(REPORT/f'{name}-{source}{i}.png')==pair[source]
     verify_run(REPORT/'reference','core',7)
     f=(REPORT/'frontier.log').read_text('utf8')
     assert 'STARVE keys=' in f and 'denied=true' in f and 'ISOLATED_COMPLETE FRONTIER' in f
