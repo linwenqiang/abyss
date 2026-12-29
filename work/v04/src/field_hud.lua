@@ -381,7 +381,7 @@ return function(player, command)
     local setTideDir, tideDirLbl = shadow(top, 396, 6, 112, 32, 14)
     tideDirLbl:set_text_color(255, 156, 97, 255)
 
-    -- 4. 右上角：正式系统设置 ⚙ + 折叠细条（F8 调试 + 物理拉开间距的 立即来敌 / 重开本局）
+    -- 4. 右上角：镜头与窗口设置，和科研共用右上区域
     local gearBtn = panel(image(root, images.button, 14, 10, 44, 38, 76, 'right', true))
     bind(gearBtn, 'INTERNAL_CAMERA')
     image(gearBtn, images.gear, 10, 7, 24, 24, 2)
@@ -660,7 +660,7 @@ return function(player, command)
             resTitleLbl:set_text_color(stage == 'win' and 166 or 230, stage == 'win' and 236 or 92, stage == 'win' and 128 or 82, 255)
             local sec = math.max(0, math.floor(stats.elapsed or 0))
             setResMeta(stats.world and stats.world.tide and ('已破 %d / 3 潮 · %02d:%02d'):format(stats.world.tide.done,sec // 60,sec % 60) or stats.world and ('已破 %d 群落 · %02d:%02d'):format(stats.world.cleared,sec // 60,sec % 60) or ('波次 %d/%d · 用时 %02d:%02d'):format(wave, totalWaves, sec // 60, sec % 60))
-            setResTip('请通过右上调试台点击「重开本局」')
+            setResTip('按 F8 打开调试台，点击「重开本局」')
         end
 
         local instruction = action and (action..'中 · 右键 / Esc 取消') or q and '右键取消确认' or aim and '请选择移动落点'

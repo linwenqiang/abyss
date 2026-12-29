@@ -602,6 +602,7 @@ local function command(k,index)
     input.pending = {}
     if info.world and stage=='fight' then
         if k=='TECH' then tech.open=not tech.open;paint();return end
+        if k=='ESCAPE' and input.building=='preview' then cancelBuild();return end
         if k=='ESCAPE' and tech.open then tech.open=false;paint();return end
         local study=tonumber(k:match('^STUDY([123])$'))
         local form=tonumber(k:match('^FORM([123])$'))
@@ -1012,6 +1013,15 @@ local function queue(button, d, is_unit)
     end
 end
 
+local function releaseClick(button,d)
+    if not mine(d) then return end
+    local item=input.pending[button]
+    input.pending[button]=nil
+    if item and item.round==round and not d.is_click_swallowed_by_ui and not blocked() then
+        click(button,item)
+    end
+end
+
 local function pair(d)
     local src, dst = d.source_unit, d.target_unit or d.unit
     if not explorer.hero or not src or not dst or stage == 'reset' then return end
@@ -1261,14 +1271,7 @@ local function start()
     for _, b in ipairs({ 'LEFT', 'RIGHT' }) do
         y3.game:event('鼠标-按下', b, function(_, d) queue(b, d, false) end)
         y3.game:event('鼠标-按下单位', b, function(_, d) queue(b, d, true) end)
-        y3.game:event('鼠标-抬起', b, function(_,d)
-            if not mine(d) then return end
-            local item=input.pending[b]
-            input.pending[b]=nil
-            if item and item.round==round and not d.is_click_swallowed_by_ui and not blocked() then
-                click(b,item)
-            end
-        end)
+        y3.game:event('鼠标-抬起', b, function(_,d) releaseClick(b,d) end)
     end
     local keys={ 'SPACE', 'V', 'KEY_6', 'KEY_7', 'KEY_8', 'KEY_9', 'KEY_0', 'M', 'S', 'B', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
         'NUM_1', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5' }

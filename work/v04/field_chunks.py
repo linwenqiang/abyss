@@ -103,6 +103,14 @@ def forms():
 forms()
 
 def texture(name,slot):
+    if name in ('CairnReady','CairnDenied'):
+        # Same mesh and PBR slots as a finished tower. Only the albedo differs.
+        im=texture('HollowCairnField',slot)
+        if slot!='d': return im
+        a=np.array(im)
+        tint=(.09,1.65,.42) if name=='CairnReady' else (1.75,.09,.06)
+        a[:,:,:3]=np.clip((a[:,:,:3].max(2,keepdims=True)*.85+38)*tint,0,255)
+        return Image.fromarray(a)
     source=materials.get(name,name)
     im=Image.open(field/f'{source}_{slot}.png').convert('RGBA')
     if slot=='d' and name in ('Prism','Bastion'):

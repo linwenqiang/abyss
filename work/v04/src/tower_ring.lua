@@ -173,16 +173,6 @@ function M.draw(player,t,w,r,reason,preview)
         end
     end
     fields={}
-    if w and preview then
-        local corners={{-1,-1},{1,-1},{1,1},{-1,1}}
-        for j,c in ipairs(corners) do
-            local nextCorner=corners[j%4+1]
-            local x,y=project(w.x+w.hx*c[1],w.y+w.hy*c[2],0)
-            local u,v=project(w.x+w.hx*nextCorner[1],w.y+w.hy*nextCorner[2],0)
-            line(x,y,u,v,7,dark,170,7)
-            line(x,y,u,v,3,reason and red or blue,255,8)
-        end
-    end
     if w and r then
         local c,alpha=reason and red or blue,reason and 224 or 204
         local function point(i,n,radius)
@@ -191,14 +181,18 @@ function M.draw(player,t,w,r,reason,preview)
         end
         for i=0,71 do
             local x,y=point(i,72,r)
-            local a,b=point(i+(reason and .6 or 1),72,r)
-            line(x,y,a,b,4,dark,158,3)
-            line(x,y,a,b,2,c,alpha)
-            if reason and i%12==0 and x then
+            local a,b=point(i+((preview or reason) and .6 or 1),72,r)
+            if preview then
+                line(x,y,a,b,1.4,c,116)
+            else
+                line(x,y,a,b,4,dark,158,3)
+                line(x,y,a,b,2,c,alpha)
+            end
+            if not preview and reason and i%12==0 and x then
                 for _,s in ipairs({-1,1}) do line(x-5,y-5*s,x+5,y+5*s,2,c,alpha) end
             end
         end
-        if not reason then
+        if not preview and not reason then
             for i=0,47 do
                 local x,y=point(i,48,r)
                 local a,b=point(i,48,r-(i%4==0 and 22 or 13))

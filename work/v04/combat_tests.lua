@@ -1737,15 +1737,19 @@ do
     assert(wall.begin(playerObj,h,'base'))
     local mask,d=pointAt(326,123)
     local ghost=assert(d.ghost)
+    assert(ghost:get_model()==134293115 and ghost:get_facing()==90)
+    assert(wall.rotate() and ghost:get_facing()==0 and d.ghost==ghost)
     assert(mask=='RRRGGGGGG' and d.preview.x==325 and d.preview.y==125 and d.reason)
     local wood=wall.wood()
     assert(not wall.place(makePt(325,125)) and wall.wood()==wood)
     assert(pointAt(375,125)=='GGGGGGGGG' and d.ghost==ghost and not d.reason)
+    assert(ghost:get_model()==134293114 and ghost:get_facing()==0)
     assert(ghost._scale==w.unit._scale and ghost._radius==0 and ghost:get_key()==520034)
     local owner={}
     local footprint=require 'footprint'
     footprint.register(owner,makePt(375,125))
     assert(pointAt(375,125)=='GGGGRGGGG' and d.reason)
+    assert(ghost:get_model()==134293115)
     footprint.remove(owner)
     wall.sources({makePt(475,125)})
     assert(pointAt(375,125)=='GGGGGGRRR')
@@ -1762,5 +1766,5 @@ do
     local draft=slot.input.draft
     apply('game.restart')
     assert(not draft.ghost and not slot.input.draft)
-    print('PASS 9803 nine-cell preview matches placement, adjacency, terrain, resource, hero, ghost reuse, cancellation and reset')
+    print('PASS 9804 3D tint, rotation, nine-cell preview matches placement, adjacency, terrain, resource, hero, ghost reuse, cancellation and reset')
 end

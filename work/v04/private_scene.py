@@ -22,8 +22,12 @@ def instrument(files, scene, manifest, queue=False):
     if t>=23 and t<26 then return .994,.5 end
     return .5,.5""")
     replace('camera02.lua','y3.camera.set_moving_with_mouse(player,edgeArmed and not panelInput and not panelDrag and not anchor and not preview and settings.edge==1 and settings.speed==0)','y3.camera.set_moving_with_mouse(player,false)')
-    replace('wall.lua','local ok,p=pcall(d.player.get_mouse_pos,d.player)',"local ok,p=true,require('battle_layout').cursor or at(325,125)" if scene.name=='grid_scene.lua' else 'local ok,p=true,at(325,125)' )
-    if scene.name=='grid_scene.lua':
+    replace('wall.lua','local ok,p=pcall(d.player.get_mouse_pos,d.player)',"local ok,p=true,require('battle_layout').cursor or at(325,125)" if scene.name in ('model_scene.lua','grid_scene.lua') else 'local ok,p=true,at(325,125)' )
+    if scene.name=='drag_scene.lua':
+        replace('camera02.lua','local function mouse()', '''local function mouse()
+    local cursor=require 'battle_layout'
+    if cursor.panelX then return cursor.panelX,cursor.panelY end''')
+    if scene.name in ('model_scene.lua','grid_scene.lua'):
         replace('main.lua',"require 'y3'",'''require 'y3'
 do
     local Unit=y3.unit
@@ -52,7 +56,7 @@ end
     GameAPI.set_battle_music_volume(explorer.player.handle,0)
     enemy = y3.player(players.enemy_id)''')
     if scene.name=='interaction_scene.lua':
-        replace('wall.lua',"local ok,p=true,require('battle_layout').cursor or at(325,125)" if scene.name=='grid_scene.lua' else 'local ok,p=true,at(325,125)' ,"local ok,p=true,require('battle_layout').world")
+        replace('wall.lua',"local ok,p=true,require('battle_layout').cursor or at(325,125)" if scene.name in ('model_scene.lua','grid_scene.lua') else 'local ok,p=true,at(325,125)' ,"local ok,p=true,require('battle_layout').world")
         replace('main.lua','local ok, pt = pcall(explorer.player.get_mouse_pos, explorer.player)',"local ok, pt=true,require('battle_layout').world")
         replace('field_hud.lua','local function cursor()', '''local function cursor()
         local p=require('battle_layout').world
@@ -77,7 +81,7 @@ end
         replace('camera02.lua','if t>=20 and t<20.5', '''if t>=29 and t<29.21 then return .994,.5 end
     if t>=0 then return .5,.5 end
     if t>=20 and t<20.5''')
-    if scene.name in ('home_scene.lua','grid_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','pan_scene.lua','biomes_scene.lua','swing_scene.lua'):
+    if scene.name in ('drag_scene.lua','model_scene.lua','home_scene.lua','grid_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','pan_scene.lua','biomes_scene.lua','swing_scene.lua'):
         # An inactive desktop has no player pointer. Do not hover passing objects.
         replace('main.lua','local ok, pt = pcall(explorer.player.get_mouse_pos, explorer.player)','local ok, pt=true,nil')
     if scene.name=='natural_scene.lua':

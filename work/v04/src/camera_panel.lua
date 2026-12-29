@@ -7,21 +7,26 @@ local bg,mouse,window,save
 local pool,hits={},{}
 local width,height,screen,scale,left,top,frameH
 local view={category='对局',first=1,tab=1}
-local drag,previous,blockUntil,nextRefresh=nil,'fold',-1,0
+local drag,blockUntil,nextRefresh=nil,-1,0
 local function now() return y3.game.current_game_run_time() end
 local function consume() blockUntil=now()+.09 end
 local function clamp(v,l,h) return math.max(l,math.min(h,v)) end
 local function round(v) return math.floor(v+.5) end
 
--- 沿用 1080 高、左下原点。先在实际像素里对齐面板右上，再反算鼠标。
+-- 沿用 1080 高、左下原点。先在实际像素里对齐面板左上，再反算鼠标。
 local function layout(ww,wh)
     if not ww or not wh or ww<=0 or wh<=0 then ww,wh=1672,941 end
     if width==ww and height==wh then return false end
     width,height=ww,wh
     local unit,s=1080/wh,math.min(ww/1672,wh/941)
     screen,scale=ww*unit,s*unit
-    left,top=round(ww-547*s)*unit,round(84*s)*unit
+    left,top=round(224*s)*unit,round(84*s)*unit
     return true
+end
+local function position(x,y)
+    left=clamp(x,6*scale,screen-540*scale)
+    top=clamp(y,6*scale,1080-(frameH+6)*scale)
+    bg:set_pos(left,1080-top-frameH*scale)
 end
 local function localPoint(mx,my)
     if mx and my then return (mx*screen-left)/scale,((1-my)*1080-top)/scale end
@@ -122,7 +127,7 @@ local function refresh()
     end
     local layers
     layers,hits,frameH=V.draw(view)
-    bg:set_pos(left,1080-top-frameH*scale)
+    position(left,top)
     bg:set_ui_size(534*scale,frameH*scale)
     draw(layers)
 end
@@ -140,8 +145,9 @@ function M.cancel()
     return true
 end
 function M.show(flag,name)
+    if drag then consume() end
     clear()
-    if M.open or M.collapsed then previous=M.open and 'open' or 'fold' end
+    local opening=not (M.open or M.collapsed)
     M.open,M.collapsed=flag,name=='fold'
     view.guide=name=='guide'
     if name and name~='fold' and not view.guide then selectCategory(name) end
@@ -149,6 +155,10 @@ function M.show(flag,name)
     bg:set_visible(false)
     if flag or M.collapsed then
         layout(window())
+        -- A deliberate drag can cross the research area. Reopen clear of it.
+        if (opening or name=='camera') and left+534*scale>screen-430*scale and top<244*scale then
+            left,top=224*scale,84*scale
+        end
         refresh()
         bg:set_visible(true)
     end
@@ -157,9 +167,7 @@ function M.show(flag,name)
     end
 end
 function M.toggle()
-    if M.open or M.collapsed then M.show(false)
-    elseif previous=='open' then M.show(true)
-    else M.show(false,'fold') end
+    M.show(not (M.open or M.collapsed))
 end
 local function current(d)
     local v=R.pending(d.id)
@@ -291,6 +299,12 @@ function M.focus(id)
 end
 local function updateDrag(x,y)
     local h=drag.hit
+    if h.key=='title' then
+        -- Local pointer coordinates are relative to the *current* origin.
+        if x and y then position(left+(x-drag.x)*scale,top+(y-drag.y)*scale) end
+        drag.moved=true
+        return
+    end
     if not inside(x,y) then drag.moved=true;return end
     if h.key=='scroll' then
         local f=(y-drag.y)/h.v
@@ -335,6 +349,23 @@ function M.step(mx,my,ww,wh)
         refresh()
     end
 end
+function M.press()
+    consume()
+    if drag or not (M.open or M.collapsed) then return end
+    layout(window())
+    local x,y=localPoint(mouse())
+    local h=hitAt(x,y)
+    view.edit,view.err,view.hint=nil,nil,nil
+    if h and not h.off then
+        drag={hit=h,x=x,y=y,first=view.first}
+        M.captured=true
+        updateDrag(x,y)
+    else
+        view.choice=nil
+        view.hint=h and h.off or nil
+    end
+    refresh()
+end
 function M.build(owner,dispatch,getMouse,getWindow,mode,category,savePanel)
     mouse,window=getMouse,getWindow
     bg=y3.ui.get_ui(owner,'CommandHUD'):create_child('图片')
@@ -343,28 +374,16 @@ function M.build(owner,dispatch,getMouse,getWindow,mode,category,savePanel)
     bg:set_z_order(100)
     bg:set_image(require('ui_images').nav0)
     bg:set_intercepts_operations(true)
-    bg:add_local_event('右键-按下',function() consume();M.cancel() end)
-    bg:add_local_event('左键-按下',function()
+    bg:add_local_event('右键-按下',function()
         consume()
-        if drag or not (M.open or M.collapsed) then return end
-        layout(window())
-        local x,y=localPoint(mouse())
-        local h=hitAt(x,y)
-        view.edit,view.err,view.hint=nil,nil,nil
-        if h and not h.off then
-            drag={hit=h,x=x,y=y,first=view.first}
-            M.captured=true
-            updateDrag(x,y)
-        else
-            view.choice=nil
-            view.hint=h and h.off or nil
-        end
-        refresh()
+        if not drag or drag.hit.key~='title' then M.cancel() end
     end)
+    bg:add_local_event('右键-抬起',consume)
+    bg:add_local_event('左键-按下',M.press)
     bg:add_local_event('左键-抬起',M.release)
     selectCategory(category or '对局')
-    mode=mode or 'fold'
-    M.show(mode=='open',mode=='fold' and 'fold' or nil)
+    -- Visibility never survives a fresh launch, including legacy open/fold saves.
+    M.show(false)
     save=savePanel
 end
 return M

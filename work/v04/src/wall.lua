@@ -17,7 +17,7 @@ local routeTimer
 local receipts={}
 local wall={parts={}}
 local spill = {}
-local previewGrid=require 'build_preview'
+local previewModel=require 'build_preview'
 local rules=B.rules
 local enemies,entries={},{}
 local shownEntries=0
@@ -804,7 +804,7 @@ local function draw(d,w,reason)
     local mark=projector(labels,d.player,50)
     hide(labels)
     if not d.site then d.preview,d.reason=w,reason end
-    previewGrid.draw(d,w)
+    previewModel.draw(d,w,reason)
     if not w then return end
     local center=at(w.x,w.y)
     if d.action and d.ticks then return end
@@ -812,7 +812,7 @@ local function draw(d,w,reason)
         local n=math.min(10,math.floor(10*d.ticks/d.duration))
         mark(13,center,string.rep('■',n)..string.rep('□',10-n),14,255,218,151,34)
     end
-    local rise=d.ticks and 56 or 52
+    local rise=d.ticks and 56 or 82
     mark(14,center,d.status,18,6,17,24,rise-1.5,nil,1)
     mark(16,center,d.status,18,reason and 255 or 155,reason and 168 or 255,reason and 151 or 224,rise)
     if not rules.remote and not reason and (d.stand or w.stand) and not d.ticks then mark(15,d.stand or w.stand,'◇ 施工',15,255,222,160) end
@@ -971,7 +971,7 @@ function M.cancel()
         d.paid=nil
     end
     if d.timer then d.timer:remove() end
-    previewGrid.clear(d)
+    previewModel.clear(d)
     hide(labels)
     if d.site then
         M.stop(d.hero)
@@ -1060,7 +1060,7 @@ local function tick(d,submit)
         local hint
         if reason then hint='× '..reason
         elseif d.spec.rotate then
-            hint=('%d 木 · '):format(B.cost(d.kind))..(d.yaw==90 and '纵向' or '横向')..(crosses(w,d.hero:get_point(),d.spawn,0) and ' · 拦路' or '')
+            hint=('%d 木 · T 旋转'):format(B.cost(d.kind))
         else
             hint='✓ '..B.cost(d.kind)..' 木 · 射程 '..d.spec.radius
         end
