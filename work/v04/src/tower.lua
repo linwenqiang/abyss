@@ -52,7 +52,13 @@ local function shoot(w,units,t,record,owner,e)
         w.shot=nil
         return
     end
-    if t+.00001<pending.due then return end
+    if t+.00001<pending.due then
+        if not e.hops then
+            local progress=(t-pending.started)/(pending.due-pending.started)
+            ring.fire(owner,w,u:get_point(),t,.32+.68*progress)
+        end
+        return
+    end
     w.shot=nil
     w.lastShot=pending.started
     local impact=u:get_point()
@@ -60,7 +66,7 @@ local function shoot(w,units,t,record,owner,e)
     local spec=w.spec
     local arc=e.hops
     if arc then ring.arc(y3.point.create(w.x,w.y),impact,t)
-    else ring.fire(owner,w,impact,t) end
+    else ring.fire(owner,w,impact,t,1) end
     local targets={impact}
     local actual=deal(w,u,t,spec.damage*(w.form==2 and 2.2 or 1),record,e)
     local splash=0

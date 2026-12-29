@@ -211,8 +211,9 @@ end
 local function outlines()
     for _, u in ipairs(enemies) do
         local locked = input.order == 'attack' and u == input.beast
-        if (tide.get(u) or {}).hurtUntil and tide.get(u).hurtUntil>now() then outline(u,true,255,245,192)
-        elseif tide.get(u) and tide.get(u).encounter and (tide.get(u).exposed or 0)>now() then outline(u,true,61,242,227)
+        local k=tide.get(u)
+        if k and (k.exposed or 0)>now() then outline(u,true,61,242,227)
+        elseif k and (k.hurtUntil or 0)>now() then outline(u,true,255,245,192)
         elseif input.hovered == u then outline(u, true, 255, 50, 27)
         elseif tide.get(u) and not locked and u~=input.focus then outline(u,true,table.unpack(tide.get(u).color))
         else outline(u, locked or (input.selected == 'enemy' and u == input.focus), 255, locked and 118 or 183, 42) end

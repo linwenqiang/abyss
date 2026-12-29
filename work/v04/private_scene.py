@@ -41,6 +41,16 @@ end
 ''')
     if scene.name=='insert_scene.lua':
         replace('camera02.lua', "player:is_key_pressed('F1')", "require('battle_layout').followProbe")
+    if scene.name=='hit_scene.lua':
+        hook="require('battle_layout').hitProbe"
+        for name,marker,event in [
+            ('tower.lua','w.shot={target=u,started=t,due=t+math.min(.16,interval*.4)}',"start',u,w.ready"),
+            ('tower.lua','local actual=hp-(live(u) and u:get_hp() or 0)',"deal',u,actual"),
+            ('combat_fx.lua',"push('hurt',x,y,t,cyan,53,x-(a or x-1),y-(b or y))","hurt',u"),
+            ('main.lua','        grove.draw(now())',"tick'")]:
+            replace(name,marker,marker+"; "+hook+"('"+event+")")
+        marker='line(x+(u-x)*(f-.32),y+(v-y)*(f-.32),x+(u-x)*f,y+(v-y)*f,3,gold,245,8)'
+        replace('tower_ring.lua',marker,marker+"; "+hook+"('line',nil,f)")
     if scene.name=='bench_scene.lua':
         replace('scorpion.lua','if #group>1 then spacing.assign(group) end','local since=python.debug_ns_timestamp(); if #group>1 then spacing.assign(group) end; spacing.cost=(python.debug_ns_timestamp()-since)/1e6')
         replace('wall.lua','        attacks=live(builder)', '        local since=python.debug_ns_timestamp(); attacks=live(builder)')
@@ -81,7 +91,7 @@ end
         replace('camera02.lua','if t>=20 and t<20.5', '''if t>=29 and t<29.21 then return .994,.5 end
     if t>=0 then return .5,.5 end
     if t>=20 and t<20.5''')
-    if scene.name in ('drag_scene.lua','model_scene.lua','home_scene.lua','grid_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','pan_scene.lua','biomes_scene.lua','swing_scene.lua'):
+    if scene.name in ('hit_scene.lua','drag_scene.lua','model_scene.lua','home_scene.lua','grid_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','pan_scene.lua','biomes_scene.lua','swing_scene.lua'):
         # An inactive desktop has no player pointer. Do not hover passing objects.
         replace('main.lua','local ok, pt = pcall(explorer.player.get_mouse_pos, explorer.player)','local ok, pt=true,nil')
     if scene.name=='natural_scene.lua':

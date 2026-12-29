@@ -63,11 +63,11 @@ function M.reset() M.clear();arrows={};fields={};event,gates,resources=nil,nil,n
 function M.transients()
     return {bolts=#arrows,fields=#fields,event=event~=nil,visible=used or 0,pool=#pool}
 end
-function M.fire(player,w,p,t)
+function M.fire(player,w,p,t,progress)
     local dx,dy=p:get_x()-w.x,p:get_y()-w.y
     local d=math.max(1,math.sqrt(dx*dx+dy*dy))
     local forward=56/d
-    arrows[#arrows+1]={x=w.x+dx*forward,y=w.y+dy*forward,a=p:get_x(),b=p:get_y(),start=t}
+    arrows[#arrows+1]={x=w.x+dx*forward,y=w.y+dy*forward,a=p:get_x(),b=p:get_y(),start=t,progress=progress}
 end
 function M.zones(entries,nodes,ended)
     gates,resources=nil,nil
@@ -207,7 +207,7 @@ function M.draw(player,t,w,r,reason,preview)
     for i=#arrows,1,-1 do
         local a=arrows[i]
         local age=t-a.start
-        if age>(a.arc and .34 or .18) then table.remove(arrows,i)
+        if age>(a.arc and .34 or .044) then table.remove(arrows,i)
         elseif a.arc then
             local x,y=project(a.x,a.y,84)
             local u,v=project(a.a,a.b,68)
@@ -225,9 +225,11 @@ function M.draw(player,t,w,r,reason,preview)
             local x,y=project(a.x,a.y,113)
             local u,v=project(a.a,a.b,60)
             if x and u then
-                local f=math.min(1,.32+age*5)
+                local f=a.progress
                 line(x+(u-x)*(f-.32),y+(v-y)*(f-.32),x+(u-x)*f,y+(v-y)*f,3,gold,245,8)
             end
+            -- Only a confirmed impact may persist. The next tick must revalidate a windup.
+            if a.progress<1 then table.remove(arrows,i) end
         end
     end
     sprite.hide(pool,used+1,previous)
