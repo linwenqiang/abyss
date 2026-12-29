@@ -1,4 +1,5 @@
 - 唯一主分支：`main`　[文件与版本管理规范](Mono/规范/文件与版本管理规范.md)
-- 最新已验收：`1d58cc5edb7bccd2f95835719bb63ee288f84566` · V0.18 建造师完整体（3D 红绿模型预览、F8 可拖拽调试台、稳定模型体量、活木科研与升阶、随机模因首领反哺潮）
-- 最新可玩：Native-9804 · [双击试玩](outputs/开始试玩-V0.18建造师完整体.lnk)
-- GMP SHA-256：`52f32c9bd1cc2e7af8484bcf8f7d3ad96aad825ea5a66f975442401a9fa608b3`
+- 最新已验收：`29bfeea0f1c422e078cf0775e75c30dd7678ff6d` · V0.19 打击同步（普通塔直线光束抵达时扣血，取消撤线，破绽受击保留青边）
+- 封包源：`1b5ee72c5efb2ee20942ce3a35cf1a355d3993da` · [三项实证研究笔记](docs/research/2026-12-29-visual-hitfeel-monster-ui.md)
+- 最新可玩：Native-9901 · [双击试玩](outputs/开始试玩-V0.19打击同步.lnk)
+- GMP SHA-256：`a1cf9bd90db9c6040d7c315d27ba5c139dc07b8e66bd6d6663cc33f70e179687`
