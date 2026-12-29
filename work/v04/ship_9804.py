@@ -11,12 +11,20 @@ from PIL import Image, ImageStat
 import build
 from evidence import sha
 from verify_9201 import HERE, ROOT, shell
-REPORT=ROOT/"outputs/V0.18/验真/9804"
-VISION=HERE/"private/vision9804"
+def configure(tag):
+    global TAG, LABEL, CODE, REPORT, VISION, VERSION, PROJECT, SHORTCUT, BOOT
+    assert tag in ('9804','9901')
+    TAG=tag
+    LABEL,title,BOOT=('V0.19','打击同步','V0.19') if tag=='9901' else ('V0.18','建造师War3模型占位','V0.18.3')
+    CODE=LABEL.replace('.','')
+    REPORT=ROOT/f'outputs/{LABEL}/验真/{TAG}'
+    VISION=HERE/f'private/vision{TAG}'
+    VERSION=Path(f'{LABEL}/Y3-Abyss-{CODE}/Native-{TAG}')
+    PROJECT=f'Abyss{CODE}_{TAG}'
+    SHORTCUT=f'开始试玩-{LABEL}{title}{TAG}.lnk'
 
-VERSION=Path('V0.18/Y3-Abyss-V018/Native-9804')
-PROJECT='AbyssV018_9804'
-SHORTCUT='开始试玩-V0.18建造师War3模型占位9804.lnk'
+
+configure('9804')
 PS=[shell(),'-NoLogo','-NonInteractive','-NoProfile']
 RELAY=r"""
 function Write-AbyssLaunchRequest {
@@ -32,38 +40,47 @@ function Write-AbyssLaunchRequest {
 def report_shortcut(base):
     result=subprocess.check_output([*PS,'-Command',r"""
 $ErrorActionPreference = 'Stop'
-$p = Join-Path (Get-Location) '开始试玩-V0.18建造师War3模型占位9804.lnk'
+$p = Join-Path (Get-Location) 'SHORTCUT_FILE'
 $l = (New-Object -ComObject WScript.Shell).CreateShortcut($p)
 if (([BitConverter]::ToUInt32([IO.File]::ReadAllBytes($p),20) -band 0x2000) -or $l.Arguments) { throw 'Unexpected arguments or elevation' }
 $l | Select-Object TargetPath,WorkingDirectory,IconLocation,WindowStyle,Description | ConvertTo-Json -Compress
-"""],cwd=base,text=True,encoding='utf8')
+""".replace("SHORTCUT_FILE",SHORTCUT)],cwd=base,text=True,encoding='utf8')
     info=json.loads(result)
     assert Path(info['TargetPath'])==base/VERSION/'Play.cmd'
     assert Path(info['WorkingDirectory'])==base/VERSION
     assert info['IconLocation']==r'E:\y3\games\2.0\game\Engine\Binaries\Win64\Game_x64h.exe,0'
-    assert info['WindowStyle']==7 and '9804' in info['Description']
+    assert info['WindowStyle']==7 and TAG in info['Description']
     return info
 
 
 def package(base,source):
     import gate_9804
-    gate_9804.check()
+    if TAG=='9804':
+        gate_9804.check()
+    else:
+        from candidate_9901 import gate
+        gate(REPORT)
     native=base/VERSION
     assert not (base/SHORTCUT).exists() and not native.exists()
     from soundbank import ensure_bank
     ensure_bank()
     scratch=HERE/'private'/('release_'+uuid.uuid4().hex)
     scratch.mkdir(parents=True)
-    build.build(source,'9804',scratch=scratch)
+    build.build(source,TAG,scratch=scratch)
     native.mkdir(parents=True)
+    if TAG=='9901':
+        from candidate_9901 import documents
+        for path in documents:
+            (native/path).parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(ROOT/path,native/path)
     shutil.copytree(scratch/PROJECT,native/PROJECT)
     shutil.copyfile(HERE/'CampMix.cs',native/'CampMix.cs')
-    manifest=json.loads((scratch/'9804.json').read_bytes())
+    manifest=json.loads((scratch/f'{TAG}.json').read_bytes())
     shutil.copytree(HERE/'samples',native/'samples')
     manifest['wav']={p.name:sha(p) for p in (native/'samples').glob('*.wav')}
     manifest['mix']=sha(native/'CampMix.cs')
     (native/'build.json').write_text(json.dumps(manifest,indent=2),'utf8')
-    subprocess.run([*PS,'-File',HERE/'shortcut_9804.ps1','-Outputs',base,'-Build','9804'],cwd=ROOT,check=True)
+    subprocess.run([*PS,'-File',HERE/'shortcut_9804.ps1','-Outputs',base,'-Build',TAG],cwd=ROOT,check=True)
 
 
 def check(base):
@@ -74,7 +91,7 @@ def check(base):
     assert proof['wav']=={p.name:sha(p) for p in (native/'samples').glob('*.wav')}=={p.name:sha(p) for p in (HERE/'samples').glob('*.wav')}
     # The preview and placed skins must all use the shipped HollowCairn geometry.
     assert list(proof['monsters'].values()).count(sha(HERE/'field/HollowCairnField.mesh'))==3
-    assert proof['release']=='9804' and 'scene' not in proof and 'prefix' not in proof
+    assert proof['release']==TAG and 'scene' not in proof and 'prefix' not in proof
     assert sha(native/'CampMix.cs')==proof['mix']==sha(HERE/'CampMix.cs')
     assert len(proof['textures'])==63
     mp=project/'maps/EntryMap'
@@ -83,11 +100,15 @@ def check(base):
     assert proof['source']=={p.name:sha(p) for p in (HERE/'src').glob('*.lua')}
     assert proof['source']=={p.name:sha(p) for p in (mp/'script').glob('*.lua')}
     assert all(sha(project/p)==v for p,v in (proof['textures']|proof['monsters']).items())
-    assert json.loads((project/'header.project').read_bytes())['project_name']=='AbyssV018'
+    assert json.loads((project/'header.project').read_bytes())['project_name']=='Abyss'+CODE
     original=(HERE/'Play.cmd').read_text('ascii').replace('ABYSS_PWSH',str(shell()))
     assert (native/'Play.cmd').read_text('ascii').lower()==original.lower()
     launcher=(native/'QuitSession.ps1').read_text('utf8')
     assert launcher==(HERE/'QuitSession.ps1').read_text('utf8').replace('AbyssV04_TEMPLATE',PROJECT)
+    if TAG=='9901':
+        from candidate_9901 import documents
+        assert len(proof['wav'])==40
+        assert all(sha(ROOT/path)==sha(native/path) for path in documents)
     info=report_shortcut(base)
     print('PASS verified',info,flush=True)
     return proof,info
@@ -100,7 +121,7 @@ def smoke(base,proof,info,dest,launcher_only=False):
         from mix_guard import instrument
         from silent_guard import silent
         text=silent(name,instrument(VISION,name,text))
-        (VISION/name).write_text(text.replace('wood=8 wave=1 prep=24','wood=8 ecology=').replace('prep=24','ecology').replace('9305','9804').replace('V0.13','V0.18').replace('V013','V018'),'utf8')
+        (VISION/name).write_text(text.replace('wood=8 wave=1 prep=24','wood=8 ecology=').replace('prep=24','ecology').replace('9305',TAG).replace('V0.13',LABEL).replace('V013',CODE),'utf8')
     subprocess.run(['dotnet','build','Probe.csproj','-c','Release','-o','bin/app','-p:NuGetAudit=false'],cwd=VISION,check=True)
     native=base/VERSION
     folder=HERE/'private'/('p0_'+uuid.uuid4().hex)
@@ -125,24 +146,25 @@ def smoke(base,proof,info,dest,launcher_only=False):
     script=script.replace('        if ([IO.File]::Exists($source))','        return\n        if ([IO.File]::Exists($source))')
     assert 'Start-Process' not in script
     relay.write_text(RELAY+script,encoding='utf8',newline='\n')
-    mode='--check-9804' if launcher_only else '--launch-9804'
+    mode=f'--check-{TAG}' if launcher_only else f'--launch-{TAG}'
     from idle_y3 import wait_idle
     wait_idle()
     subprocess.run(['dotnet',VISION/'bin/app/Probe.dll',folder,proof['gmp'].upper(),mode,
                     sha(entry).upper(),sha(relay).upper()],cwd=ROOT,check=True)
-    session=(folder/'9804.session').read_text('utf8')
-    assert 'entry=Play.cmd' in session and 'PLAY Native-9804' in session
+    session=(folder/f'{TAG}.session').read_text('utf8')
+    assert 'entry=Play.cmd' in session and f'PLAY Native-{TAG}' in session
     if launcher_only:
         assert 'workWindows=0 empty=True closed=True' in session and 'pid=' not in session
         print('PASS launcher dry run, no Y3 started')
         return
-    assert 'PLAY verified=Native-9804' in session
+    assert f'PLAY verified=Native-{TAG}' in session
+    assert all(x in session for x in ('-nosound','lua_abyss_silent=1','ABYSS_TEST_SILENT=1'))
     assert 'input=internal-scene-only' in session and 'workWindows=0 empty=True closed=True' in session
     log=mp/'script/.log/lua_player01_test_account1.log'
     text=log.read_text('utf8')
     assert not re.search(r'\[\s*error\s*\]|FRAME_ERROR|HUD_ERROR|PANEL_ERROR|stack traceback:',text,re.I)
     assert 'AUDIO_OFF' in text and '[CombatSound]' not in text and 'PCM silent state=played' in session
-    assert 'BOOT V0.18.3 · Native-9804' in text and 'READY round=1' in text and 'wood=8 ecology=' in text
+    assert f'BOOT {BOOT} · Native-{TAG}' in text and 'READY round=1' in text and 'wood=8 ecology=' in text
     assert 'EDGE_SAMPLE' not in text and 'HALF_SCREEN' not in text,'Unexpected edge panning without input'
     rows=(folder/'window.csv').read_text().strip().splitlines()
     assert len(rows)>3 and all(row.endswith(',2560,1440') for row in rows)
@@ -150,7 +172,7 @@ def smoke(base,proof,info,dest,launcher_only=False):
     with Image.open(last) as image:
         assert image.size==(2560,1440) and max(ImageStat.Stat(image).stddev)>8
     dest.mkdir(exist_ok=False,parents=True)
-    for item in ('9804.session','window.csv'):
+    for item in (f'{TAG}.session','window.csv'):
         shutil.copyfile(folder/item,dest/item)
     shutil.copyfile(last,dest/'启动窗口.png')
     shutil.copyfile(log,dest/'engine.log')
@@ -159,7 +181,7 @@ def smoke(base,proof,info,dest,launcher_only=False):
             'sessionScript_sha256':sha(native/'QuitSession.ps1'),'relay_sha256':sha(relay),
             'screenshot_sha256':sha(last),'firstWorld':'READY round=1','windowSample':last.name}
     (dest/'launch.json').write_text(json.dumps(record,indent=2,ensure_ascii=False),encoding='utf8')
-    print('PASS fresh Native-9804, immutable project, private cmd and guarded Y3',dest)
+    print(f'PASS fresh Native-{TAG}, immutable project, private cmd and guarded Y3',dest)
 
 
 if __name__=='__main__':
@@ -168,7 +190,9 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--outputs',type=Path,default=ROOT.parent/'outputs')
     parser.add_argument('action',choices=('package','check','smoke','rehearse'))
+    parser.add_argument('--tag',choices=('9804','9901'),default='9804')
     args=parser.parse_args()
+    configure(args.tag)
     rehearsal=args.action=='rehearse'
     base=HERE/'private'/('trial_'+uuid.uuid4().hex) if rehearsal else ROOT/'outputs'
     if args.action in ('package','rehearse'):
