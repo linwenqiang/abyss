@@ -208,6 +208,22 @@ local function paint()
         false, explorer.hero, current, info)
     if not ok then trace('HUD_ERROR %s', tostring(e)); hud = nil end
 end
+-- Only resident rams beyond the camp lights. The three additive channels share one offset.
+local function normalOutline(u,k)
+    local r,g,b=table.unpack(k.color)
+    if k.home and k.id=='ram' then
+        local p=u:get_point()
+        local x,y=p:get_x(),p:get_y()
+        local extra=require('research').level[3]==2 and 600 or 0
+        if (x+260)^2+(y-970)^2>1170^2 and
+            (x+580)^2+(y-315)^2+305^2>(1360+extra)^2 and
+            (x-45)^2+(y-355)^2+305^2>(1320+extra)^2 then
+            local lift=20
+            return math.min(255,r+lift),math.min(255,g+lift),math.min(255,b+lift)
+        end
+    end
+    return r,g,b
+end
 local function outlines()
     for _, u in ipairs(enemies) do
         local locked = input.order == 'attack' and u == input.beast
@@ -215,7 +231,7 @@ local function outlines()
         if k and (k.exposed or 0)>now() then outline(u,true,61,242,227)
         elseif k and (k.hurtUntil or 0)>now() then outline(u,true,255,245,192)
         elseif input.hovered == u then outline(u, true, 255, 50, 27)
-        elseif tide.get(u) and not locked and u~=input.focus then outline(u,true,table.unpack(tide.get(u).color))
+        elseif k and not locked and u~=input.focus then outline(u,true,normalOutline(u,k))
         else outline(u, locked or (input.selected == 'enemy' and u == input.focus), 255, locked and 118 or 183, 42) end
     end
 end
