@@ -62,7 +62,7 @@ local function shoot(w,units,t,record,owner,e)
     if arc then ring.arc(y3.point.create(w.x,w.y),impact,t)
     else ring.fire(owner,w,impact,t) end
     local targets={impact}
-    local actual=deal(w,u,t,spec.damage,record,e)
+    local actual=deal(w,u,t,spec.damage*(w.form==2 and 2.2 or 1),record,e)
     local splash=0
     if actual>0 and arc then
         local chill=e.chill and {stats=e,expires=t+e.chill}

@@ -348,10 +348,40 @@ return function(player, command)
     local early=image(top,images.button,394,5,120,34,4).node
     bind(early,'EARLY')
     caption(early,0,0,120,34,15)('提前开波 空格')
+    local tech=require 'research'
+    local lab={rows={},tips={},visible=false}
+    do
+        local function button(x,y,w,key,show,tip)
+            local b=image(root,images.button,x,y,w,40,79,'right',true)
+            bind(panel(b,show),key)
+            local write=shadow(b.node,0,0,w,40,16)
+            lab.tips[#lab.tips+1]={box=b,tip=tip,show=show}
+            return function(title)
+                b.node:set_visible(show())
+                write(title)
+            end
+        end
+        lab.toggle=button(72,9,217,'TECH',function() return lab.visible end,
+            {'营地科研 · 深渊晶髓','潮坑、晶簇与首领掉落晶髓','建成一座构筑后可用活木科研、升阶','晶髓可选，每颗兑换 3 活木'})
+        lab.trade=button(14,197,406,'TRADE',function() return lab.visible and tech.open end,
+            {'一次兑换全部晶髓','每颗换 3 活木 · 无需科研','晶髓来自潮坑、晶簇与首领'})
+        local help={
+            {'工时缩短 40%，扩槽费用七五折','高研 · 相邻 540 内每 10 秒获 30 护盾','堡垒耐久三倍，减伤 45%，受击震荡'},
+            {'双槽链弧多跳一次，爆囊半径增至 285','高研 · 链弧再加一跳，汲能截断翻倍','棱塔射程 +480，伤害 ×2.2，可断蓄力'},
+            {'开拓者移动速度 +60','高研 · 每份晶髓增至 3，扩展暖光视野','中枢 760 内邻塔减伤 20%，每秒修 6','射击间隔缩短 28%，采集间隔缩短 35%'}}
+        for i=1,3 do
+            local tip={tech.names[i],'Ⅰ · 2 活木 · 需建成至少 1 座构筑',help[i][1],
+                'Ⅱ · 4 活木 · 需'..tech.names[i]..'Ⅰ',help[i][2],'解锁'..tech.forms[i]}
+            local formTip={tech.forms[i]..' · 4 活木','需'..tech.names[i]..'Ⅱ · 选中空闲基础构筑','保留全部模因槽',table.unpack(help[i],3)}
+            local y=59+46*(i-1)
+            lab.rows[i]=button(190,y,230,'STUDY'..i,function() return lab.visible and tech.open end,tip)
+            lab.rows[i+3]=button(14,y,170,'FORM'..i,function() return lab.visible and (tech.open or lab.asset~=nil) end,formTip)
+        end
+    end
     local setTideDir, tideDirLbl = shadow(top, 396, 6, 112, 32, 14)
     tideDirLbl:set_text_color(255, 156, 97, 255)
 
-    -- 4. 右上角：正式系统设置 ⚙ + 折叠细条（F8 调试 + 物理拉开间距的 立即来敌 / 重开本局）
+    -- 4. 右上角：镜头与窗口设置，和科研共用右上区域
     local gearBtn = panel(image(root, images.button, 14, 10, 44, 38, 76, 'right', true))
     bind(gearBtn, 'INTERNAL_CAMERA')
     image(gearBtn, images.gear, 10, 7, 24, 24, 2)
@@ -458,6 +488,12 @@ return function(player, command)
         local carrier,q,action,stage=hoverCarrier,hoverQuote,hoverAction,currentStage
         local x,y=cursor()
         local tip=x and stage~='win' and stage~='lose' and tips.read(x*width,y*height,width,carrier,q,action,hoverArming)
+        if x then
+            for _,row in ipairs(lab.tips) do
+                local b=row.box
+                if row.show() and x*width>=b.left and x*width<=b.left+b.w and y*height>=b.bottom and y*height<=b.bottom+b.h then tip=row.tip;break end
+            end
+        end
         local isWorld=not tip and worldTip and x and stage~='win' and stage~='lose'
         if isWorld then tip=worldTip end
         card:set_visible(not not tip)
@@ -526,7 +562,7 @@ return function(player, command)
         setClass(asset and '建筑' or showingEnemy and '敌方' or '建造')
         if asset then
             hpFraction=asset.hp/asset.maxHp
-            setName(asset.spec.name)
+            setName(asset.form and tech.forms[asset.form] or asset.spec.name)
             local e=meme.effects(asset)
             setAtk(e.shoot and tostring(asset.spec.damage) or e.pulse and tostring(e.pulse) or '—')
             setHealth(('%d / %d'):format(math.ceil(asset.hp),asset.maxHp))
@@ -552,13 +588,22 @@ return function(player, command)
         local wave = stats.wave or 1
         local totalWaves = stats.totalWaves or 3
         local eta = stats.eta or 0
+        lab.visible,lab.asset=stats.world~=nil and stage=='fight',stats.asset
+        lab.trade(('全部兑换    %d 晶髓  →  %d 活木'):format(tech.ore,tech.ore*3))
+        lab.toggle(('科研  ·  活木 %d   晶髓 %d'):format(wood or 0,tech.ore))
+        for i=1,3 do
+            local level=tech.level[i]
+            lab.rows[i](tech.names[i]..({'  Ⅰ 2木·需1座','  Ⅱ 4木·需Ⅰ','  ◆ 已完成'})[level+1])
+            lab.rows[i+3](tech.forms[i]..(level<2 and '  需Ⅱ' or lab.asset and lab.asset.form and (lab.asset.form==i and '  ◆' or '  —') or '  4木'))
+        end
         if stats.world then
             local zone=stats.world
-            setTidePhase(stage=='win' and '母脉已破' or stage=='lose' and '探索失败' or '深渊探索')
-            setTideClock(('%d / %d'):format(zone.cleared,#zone.groups))
-            setTideWave(('已破群落 · 警觉 %d'):format(zone.active))
+            local s=zone.tide
+            setTidePhase(stage=='win' and '母脉已破' or stage=='lose' and '探索失败' or s and s.core and '能量聚集' or s and s.boss and '首领攻营' or '深渊探索')
+            setTideClock(s and (s.done..' / 3') or '')
+            setTideWave(zone.closed and '本局结束' or s and s.boss and (s.done==2 and '母脉霸主' or '反哺潮 · 防守营地') or s and ('%s %ds'):format(s.core and '破壳倒计时' or '下次聚集',math.max(0,math.ceil((s.core and s.due or s.next)-y3.game.current_game_run_time()))) or '')
             early:set_visible(false)
-            setTideDir(stage=='win' and '巨饕已殁' or zone.groups[1].alert and '巨饕苏醒' or '母脉沉睡')
+            setTideDir(stage=='win' and '三潮已破' or ('警觉 %d'):format(zone.active))
         else
         if stage == 'prep' or stage == 'ready' then
             setTidePhase('准备中')
@@ -589,8 +634,8 @@ return function(player, command)
         local q,action=wall.quote(),wall.action()
         confirm(q and '确认'..q.action)
         cancel(q and '取消' or action and '取消'..action)
-        setWood('建材  '..(wood or 0))
-        setTrees(('活木 %d/%d'):format(stats.woodStock or 0,stats.woodCapacity or 0))
+        setWood('活木  '..(wood or 0))
+        setTrees(('深渊晶髓 %d'):format(tech.ore))
         for _,update in ipairs(actions) do update(selected,building,kind,q) end
         if setPage then setPage(('翻页 %d/%d'):format(meme.page,meme.pages())) end
         for _,update in ipairs(slots) do update(stats.arming) end
@@ -614,8 +659,8 @@ return function(player, command)
             setResTitle(stage == 'win' and (stats.authority and '获得深渊权能' or '防线守住') or '防线失守')
             resTitleLbl:set_text_color(stage == 'win' and 166 or 230, stage == 'win' and 236 or 92, stage == 'win' and 128 or 82, 255)
             local sec = math.max(0, math.floor(stats.elapsed or 0))
-            setResMeta(stats.world and ('已破 %d 群落 · %02d:%02d'):format(stats.world.cleared,sec // 60,sec % 60) or ('波次 %d/%d · 用时 %02d:%02d'):format(wave, totalWaves, sec // 60, sec % 60))
-            setResTip('请通过右上调试台点击「重开本局」')
+            setResMeta(stats.world and stats.world.tide and ('已破 %d / 3 潮 · %02d:%02d'):format(stats.world.tide.done,sec // 60,sec % 60) or stats.world and ('已破 %d 群落 · %02d:%02d'):format(stats.world.cleared,sec // 60,sec % 60) or ('波次 %d/%d · 用时 %02d:%02d'):format(wave, totalWaves, sec // 60, sec % 60))
+            setResTip('按 F8 打开调试台，点击「重开本局」')
         end
 
         local instruction = action and (action..'中 · 右键 / Esc 取消') or q and '右键取消确认' or aim and '请选择移动落点'
@@ -627,7 +672,7 @@ return function(player, command)
         if stats.boss and not (q or action or building) then instruction='' end
         prompts:set_pos((width/2-300)*scale,(height-(stats.boss and 108 or 56)-56)*scale)
         setOrder(stats.arming and ('装'..stats.arming..' · 5～0 或点目标装入 · 右键 / Esc 取消') or instruction)
-        local who=asset and asset.spec.name or showingEnemy and (stats.targetName or '深渊怪') or '建筑者'
+        local who=asset and (asset.form and tech.forms[asset.form] or asset.spec.name) or showingEnemy and (stats.targetName or '深渊怪') or '建筑者'
         setWheelTitle(showingEnemy and '敌方模因 · 击杀掠夺' or who..' · '..(asset and meme.count(asset)<=2 and meme.role(asset) or '模因槽'))
         if q then
             setOrder(('%s%s · %g 秒 · %s · 点击确认，右键取消'):format(q.action,q.target.spec.name,q.seconds/(q.action=='维修' and meme.rate(true) or 1),

@@ -125,7 +125,11 @@ function M.new(root)
                 local x,y=M.project(p.x,p.y)
                 local style=styles[p.kind]
                 if p.kind=='event' then
-                    local span=(view.total>12 and 11 or 7)+math.sin(y3.game.current_game_run_time()*5)
+                    local span=10+3*math.sin(y3.game.current_game_run_time()*5)
+                    for i=0,11 do
+                        local a=i*math.pi/6
+                        pin(x+span*math.cos(a),y+span*math.sin(a),3,3,p.color,0,225,69)
+                    end
                     for _,side in ipairs({-1,1}) do
                         pin(x+side*span,y,2,6,p.color,0,255,69)
                         pin(x,y+side*span,6,2,p.color,0,255,69)

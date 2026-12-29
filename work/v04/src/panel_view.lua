@@ -107,9 +107,10 @@ function V.draw(view)
     end
     band(0,54,0x1e3430,255,true)
     band(54,60,0x253b34,255,false,view.fold)
-    for i=0,2 do layer(20,20+i*6,18,2,ink) end
+    local moving=hit(layer(12,5,332,44,0x73ffd4,0),'title')
+    for i=0,2 do layer(20,20+i*6,18,2,moving and mint or ink) end
     text(51,0,114,54,'F8 调试',ink,20,'左')
-    text(165,0,178,54,R.read('game.first') and ('首波 '..fmt(R.pending('game.first') or R.read('game.first'))..' 只') or '生态探索',muted,15)
+    text(165,0,178,54,moving and '按住拖动' or R.read('game.first') and ('首波 '..fmt(R.pending('game.first') or R.read('game.first'))..' 只') or '生态探索',muted,15)
     button(350,8,108,view.guide and '返回调试' or '本版更新','guide')
     button(468,8,48,view.fold and '﹀' or '︿','fold')
     local s=_G.AbyssV01Debug and _G.AbyssV01Debug.state() or {}

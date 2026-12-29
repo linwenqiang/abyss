@@ -124,7 +124,7 @@ function D.hit(u,t,amount,e,source)
     if not k or not live(u) or amount<=0 then return end
     local b=k.encounter
     if b and b.area and b.energy then
-        b.energy=math.max(0,b.energy-amount-(e.cutCast and 42 or 0))
+        b.energy=math.max(0,b.energy-amount-(e.cutCast and (e.cutPower or 42) or 0))
         if b.energy==0 then
             require('boss_skills').cancel(b)
             require('combat_sound').play('cut',nil,t)
@@ -158,7 +158,7 @@ function D.shot(w,targets,t,e)
     local count=e.split and math.min(3,#targets) or 1
     for i=1,count do
         local p=targets[i]
-        schedule(p:get_x(),p:get_y(),t,205,(e.seed and 54 or 18)/count,false,w.unit)
+        schedule(p:get_x(),p:get_y(),t,e.blast or 205,(e.seed and 54 or 18)/count,false,w.unit)
     end
     meme.flash(w,'挂囊 ×'..count)
 end

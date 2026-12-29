@@ -97,7 +97,7 @@ function M.draw(t)
         local color = green
         local font = 15
         if n.group and n.rich then
-            s,color,font=('%s ×2 · %d'):format(n.group.name,n.left),amber,17
+            s,color,font=('%s · 晶髓 %d'):format(n.group.name,n.left),amber,17
         elseif n.rich then
             local seconds=math.max(0,math.ceil(n.expires-t))
             s,color,font=('富矿 ×2 · %d 份 · %ds'):format(n.left,seconds),amber,17
@@ -116,7 +116,7 @@ function M.draw(t)
         if n.devoured and t-n.devoured<.7 then s,color='噬源 -1',amber end
         show(n.p, s, n.rich and 94 or 64, color, font)
         if n.hitAt and t - n.hitAt < .65 then
-            show(n.p, '+' .. (n.gain or woodCfg.yield) .. ' 建材', (n.rich and 148 or 114) + (t - n.hitAt) * 80, amber, 22)
+            show(n.p, '+' .. (n.gain or woodCfg.yield) .. (n.rich and n.group and ' 晶髓' or ' 活木'), (n.rich and 148 or 114) + (t - n.hitAt) * 80, amber, 22)
         end
     end
     for i, v in pairs(labels) do
@@ -139,7 +139,7 @@ function M.stop(keepMovement,id)
 end
 
 local function makeNode(pos,stock,expires,group)
-    local rich=expires or group and group.name~="菌林"
+    local rich=expires or group and group.index~=1 and group.name~="菌林"
     local u=y3.unit.create_unit(owner,rich and 520028 or 520027,pos,50)
     if not u then return end
     u:set_name_show_type('无')
@@ -282,16 +282,17 @@ local function collect(n,t,amount,w,player_id)
     if count <= 0 then return end
     n.left = n.left - count
     if n.left == 0 then n.empty = t end
-    count=count*(n.rich and 2 or 1)
+    local ore=n.rich and n.group
+    local tech=require 'research'
+    count=count*(ore and tech.yield() or n.rich and 2 or 1)
     n.total=n.total+count
-    wall.addWood(count,n.rich and '原质富矿' or w and '自动采集' or '手采',player_id)
+    if ore then
+        tech.collect(count)
+        log.info(('[Crystal] %s +%d balance=%d'):format(w and 'AUTO' or 'HAND',count,tech.ore))
+    else wall.addWood(count,n.rich and '原质富矿' or w and '自动采集' or '手采',player_id) end
     require('combat_sound').play(n.rich and 'ore' or 'wood',nil,t)
     n.hitAt, n.gain = t, count
-    if n.u and n.u:is_exist() then
-        n.u:set_scale(n.scale * .9)
-        n.restore = t + .12
-    end
-    if log and log.info then
+    if not ore and log and log.info then
         log.info(('[Grove] %s +%d left=%d balance=%d'):format(w and 'AUTO' or 'HAND',count,n.left,wall.wood(player_id)))
     end
     return count
@@ -337,7 +338,7 @@ local function automate(w,t)
             log.info('[Grove] '..(count==2 and 'DOUBLE' or 'MULTI')..' +'..gain)
         else meme.flash(w,'自动采集 +'..gain) end
         -- 以原截止点续期，避免逐次积累轮询误差。跨过整轮则重置，不补发。
-        local due=w.harvestAt+e.gatherEvery*((w.slowUntil or 0)>t and 1.6 or 1)
+        local due=w.harvestAt+e.gatherEvery*(w.linked and .65 or 1)*((w.slowUntil or 0)>t and 1.6 or 1)
         w.harvestAt=due>t and due or t+e.gatherEvery
     end
 end
@@ -347,7 +348,7 @@ function M.begin(n,t,onAccepted,id)
     local hero=slot.hero
     if not n or not live(hero) then return false end
     if n.left<=0 then
-        if slot.notify then slot.notify('活木已采空 · 再生中') end
+        if slot.notify then slot.notify(n.rich and '矿脉已采空' or '活木已采空 · 再生中') end
         return false
     end
     local hand=slot.input.gather
@@ -411,10 +412,6 @@ end
 
 function M.step(t,structures)
     for _, n in ipairs(M.nodes) do
-        if n.restore and t >= n.restore then
-            if n.u and n.u:is_exist() then n.u:set_scale(n.scale) end
-            n.restore = nil
-        end
         if not n.rich and n.left == 0 and n.empty and t + 1e-6 >= n.empty + woodCfg.regen then
             n.left, n.capacity, n.empty = woodCfg.stock, woodCfg.stock, nil
             if log and log.info then

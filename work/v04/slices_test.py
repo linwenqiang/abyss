@@ -26,7 +26,7 @@ def check_whitelist():
     tail = bytes([17])
     before = section([123,tail],[77,tail],[])
     valid = [123,*ids.values(),tail]
-    models_ok=[77,134255819,134249948,134266583,134272098,134218397,134270756,134293101,134293102,134293108,
+    models_ok=[77,134255819,134249948,134266583,134272098,134218397,134270756,134293114,134293115,134293111,134293112,134293113,134293101,134293102,134293108,
                134293109,134293110,134293128,*range(134294000,134294185),*range(134295000,134295004),*range(134295010,134295014),tail]
     verify_section(before, section(valid,models_ok))
     try:
@@ -47,6 +47,25 @@ def check_whitelist():
 
 
 check_whitelist()
+
+
+def check_preview():
+    import field_assets as assets
+    from field_chunks import texture
+    original=assets.MODELS[134293101]
+    for mid,channel in [(134293114,1),(134293115,0)]:
+        name=assets.MODELS[mid]
+        assert assets.mesh_data(name)==assets.mesh_data(original)
+        for slot in ('n','m'):
+            assert texture(name,slot).tobytes()==texture(original,slot).tobytes()
+        image=texture(name,'d')
+        assert image.getchannel(3).tobytes()==texture(original,'d').getchannel(3).tobytes()
+        colors=image.resize((1,1)).getpixel((0,0))
+        assert colors[channel]>2*colors[1-channel]
+    print('PASS preview geometry, normals, mix map and alpha identical, distinct red/green albedo')
+
+
+check_preview()
 
 
 def probes(width, height):

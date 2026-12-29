@@ -1,5 +1,6 @@
 do
     ecology.seed=17
+    ecology.reference=true
     local pt=y3.point.create
     local function at(t,f)
         y3.timer.wait(t,function()
@@ -16,7 +17,7 @@ do
         trace('NATIVE GRID raw=%s read=%s',tostring(raw),tostring(y3.ground.get_collision(p)))
         GameAPI.set_point_collision(p.handle,false,true,false)
         trace('NATIVE CLEAR read=%s',tostring(y3.ground.get_collision(p)))
-        for _,v in ipairs({h,info.world.boss,info.world.groups[2].units[1].u,grove.nodes[1].u,grove.nodes[6].u}) do
+        for _,v in ipairs({h,info.world.boss,info.world.groups[2].units[1].u,grove.nodes[1].u,info.world.groups[3].resources[1].node.u}) do
             trace('NATIVE BODY key=%s radius=%s alert=%s cancel=%s',v:get_key(),v:get_collision_radius(),v:get_alert_range(),v:get_cancel_alert_range())
         end
         privateFrame(1)

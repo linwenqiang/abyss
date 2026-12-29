@@ -6,7 +6,7 @@ local white=require('ui_images').white
 local sac,foam=134291040,134291041
 local amber,cyan,pearl,violet,mud={255,112,29},{75,249,218},{242,255,218},{203,114,248},{201,224,112}
 local sin,cos,pi=math.sin,math.cos,math.pi
-local marks,pool,events,shakes={},{},{},{}
+local marks,pool,events={},{},{}
 local root,hero,scale,used,last,labels=nil,nil,1,0,0,0
 local audio=require 'combat_sound'
 local owner
@@ -28,7 +28,7 @@ function F.reset()
     audio.setup(nil)
     sprite.hide(pool,1,last)
     for i=1,labels do marks[i]:set_visible(false) end
-    last,labels,events,shakes,hero=0,0,{},{},nil
+    last,labels,events,hero=0,0,{},nil
 end
 local function push(id,x,y,t,c,r,dx,dy)
     events[#events+1]={id=id,x=x,y=y,t=t,c=c,r=r,dx=dx,dy=dy}
@@ -79,21 +79,7 @@ function F.death(u,t,k)
     audio.play('death',p,t)
     push('death',p:get_x(),p:get_y(),t,{126,196,157},k.boss and 171 or 100)
 end
--- Both the ambient and impact clocks write the same composed shell size.
-function F.structureScale(w,t)
-    local factor=w.breath or 1
-    local start=shakes[w]
-    if start then
-        local age=t-start
-        if age>=.23 then shakes[w]=nil
-        else factor=factor*(1+.046*sin(age*87)*(1-age/.23)) end
-    end
-    local size=w.visualScale or w.spec.scale
-    if size<w.spec.scale then factor=math.min(1,factor) end
-    w.unit:set_scale(size*factor)
-end
 function F.shake(w,t,owner)
-    if w.unit and w.spec then shakes[w]=t end
     if owner and y3.camera and y3.camera.camera_shake_with_decay then
         y3.camera.camera_shake_with_decay(owner,5,30,21,.15,0)
     end
@@ -284,13 +270,13 @@ end
 local function actor(u,k,t)
     local w,b=k.windup,k.encounter
     local hurt=k.hurtUntil and k.hurtUntil>t
-    if not (w or b or k.cast or hurt or k.fxScale or k.fxHeight) then return end
-    local lift,size=0,1
+    if not (w or b or k.cast or hurt or k.fxHeight) then return end
+    local lift=0
     local p=u:get_point()
     local x,y=project(p:get_x(),p:get_y())
     if b and x then cast(b,t,x,y) end
     if b and b.area then lift=-18
-    elseif b and b.kind.exposed then lift=-32;size=.96 end
+    elseif b and b.kind.exposed then lift=-32 end
     if k.id=='eel' and k.cast and x then
         local target=k.cast.target
         local u,v=project(target.x,target.y,82)
@@ -319,8 +305,7 @@ local function actor(u,k,t)
                 end
                 if w.rateNow~=rate then u:set_animation_speed(w.rate*rate);w.rateNow=rate end
             end
-        elseif k.id=='bell' then size=1+.09*swell
-        else lift=-13*swell;size=1-.045*swell end
+        elseif k.id~='bell' then lift=-13*swell end
         local a,c=project(p:get_x(),p:get_y(),k.top*.63+lift)
         if a then
             if k.id=='ram' then
@@ -336,15 +321,9 @@ local function actor(u,k,t)
         if w.rateNow then u:set_animation_speed(w.rate) end
         k.windup=nil
     end
-    if hurt then
-        local f=(k.hurtUntil-t)/.16
-        if k.id=='ram' then size=size+.037*sin(12*f)
-        else
-            size=size-(k.boss and .02 or .082)*f
-            lift=lift+(k.id=='fin' and 12 or 8)*sin(f*pi)
-        end
+    if hurt and k.id~='ram' then
+        lift=lift+(k.id=='fin' and 12 or 8)*sin((k.hurtUntil-t)/.16*pi)
     end
-    if size~=1 or k.fxScale then u:set_scale(k.size*size);k.fxScale=size~=1 end
     if (lift~=0 or k.fxHeight) and u.set_height then u:set_height(lift,0);k.fxHeight=lift~=0 end
 end
 local function paint(e,t,dense)
@@ -422,10 +401,6 @@ function F.draw(player,t,units,tide)
     for _,u in ipairs(units) do
         local k=tide.get(u)
         if k and not k.dying and u:is_exist() and u:is_alive() then actor(u,k,t) end
-    end
-    for w in pairs(shakes) do
-        if not w.unit or not w.unit:is_exist() then shakes[w]=nil
-        else F.structureScale(w,t) end
     end
     local limit=used+240
     for i=#events,1,-1 do

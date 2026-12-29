@@ -61,7 +61,7 @@ do
     end)
     at(24,function()
         command('INTERNAL_RESET')
-        assert(#enemies==16 and tide.boss and not info.world.groups[1].alert and not require('depth').pending())
+        assert(#enemies==15 and not tide.boss and not info.world.groups[1].alert and not require('depth').pending())
         trace('ISOLATED_COMPLETE TIDE')
     end)
 end

@@ -33,6 +33,8 @@ local reportedStage
 local nextHeal = 0
 local exclusive = false
 local hudBlocked,updateTooltip
+local tech=require 'research'
+local convergence=require 'convergence'
 local function onHud() return hudBlocked and hudBlocked() or false end
 local function blocked() return camera.blocked() or onHud() end
 
@@ -42,7 +44,7 @@ local spawnPaused = false
 local manual, cleared = {}, false
 
 local function trace(fmt, ...)
-    log.info('[AbyssV017] ' .. string.format(fmt, ...))
+    log.info('[AbyssV018] ' .. string.format(fmt, ...))
 end
 local function now() return y3.game.current_game_run_time() end
 
@@ -165,8 +167,8 @@ local function paint()
     local slot=info.asset or input.selected=='hero' and meme.hero
     info.slot=slot and meme.name(meme.slots(slot)[slot.activeSlot or 1].item) or '不可装入'
     info.boss,info.fraction=tide.status(now())
-    if info.world and not info.world.groups[1].alert then info.boss=nil end
-    info.event=events.snapshot(now())
+    if info.world and not info.world.tide and not info.world.groups[1].alert then info.boss=nil end
+    info.event=convergence.snapshot(info.world,now()) or events.snapshot(now())
     if not info.map or stage~='lose' and (stage=='win' or live(explorer.hero)) then
         info.map=battleMap.scan(explorer.hero,wall.structures(),grove.nodes,info.world and {} or entries,enemies,info.event,stage=='win' or stage=='lose',manual)
     end
@@ -180,8 +182,8 @@ local function paint()
     info.woodStock,info.woodCapacity = grove.stock()
     info.heroCard = {
         [3] = ('攻击 %d'):format(info.heroAtk),
-        [4] = ('建材 %d'):format(wall.wood()),
-        [6] = ('活木 %d/%d'):format(info.woodStock,info.woodCapacity),
+        [4] = ('活木 %d'):format(wall.wood()),
+        [6] = ('晶髓 %d'):format(tech.ore),
         [7] = ('构筑 %d'):format(wall.count()),
     }
     local current = live(input.focus) and input.focus or live(input.beast) and input.beast or (live(explorer.hero) and nearest() or nil)
@@ -227,7 +229,7 @@ local function spawn(owner, key, x, y, yaw, size, health, atk, kind)
     u:set_alert_range(kind and 900 or 0)
     if kind and u.set_cancel_alert_range then u:set_cancel_alert_range(2100) end
     u:add_state('禁止普攻')
-    u:set_scale(size)
+    if not kind then u:set_scale(size) end
     if key==520010 then u:set_blood_bar_type('无') end
     u:set_attr('生命恢复', 0)
     u:set_attr('最大生命', health)
@@ -316,6 +318,8 @@ local function reset()
         end,trace)
         ecology.watch(info.world,explorer.hero)
     end
+    tech.reset(explorer.account)
+    if info.world and not ecology.reference then convergence.start(info.world,t) end
     grove.reset(explorer.player, explorer.hero, say,info.world)
     stage, input.order, input.selected = 'prep', 'idle', 'hero'
     if info.world then
@@ -370,7 +374,7 @@ local function spawnGroup(n,custom,forced,offset,origin)
         x,y=freeSpawn(x,y,kind)
         if not x then trace("SPAWN_BLOCKED index=%d",i);break end
         local yaw=y3.point.create(x,y):get_angle_with(explorer.hero:get_point())
-        local u=spawn(enemy,species[kind.id] or 520025,x,y,yaw,kind.size,kind.hp,kind.power,kind)
+        local u=spawn(enemy,kind.core and 520033 or species[kind.id] or 520025,x,y,yaw,kind.size,kind.hp,kind.power,kind)
         enemies[#enemies+1]=u
         wall.arrive(u,now())
         lastUnit=u
@@ -379,6 +383,23 @@ local function spawnGroup(n,custom,forced,offset,origin)
     end
     return lastUnit
 end
+local function birth(id,keys,g,roundNo)
+    local k=tide.create(id=='core' and 'bell' or id,keys)
+    if id=='core' then
+        k.core,k.name,k.hp,k.color=true,'聚集核 · 击碎免潮',110+roundNo*25,{255,115,35}
+        k.power,k.speed=0,0
+    else
+        k.invasion=true
+        if k.boss then
+            k.name=roundNo==3 and '母脉霸主' or g.name..'领主'
+            k.hp=math.floor(k.hp*(.55+.25*roundNo))
+        end
+    end
+    local u=spawnGroup(1,false,k,nil,g)
+    if u and k.core then u:add_state('禁止移动') end
+    return u
+end
+local function retireCore(u) clearEnemies(false,nil,u) end
 events=require('world_events').new{
     units=function() return enemies end,
     spawn=function(k,x,y)
@@ -579,6 +600,20 @@ local function selecting() return stage == 'ready' or stage == 'prep' or stage =
 local function command(k,index)
     input.explicitSlot=nil
     input.pending = {}
+    if info.world and stage=='fight' then
+        if k=='TECH' then tech.open=not tech.open;paint();return end
+        if k=='ESCAPE' and input.building=='preview' then cancelBuild();return end
+        if k=='ESCAPE' and tech.open then tech.open=false;paint();return end
+        local study=tonumber(k:match('^STUDY([123])$'))
+        local form=tonumber(k:match('^FORM([123])$'))
+        if study or form or k=='TRADE' then
+            local w=wall.selection()
+            local msg=k=='TRADE' and tech.exchange() or study and tech.learn(study,explorer.hero,wall.count()) or tech.evolve(w,form)
+            say(msg)
+            trace('RESEARCH action=%s wood=%d ore=%d msg=%s',k,wall.wood(),tech.ore,msg)
+            paint();return
+        end
+    end
     if k == 'INTERNAL_CAMERA' then camera.toggle('camera'); return end
     if k == 'INTERNAL_TOGGLE_GRID' then input.grid=not input.grid; return end
     if k == 'INTERNAL_TOGGLE_BOUNDS' then input.bounds=not input.bounds; return end
@@ -978,6 +1013,15 @@ local function queue(button, d, is_unit)
     end
 end
 
+local function releaseClick(button,d)
+    if not mine(d) then return end
+    local item=input.pending[button]
+    input.pending[button]=nil
+    if item and item.round==round and not d.is_click_swallowed_by_ui and not blocked() then
+        click(button,item)
+    end
+end
+
 local function pair(d)
     local src, dst = d.source_unit, d.target_unit or d.unit
     if not explorer.hero or not src or not dst or stage == 'reset' then return end
@@ -1217,7 +1261,7 @@ local function start()
         command = command,
         state = function()
             return {
-                stage = stage, wave = waveIndex, totalWaves = combat.total, authority=info.authority,event=events.snapshot(now()),map=info.map,
+                stage = stage, wave = waveIndex, totalWaves = combat.total, authority=info.authority,event=info.event,map=info.map,
                 alive = aliveCount(), wood = wall.wood(), structures = wall.count(),
                 player_id=explorer.player_id, selected=input.selected,category=input.category,
                 power=info.heroAtk,grid=input.grid, bounds=input.bounds, eta=info.eta, spawnPaused = spawnPaused, godMode = combat.hero.god or false, heroHp = hp(explorer.hero),
@@ -1227,14 +1271,7 @@ local function start()
     for _, b in ipairs({ 'LEFT', 'RIGHT' }) do
         y3.game:event('鼠标-按下', b, function(_, d) queue(b, d, false) end)
         y3.game:event('鼠标-按下单位', b, function(_, d) queue(b, d, true) end)
-        y3.game:event('鼠标-抬起', b, function(_,d)
-            if not mine(d) then return end
-            local item=input.pending[b]
-            input.pending[b]=nil
-            if item and item.round==round and not d.is_click_swallowed_by_ui and not blocked() then
-                click(b,item)
-            end
-        end)
+        y3.game:event('鼠标-抬起', b, function(_,d) releaseClick(b,d) end)
     end
     local keys={ 'SPACE', 'V', 'KEY_6', 'KEY_7', 'KEY_8', 'KEY_9', 'KEY_0', 'M', 'S', 'B', 'T', 'F7', 'F8', 'ESCAPE', 'KEY_1', 'KEY_2', 'KEY_3', 'KEY_4', 'KEY_5',
         'NUM_1', 'NUM_2', 'NUM_3', 'NUM_4', 'NUM_5' }
@@ -1259,7 +1296,11 @@ local function start()
         local dead=d and find(d.unit)
         if dead and (manual[dead] or stage=='fight' and not cleared) then
             local kind=tide.get(dead)
-            if info.world and dead==info.world.boss or not info.world and tide.boss and dead==tide.boss.unit and #tide.bosses==1 then info.authority=true end
+            if info.world and convergence.kill(info.world,dead,now(),function(key,amount,denied)
+                meme.grant(key)
+                tech.collect(amount)
+                say((denied and '破核免潮 · ' or '首领已斩 · 晶髓 +'..amount..' · ')..meme.name(key)..' +1')
+            end) or not info.world and tide.boss and dead==tide.boss.unit and #tide.bosses==1 then info.authority=true end
             tide.die(dead,now())
             meme.drop(kind)
             if info.world then trace('LOOT kind=%s O=%d L=%d Z=%d E=%d',kind.id,meme.bag.O,meme.bag.L,meme.bag.Z,meme.bag.E) end
@@ -1277,17 +1318,25 @@ local function start()
             if info.world then
                 if now()>=(info.nextSurvey or 0) then
                     info.nextSurvey=now()+.2
+                    convergence.step(info.world,now(),birth,retireCore)
+                    tech.network(wall.structures(),now())
                     ecology.step(info.world,explorer.hero,now(),wall.structures())
                 end
             else events.step(now(),stage,waveIndex,now()-beginAt,spawnPaused) end
         end
         local ground=require 'tower_ring'
-        ground.event(events.snapshot(now()))
+        ground.event(info.event)
         ground.zones(info.world and {} or entries,grove.nodes,stage=='win' or stage=='lose')
-        if stage=='fight' and live(explorer.hero) and tide.boss and (not info.world or info.world.groups[1].alert) and combat.canAttack() then
-            tide.tick(now(),wall.front,function(n,k,p)
+        if stage=='fight' and live(explorer.hero) and tide.boss and (not info.world or info.world.tide or info.world.groups[1].alert) and combat.canAttack() then
+            tide.tick(now(),wall.front,function(n,k,p,invasion)
                 local before=#enemies
-                spawnGroup(n,false,k,nil,p)
+                if invasion then
+                    for i=1,n do
+                        local kind=tide.create(k)
+                        kind.invasion=true
+                        spawnGroup(1,false,kind,nil,p)
+                    end
+                else spawnGroup(n,false,k,nil,p) end
                 for i=before+1,#enemies do require('combat_fx').spawn(enemies[i],now()) end
                 trace('RALLY count=%d',n)
             end,wall.smash)

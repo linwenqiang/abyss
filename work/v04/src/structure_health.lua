@@ -123,7 +123,7 @@ function M.draw(player,parts,hero,time,step,enemies)
         -- 世界悬浮卡与采集飘字还要给开拓者本体留出空间。
         local heroX,heroY=x+bar/2,y-offset/scale
         local n=meme.count(w)
-        local label=show and w~=meme.hero and (not w.enemy or n>0 and not short)
+        local label=show and w~=meme.hero and (not w.enemy or w.core or n>0 and not short)
         local badge=w.badgeOffset or -5
         local left,right=label and -6 or 0,label and 92 or bar
         local low,high=-1,label and 28 or 13
@@ -142,7 +142,7 @@ function M.draw(player,parts,hero,time,step,enemies)
         x,y=l-left,b-low
         if w==meme.hero then placed.reserve(heroX-41,heroY-23,82,23+offset/scale) end
         if label then
-            text(x+bar/2,y+12,w.enemy and (n>3 and ('精英 · %d 枚'):format(n) or meme.role(w)) or ('%g/%g'):format(hp,maxHp))
+            text(x+bar/2,y+12,w.form and require('research').forms[w.form] or w.core and '聚集核' or w.enemy and (n>3 and ('精英 · %d 枚'):format(n) or meme.role(w)) or ('%g/%g'):format(hp,maxHp))
         end
         if show then
             local f=math.max(0,math.min(1,hp/maxHp))
@@ -172,10 +172,10 @@ function M.draw(player,parts,hero,time,step,enemies)
         end
     end
     for _,w in ipairs(parts) do
-        local show=rules.showHealth or w.hp<w.maxHp
+        local show=w.form~=nil or rules.showHealth or w.hp<w.maxHp
         if w.hp>0 and (show or meme.count(w)>0 or w.job) then
             local z=w.spec and w.spec.sizeCm and w.spec.sizeCm[3] or 124
-            if w.visualScale then z=z*w.visualScale/2 end
+            if w.spec and w.spec.scale then z=z*w.spec.scale/2 end
             draw(w,y3.point.create(w.x,w.y,z),26,w.hp,w.maxHp,show)
         elseif w.hp==w.maxHp then
             history[w]={tail=1,time=time}

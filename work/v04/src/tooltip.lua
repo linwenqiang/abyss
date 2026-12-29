@@ -15,7 +15,7 @@ function T.read(x,y,width,carrier,quote,busy,arming)
         if not meme.slots(carrier)[slot].open then
             if carrier.enemy then return {'未解锁槽位','敌方只读'} end
             local wall=require 'wall'
-            local price,wood=wall.unlimited() and 0 or meme.price[slot],wall.wood()
+            local price,wood=wall.unlimited() and 0 or require('research').price(slot),wall.wood()
             local nextSlot=meme.capacityOf(carrier)+1
             local ready=nextSlot==slot
             return {ready and ('点击解锁第 %d 槽'):format(slot) or ('第 %d 槽 · 请先解锁第 %d 槽'):format(slot,nextSlot),
@@ -65,9 +65,9 @@ function T.world(p,u,t,event,entries,hero)
     if w then
         local status=w.job and w.job.action..'中' or w.hp<w.maxHp and '受损' or '完好'
         local cap=meme.capacityOf(w)
-        return {w.spec.name..' · '..status,
+        return {(w.form and require('research').forms[w.form] or w.spec.name)..' · '..status,
             ('耐久 %d/%d · 已装 %d/%d 槽'):format(math.ceil(w.hp),w.maxHp,meme.count(w),cap),
-            meme.role(w),cap<6 and ('下个槽位需要 %d 建材'):format(require('wall').unlimited() and 0 or meme.price[cap+1]) or '六槽已开',
+            meme.role(w),cap<6 and ('下个槽位需要 %d 建材'):format(require('wall').unlimited() and 0 or require('research').price(cap+1)) or '六槽已开',
             w.job and '右键或 Esc 取消作业' or '左键选中 · R 维修 · D 拆除'},w
     end
     local n=require('grove').pick(p)
@@ -75,11 +75,11 @@ function T.world(p,u,t,event,entries,hero)
         local data=require('buildings').wood
         local wait=math.max(0,math.ceil((n.empty or t)+data.regen-t))
         local stock=('%d/%d 份'):format(n.left,n.capacity)
-        local status=n.group and n.rich and ('%s · 已获 %d 建材'):format(n.group.name,n.total)
+        local status=n.group and n.rich and ('%s · 已获 %d 晶髓'):format(n.group.name,n.total)
             or n.rich and ('剩 %ds · 本次已获 %d 建材'):format(math.max(0,math.ceil(n.expires-t)),n.total)
             or n.left==0 and ('%ds 后再生'):format(wait) or '采尽后可再生'
-        return {(n.rich and '原质富矿  ×2' or '活木')..' · '..stock,status,
-            ('每份 %d 建材 · 装采集模因可持续采集'):format(data.yield*(n.rich and 2 or 1)),
+        return {(n.rich and n.group and '深渊晶髓' or n.rich and '原质富矿  ×2' or '活木')..' · '..stock,status,
+            n.rich and n.group and ('每份 %d 晶髓 · 每颗可换 3 活木'):format(require('research').yield()) or ('每份 %d 建材 · 装采集模因可持续采集'):format(data.yield*(n.rich and 2 or 1)),
             n.rich and '右键手采 · 范围内的采集构筑会优先开采' or '右键手采 · 采集构筑可自动转向下一处'},n
     end
     if hero then
@@ -92,6 +92,7 @@ function T.world(p,u,t,event,entries,hero)
     if event and event.phase~='result' and event.x then
         local dx,dy=math.abs(event.x-x),math.abs(event.y-y)
         if event.hx and dx<=event.hx and dy<=event.hy or dx*dx+dy*dy<=180^2 then
+            if event.id=='convergence' then return {event.name,event.hint},event.id end
             return {event.name,event.phase=='forecast' and ('%ds 后出现'):format(event.seconds) or ('剩余 %ds'):format(event.seconds),event.hint},event.id
         end
     end

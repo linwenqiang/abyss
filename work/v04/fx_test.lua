@@ -42,19 +42,7 @@ end
 print('PASS 9403 sound route, throttle, nil handle, reset and warning boundaries')
 
 local fx=require 'combat_fx'
-local scale
-local w={spec={scale=3},visualScale=2,unit={set_scale=function(_,x) scale=x end}}
-w.breath=.97
-fx.structureScale(w,1)
-assert(scale==1.94)
+local w={spec={scale=3},unit={set_scale=function() error('impact resized a structure') end}}
 fx.shake(w,1)
-fx.structureScale(w,1.018)
-assert(scale>1.94 and scale<=2)
-fx.structureScale(w,1.054)
-assert(scale<1.94)
-fx.structureScale(w,1.3)
-assert(scale==1.94)
-w.visualScale=3
-fx.structureScale(w,2)
-assert(math.abs(scale-2.91)<1e-6)
-print('PASS adjacent HollowCairn breath, impact, recovery and neighbour removal')
+assert(not fx.structureScale)
+print('PASS structure impacts never change scale')

@@ -9,7 +9,7 @@ from PIL import Image
 
 FIELD = Path(__file__).parent/'field'
 import field_chunks as chunks
-MODELS={134293101:'HollowCairnField',134293102:'AmberrootField',134293108:'Hearth',
+MODELS={134293114:'CairnReady',134293115:'CairnDenied',134293111:'Bastion',134293112:'Prism',134293113:'Resonator',134293101:'HollowCairnField',134293102:'AmberrootField',134293108:'Hearth',
         134293109:'Wick',134293110:'Spark',134293128:'Tile'}
 MODELS.update({134294000+i:'Local'+str(134294000+i) for i in range(len(chunks.anchors))})
 MODELS.update({134295000+i:'Basin'+str(i) for i in range(4)})
@@ -17,6 +17,7 @@ MODELS.update({134295010+i:'Dust'+str(i) for i in range(4)})
 MIX='6fca116f-f66d-4f4e-8d5f-fe490db75f75'
 
 def mesh_data(name):
+    if name in ('CairnReady','CairnDenied'): name='HollowCairnField'
     if name in chunks.meshes:return chunks.meshes[name]
     return (FIELD/(name+'.mesh')).read_bytes()
 

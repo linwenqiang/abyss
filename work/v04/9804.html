@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>建造模型占位 · Native-9804</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#09141b;color:#e6eff1;font:15px/1.65 "Microsoft YaHei",sans-serif}
+main{width:min(1500px,94vw);margin:26px auto 38px}
+header,nav,footer,.row,figcaption,.tools{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+h1,h2,p,figure{margin:0}h1{font-size:clamp(26px,3vw,40px);font-weight:600;letter-spacing:.03em}h2{font-size:19px}
+small{letter-spacing:.15em}.dim,small,footer{color:#a5bbc7}
+a,strong{color:#80edd3;text-underline-offset:4px}strong{font-size:21px}
+nav{border-block:1px solid #2a424f;margin:18px 0 12px;padding:12px 0;justify-content:flex-start;gap:7px}
+button{font:inherit;cursor:pointer;background:#112733;color:#bed2da;border:1px solid #304956;padding:7px 14px;border-radius:6px}
+button:hover,button[aria-pressed=true]{background:#133b3d;color:#a1ffe7;border-color:#5ccfb5}
+:focus-visible{outline:3px solid #fac980;outline-offset:3px}
+section{display:grid;grid-template-columns:1fr 1fr;gap:15px;position:relative;margin:9px 0 14px}
+figure{min-width:0}
+figcaption{padding:6px 0 10px}
+.frame{overflow:hidden;border-radius:9px;background:#132a37;aspect-ratio:16/9}
+img{display:block;width:100%;cursor:zoom-in;transform:scale(var(--zoom,1))}
+#note{color:#c0d3dc}article{background:#11262f;border-left:3px solid #62d9bb;padding:14px 19px}
+footer{border-top:1px solid #2b434f;margin-top:19px;padding-top:15px}
+#cap1{color:#aceacd}#cap2{color:#ffcf9e}.row{gap:8px}
+#compare{position:relative;margin:14px auto;width:min(100%,990px)}
+#compare img{position:absolute;inset:0;cursor:default}
+#layer{position:absolute;inset:0;overflow:hidden;clip-path:inset(0 calc(100% - var(--pos)) 0 0)}
+#divider{position:absolute;left:var(--pos);height:100%;top:0;width:1px;background:#fff;box-shadow:0 0 4px #021820}
+#slider{accent-color:#84efd6;width:100%;margin:12px 0;height:22px;cursor:ew-resize}
+#reveal{margin:0 auto 15px;width:min(100%,990px)}
+[hidden]{display:none!important}
+@media(max-width:790px){section{grid-template-columns:1fr}main{margin:14px auto}button{padding:6px 9px}.row{gap:6px}nav{gap:6px}body{font-size:14px}}
+</style>
+<main>
+<header>
+<div><small>来自深渊　/　V0.18.3　/　NATIVE-9804</small>
+<h1>建造模型占位</h1>
+<p class="dim">HollowCairn · 4200 视距 · 2560 × 1440 双源实拍</p></div>
+<div><strong>1 : 1</strong>　同一网格、位置与朝向<br><strong>0 cm</strong>　虚影碰撞半径</div>
+</header>
+<nav id="stages" aria-label="场景"></nav>
+<div class="tools">
+<div class="row"><button id="e">引擎截图</button><button id="w">隔离窗口</button></div>
+<div class="row"><button id="zoom">局部放大</button><button id="wipe">滑动对齐</button></div>
+</div>
+<section id="pair">
+<figure><figcaption><b id="cap1"></b><a id="a1" target="_blank">原图 ↗</a></figcaption><div class="frame"><img id="i1"></div></figure>
+<figure><figcaption><b id="cap2"></b><a id="a2" target="_blank">原图 ↗</a></figcaption><div class="frame"><img id="i2"></div></figure>
+</section>
+<div id="reveal" hidden>
+<div id="compare" class="frame" style="--pos:50%">
+<img id="after" alt="成品"><div id="layer"><img id="before" alt="绿色虚影"></div><div id="divider"></div>
+</div>
+<div class="row"><a id="beforeLink" target="_blank">绿色虚影 ↗</a><span class="dim">拖动滑杆比对轮廓</span><a id="afterLink" target="_blank">落地成品 ↗</a></div>
+<input id="slider" aria-label="虚影显示比例" type="range" min="0" max="100" value="50">
+</div>
+<article aria-live="polite"><h2 id="title"></h2><p id="note"></p></article>
+<footer><div class="row"><a href="验收9804.md">验收报告</a> · <a href="model.log">模型读回</a> · <a href="model-pairs.json">原图指纹</a> · <a href="drag.log">拖动记录</a> · <a href="grid.log">稳模复测</a> · <a href="offline/checks.json">离线门禁</a> · <a href="启动复验/launch.json">冷启动</a></div><span>30 怪　@HZ@ Hz　P95 @P95@ ms</span></footer>
+<p class="dim">点图片打开原始帧。方向键切换场景。“滑动对齐”固定比较同位置的虚影与成品。</p>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const rows=[
+ ['可建与冲突','model1','model4','空地 · 可建','已有构筑 · 重叠','可建时看绿色模型，重叠时整座转红','左图是独立的半透明模型。右图左侧深紫色为成品，右侧红色为冲突虚影。拒绝放置后余额仍为 7 木。',4.5],
+ ['虚影与成品','model2','model3','左键前 · 绿色虚影','左键后 · HollowCairn','同一落点，朝向 0°，缩放 1.5','模型位置均为 (−75, 125) 厘米。预览单位销毁后，成品半径为 75 厘米。点击“滑动对齐”可沿中线直接核对轮廓。',4.5],
+ ['T 旋转','model1','model2','旋转前 · 90°','旋转后 · 0°','按 T，原地转向','同一个零碰撞单位转动 90°，坐标与缩放不变。对照石环凹槽与尖端朝向。',4.5],
+ ['贴边变色','model4','model5','中心距 100 厘米 · 重叠','中心距 150 厘米 · 贴边','向右移动一格，红色恢复绿色','同一虚影跟随落点移动 50 厘米，复用原句柄。取消后重进建造模式，换用全新虚影。',4.5],
+ ['新旧对照','baseline4','model4','9803 · 原占格提示','9804 · 冲突染模','同场地、同落点、同视角','撤掉覆盖模型的色块与方框。地形、资源、单位和已有建筑仍由放置逻辑检查。',4.5],
+ ['F8 开关','drag1','drag2','开局 · 仅科研','按一次 F8 · 科研和调试台','默认隐藏，展开后与科研分开','调试台位于画面左上偏中。右上科研、三种升阶与晶髓兑换均可见。旧存档的展开和折叠状态不会恢复。',1],
+ ['标题拖动','drag2','drag3','拖动前 · 左侧','拖动后 · 中部','向右移动 345.86 个界面单位','按住标题栏，经过右下边缘再移至中间。镜头与英雄位移为零，视距不变，左右键均被拦截，活木仍为 8，建筑数量为 0。',1],
+ ['隐藏与齿轮','drag4','drag5','再按 F8 · 完全隐藏','右上齿轮 · 镜头与窗口','关闭后不留横幅','再次按 F8 后标题、内容和命中区域一并隐藏。从齿轮打开镜头页时仍能看到右侧科研。',1],
+ ['固定体量','grid4','grid5','升阶完成','触发受击反馈后','47 条采样序列的缩放方差均为 0','按原版采样时间重复测量。构筑、矿点、首领与野怪分别核对缩放写入和原生碰撞半径。',2],
+ ['居家科研','home2','home3','三系二级','三向升阶','不消耗晶髓','8 木起步，手采 26 木，建三座、完成全部科研和升阶后余 1 木。跳过走路和施工等待。',1],
+ ['破墙续追','aggro2','aggro3','诱饵被破坏','3 秒后','首领继续向开拓者推进','命中后 @LAG@ 秒发出追击指令，3 秒净位移 @DIST@ 厘米，末秒再前进 @LAST@ 厘米。',1],
+ ['三轮攻营','frontier7','frontier11','首轮破壳','第三轮结算','三轮反哺潮通关','私桌加速聚集并提供布防资源。三轮首领均推进至营区并被击杀。',1],
+ ['性能与冷启','bench1','cold','30 怪压测','隔离冷启动窗口','480 个逻辑帧','平均 @HZ@ Hz，P95 间隔 @P95@ 毫秒。冷启动仅记录隔离窗口。',1]]
+let scene=0,source='e',zoom=true,wipe=false
+const path=key=>key==='cold'?'启动复验/启动窗口.png':key.replace(/(\d+)$/,'-'+source+'$1.png')
+function render(){
+ const row=rows[scene]
+ $('title').textContent=row[5]
+ $('note').textContent=row[6]
+ for(let i=1;i<=2;i++){
+  $('cap'+i).textContent=$('i'+i).alt=row[i+2]
+  $('i'+i).src=$('a'+i).href=path(row[i])
+ }
+ $('before').src=$('beforeLink').href=path('model2')
+ $('after').src=$('afterLink').href=path('model3')
+ $('pair').hidden=wipe
+ $('reveal').hidden=!wipe
+ document.documentElement.style.setProperty('--zoom',zoom?(row[7]===1?2:row[7]):1)
+ for(const id of ['e','w','zoom','wipe'])$(id).setAttribute('aria-pressed',id===source||(id==='zoom'&&zoom)||(id==='wipe'&&wipe))
+ Array.from($('stages').children).forEach((x,i)=>x.setAttribute('aria-pressed',i===scene))
+}
+function select(n){scene=(n+rows.length)%rows.length;zoom=rows[scene][7]>1;wipe=false;render()}
+rows.forEach((r,i)=>{const b=document.createElement('button');b.textContent=r[0];b.onclick=()=>select(i);$('stages').append(b)})
+for(const id of ['e','w'])$(id).onclick=()=>{source=id;render()}
+for(const i of [1,2])$('i'+i).onclick=()=>$('a'+i).click()
+$('zoom').onclick=()=>{zoom=!zoom;render()}
+$('wipe').onclick=()=>{if(!wipe){scene=1;zoom=true}wipe=!wipe;render()}
+$('slider').oninput=()=>$('compare').style.setProperty('--pos',$('slider').value+'%')
+document.onkeydown=e=>{if(e.target===$('slider'))return;if(e.key==='ArrowRight')select(scene+1);if(e.key==='ArrowLeft')select(scene-1)}
+render()
+</script></html>

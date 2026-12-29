@@ -1,7 +1,7 @@
 local R={}
 package.loaded.debug_registry=R
 if not package.searchpath('release_notes',package.path) then
-    package.loaded.release_notes={'V0.17 调试与自由构筑','目标  延长防线，观察绕行、破墙与重建。','自由构筑','拆一段再原址重建，检查占地和返木。',
+    package.loaded.release_notes={'V0.18 调试与自由构筑','目标  延长防线，观察绕行、破墙与重建。','自由构筑','拆一段再原址重建，检查占地和返木。',
         '波次与怪物','手动刷怪，对照本波剩余与清场结果。','英雄和建筑','调移速、攻击与耐久，对照战斗前后。',
         '镜头与窗口','推边、松开、反向，再试斜推与回中。','恢复','重开保留玩法覆盖。','已知限制','单人开发版。'}
 end
@@ -74,7 +74,7 @@ local function see(t)
     end
 end
 local function point(x,y)
-    mx,my=(math.floor(ww-547*s+.5)+x*s)/ww,1-(math.floor(84*s+.5)+y*s)/wh
+    mx,my=(bg._x/unit+x*s)/ww,(bg._y/unit+bg._h/unit-y*s)/wh
     p.step(mx,my,ww,wh)
 end
 local function click(x,y)
@@ -83,9 +83,11 @@ local function click(x,y)
     bg._events['左键-抬起']()
     nowTime=nowTime+.2
 end
+assert(not p.open and not p.collapsed and not bg._vis and not p.bounds())
+p.toggle()
 snapshot('05')
 assert(p.open and see('请先选中建筑'),'initial preference or disabled reason')
-assert(math.abs(bg._w/unit-534*s)<1 and math.abs(bg._x/unit-(ww-547*s))<1)
+assert(math.abs(bg._w/unit-534*s)<1 and math.abs(bg._x/unit-224*s)<1)
 assert((1080-bg._y)/unit < wh-(941-695)*s,'dock overlap')
 for i=1,30 do p.scroll(1) end
 assert(see('长列表20'))
@@ -109,7 +111,7 @@ assert(exits==1)
 assert(mode=='fold' and not see('首波数量') and math.abs(bg._h/unit-114*s)<1)
 click(400,26)
 snapshot('06')
-assert(see('返回调试') and not see('恢复本类') and see('V0.17'))
+assert(see('返回调试') and not see('恢复本类') and see('V0.18'))
 click(400,26)
 assert(see('首波数量'))
 
@@ -206,6 +208,7 @@ if package.searchpath('debug_registry',package.path) then
         order=1,get=function() error('test') end})
     p=require 'camera_panel'
     p.build({},function() end,mouse,function() return ww,wh end,'open','对局')
+    assert(not p.open and not p.collapsed);p.toggle()
     bg=uiPool.CommandHUD._children[2]
     assert(see('该项运行失败') and p.focus('x'))
     p.key('MINUS');p.key('KEY_5');p.key('ENTER')
@@ -214,6 +217,25 @@ if package.searchpath('debug_registry',package.path) then
     assert(v==-2)
     print('registry integration OK')
 end
+local x,y,w,h=p.bounds()
+assert(x+w<ww/s-420)
+point(60,28)
+bg._events['左键-按下']()
+assert(p.captured)
+bg._events['右键-按下']()
+assert(p.captured and p.blocked(.99,.01,ww,wh))
+p.step(1,0,ww,wh)
+local rx,ry=p.bounds()
+assert(math.abs(rx+w+6-ww/s)<.01 and math.abs(ry-6)<.01)
+p.step(0,1,ww,wh)
+local lx,ly=p.bounds()
+assert(math.abs(lx-6)<.01 and math.abs(ly+h+6-wh/s)<.01)
+mx,my=.5,.5
+p.release()
+nowTime=nowTime+.2
+assert(not p.captured and p.blocked(.5,.5,ww,wh) and not p.blocked(.05,.95,ww,wh))
+p.toggle()
+assert(not p.bounds() and not p.collapsed and not bg._vis)
 print('F8',ww,wh,'six states + layout + controls OK')
 
 rows[1].unit={}

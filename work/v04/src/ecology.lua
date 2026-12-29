@@ -162,6 +162,19 @@ function E.start(round,spawn,trace)
     seed=world.seed
     E.current=world
     world.trace=trace
+    if not E.reference then
+        world.groups[1].units={}
+        -- 同一种群中精英的模因来自当地词池。
+        for _,g in ipairs(world.groups) do
+            if g.index>1 and g.name~='菌林' then
+                local pool=g.name=='腐殖潮坑' and 'OZF' or 'LCF'
+                local shift=roll(g.units[1],3)
+                for i,p in ipairs(g.units) do
+                    if p.keys then local j=1+(shift+i)%3;p.keys=pool:sub(j,j) end
+                end
+            end
+        end
+    end
     for _,g in ipairs(world.groups) do
         for _,p in ipairs(g.units) do
             p.u,p.kind=spawn(p)
@@ -173,7 +186,7 @@ function E.start(round,spawn,trace)
         end
         trace('HABITAT seed=%d group=%d name=%s x=%d y=%d resources=%d guards=%d',seed,g.index,g.name,g.x,g.y,#g.resources,#g.units)
     end
-    world.boss=world.groups[1].units[1].u
+    world.boss=E.reference and world.groups[1].units[1].u or nil
     return world
 end
 -- 订阅归本轮地图所有。进出事件锁存短暂穿越，低频校正处理创建时已在圈内的单位。

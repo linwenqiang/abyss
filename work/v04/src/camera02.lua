@@ -339,7 +339,7 @@ function M.escape()
     if not panelBuilt then return false end
     if panel.cancel() then return true end
     if not panel.open then return false end
-    panel.show(false,'fold')
+    panel.show(false)
     return true
 end
 
@@ -500,7 +500,7 @@ end
 function M.toggle(page)
     if not solo or (page~='tune' and M.typing()) or not buildPanel() then return end
     if page=='tune' then panel.toggle()
-    elseif panel.open and page==panel.page then panel.show(false,'fold')
+    elseif panel.open and page==panel.page then panel.show(false)
     else panel.show(true,page or 'camera') end
     readback=attr('focus_distance')
     paint()
@@ -616,7 +616,7 @@ local function tick()
     lastTick=frameTime
     if dt>.2 then stopInput(); return end
     dt=clamp(dt,0,.05)
-    zoomStep(dt)
+    if not panel.captured then zoomStep(dt) end
     if report then observe(report); report=nil end
     if centerEnd and t>=centerEnd then observe('CENTER'); centerEnd=nil end
     if panel.open then

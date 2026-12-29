@@ -2,7 +2,7 @@
 -- v2 只写当前设置，v1 只读最后一次采用值。
 local M = {}
 function M.default()
-    return {distance=4200, edge=1, speed=3, smooth=1, mode="fold", category="对局", display=1, resolution=1, center_ms=0, follow=1, seq=0}
+    return {distance=4200, edge=1, speed=3, smooth=1, mode="hidden", category="对局", display=1, resolution=1, center_ms=0, follow=1, seq=0}
 end
 
 function M.copy(t)

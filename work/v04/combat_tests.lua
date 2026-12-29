@@ -474,7 +474,7 @@ end
 local fence=place('base',225,125)
 local turret=place('base',75,-225)
 press(makePt(296,195))
-assert(state().selected=='base' and fence.unit._scale==3)
+assert(state().selected=='base' and fence.unit._scale==1.5)
 local function petal()
     local s=require('ui_v4').sockets[6]
     assert(s.v4_index==1)
@@ -1633,4 +1633,138 @@ do
     cmd('PICK_G');cmd('KEY_6')
     assert(slots[2].item=='G' and slots[1].item=='Z' and slots[3].item=='C')
     print('PASS 9503 world auto-insert 1/2 2/3 full refusal and explicit replacement')
+end
+
+do
+    local tide,clock=require 'tide',require 'attack_clock'
+    local function setup(id)
+        apply('game.defaults');apply('game.pause',true);apply('build.instant',true)
+        local w=place('base',225,125)
+        apply('monster.spawn')
+        local u=actors(520020)[1]
+        local k=tide.create(id)
+        tide.attach(u,k,nowTime)
+        u:set_point(makePt(475,125))
+        k.invasion=id~='eel'
+        return w,u,k
+    end
+    for _,id in ipairs{'fin','boss','eel'} do
+        local w,u,k=setup(id)
+        local a=assert(clock.start(u,w,makePt(w.x,w.y),nowTime,k,w))
+        local ready=a.ready
+        if id=='fin' then w.unit:remove() else w.hp=0 end
+        wall.defend(nowTime,false,{})
+        assert(not wall.valid(w) and not k.planted and not k.plantedTarget and not a.locked and not a.victim)
+        assert(a.ready==ready and not clock.start(u,w,makePt(w.x,w.y),nowTime,k,w))
+    end
+    -- 爆囊先结算，再让同帧普攻重新审视目标，不得把旧命中转给旁边的墙。
+    local w,u,k=setup('boss')
+    local nextWall=place('base',75,-225)
+    local h=actors(520010)[1]
+    h:set_point(makePt(-1300,825))
+    u:set_hp(600)
+    w.hp=40
+    local a=assert(clock.start(u,w,makePt(w.x,w.y),nowTime,k,w))
+    require('depth').fuse(u,nowTime-1.2)
+    wall.arrive(u,nowTime-2)
+    wall.defend(nowTime,true)
+    assert(not wall.valid(w) and not a.victim and not a.locked and nextWall.hp==nextWall.maxHp)
+    assert(wall.decision(u).target==nextWall.id)
+    print('PASS 9802 hostile sac blast retires target and reselects adjacent wall without transferring hit')
+    w,u,k=setup('fin')
+    h=actors(520010)[1]
+    u:set_point(makePt(1700,125))
+    h:set_point(makePt(-10,125))
+    apply('monster.frozen',true)
+    wall.select(w)
+    assert(wall.request('拆除',playerObj,h))
+    assert(wall.confirm(wall.quote()))
+    step(3.5)
+    assert(w.hp==144 and not wall.valid(w) and not wall.at(makePt(w.x,w.y)))
+    apply('monster.frozen',false)
+    u:set_point(makePt(465,125))
+    wall.hunt(u,h)
+    assert(k.marching=='hero' and k.destination:get_x()==h:get_point():get_x())
+    print('PASS 9802 full HP dismantle and 475cm hero approach')
+    w,u,k=setup('eel')
+    k.cast={target=w,due=nowTime+1}
+    u:add_state('禁止移动')
+    w.hp=0
+    wall.defend(nowTime,false,{})
+    assert(not k.cast)
+    w,u,k=setup('boss')
+    h=actors(520010)[1]
+    h:set_point(makePt(1000,825))
+    local b=k.encounter
+    b.next=nowTime
+    tide.tick(nowTime,function() return w end)
+    assert(b.area and b.target==w)
+    local tech=require 'research'
+    wall.setWood(40);tech.collect(20)
+    tech.learn(1,h,1);tech.learn(1,h,1)
+    local original=w.unit
+    function original:set_name(value) self._name=value end
+    function original:set_outlined_color() end
+    function original:set_outline_visible() end
+    tech.evolve(w,1)
+    assert(w.form==1 and wall.valid(w) and original==w.unit and not b.area and not b.target)
+    w.hp=0
+    wall.defend(nowTime,false,{})
+    u:set_point(makePt(-260,105))
+    wall.arrive(u,nowTime-2)
+    wall.hunt(u,h)
+    assert(k.breached and k.marching and k.destination:get_x()==1000)
+    u:set_point(makePt(250,105))
+    wall.hunt(u,h)
+    assert(k.destination:get_x()==1000,'must not turn back after crossing camp')
+    print('PASS 9802 boss/fin/eel death, invalid handle, cooldown, cast, evolve, camp handoff')
+end
+
+do
+    apply('game.defaults');apply('game.pause',true);apply('build.instant',true);apply('build.remote',true)
+    local slot=require('players').primary
+    local h=actors(520010)[1]
+    local w=place('base',225,125)
+    local function pointAt(x,y)
+        mousePos.x,mousePos.y=x,y
+        step(.1)
+        local d=assert(slot.input.draft)
+        local mask=''
+        for i=1,9 do mask=mask..(d.preview.blockedCells[i] and 'R' or 'G') end
+        return mask,d
+    end
+    mousePos.x,mousePos.y=325,125
+    assert(wall.begin(playerObj,h,'base'))
+    local mask,d=pointAt(326,123)
+    local ghost=assert(d.ghost)
+    assert(ghost:get_model()==134293115 and ghost:get_facing()==90)
+    assert(wall.rotate() and ghost:get_facing()==0 and d.ghost==ghost)
+    assert(mask=='RRRGGGGGG' and d.preview.x==325 and d.preview.y==125 and d.reason)
+    local wood=wall.wood()
+    assert(not wall.place(makePt(325,125)) and wall.wood()==wood)
+    assert(pointAt(375,125)=='GGGGGGGGG' and d.ghost==ghost and not d.reason)
+    assert(ghost:get_model()==134293114 and ghost:get_facing()==0)
+    assert(ghost._scale==w.unit._scale and ghost._radius==0 and ghost:get_key()==520034)
+    local owner={}
+    local footprint=require 'footprint'
+    footprint.register(owner,makePt(375,125))
+    assert(pointAt(375,125)=='GGGGRGGGG' and d.reason)
+    assert(ghost:get_model()==134293115)
+    footprint.remove(owner)
+    wall.sources({makePt(475,125)})
+    assert(pointAt(375,125)=='GGGGGGRRR')
+    wall.sources({})
+    h:set_point(makePt(375,125))
+    assert(pointAt(375,125):sub(5,5)=='R' and not wall.place(makePt(375,125)))
+    h:set_point(makePt(-260,105))
+    assert(pointAt(375,125)=='GGGGGGGGG')
+    wall.cancel()
+    assert(not ghost:is_exist() and wall.wood()==wood and wall.count()==1)
+    local neighbor=place('base',375,125)
+    assert(w.unit._scale==1.5 and neighbor.unit._scale==w.unit._scale)
+    assert(wall.begin(playerObj,h,'base'))
+    local draft=slot.input.draft
+    apply('game.restart')
+    assert(not draft.ghost and not slot.input.draft)
+    print('PASS 9804 3D tint, rotation, nine-cell preview matches placement, adjacency, terrain, resource, hero, ghost reuse, cancellation and reset')
 end
