@@ -13,11 +13,11 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
 src=here/'private'/('AbyssV018_'+tag)
-assert proof['scene'] in ('hit_scene.lua','drag_scene.lua','grid_scene.lua','home_scene.lua','model_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','biomes_scene.lua','ecology_scene.lua','bench_scene.lua','pan_scene.lua','swing_scene.lua')
+assert proof['scene'] in ('crowd_scene.lua','hit_scene.lua','drag_scene.lua','grid_scene.lua','home_scene.lua','model_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','biomes_scene.lua','ecology_scene.lua','bench_scene.lua','pan_scene.lua','swing_scene.lua')
 if proof['scene'] in LIVE:
     assert proof['frame_sha256']==digest(here/'private_frame.lua')
 assert proof['scene_sha256']==digest(here/proof['scene'])
-if proof['scene']=='hit_scene.lua' and tag=='99104':
+if (proof['scene'],tag) in {('hit_scene.lua','99104'),('crowd_scene.lua','99211')}:
     from hit_reference import reference
     assert proof['source']=={n:hashlib.sha256(b).hexdigest() for n,b in reference().items()}
 elif proof['release']=='9803':
@@ -65,7 +65,9 @@ assert 'AUDIO_OFF' in log and '[CombatSound]' not in log and 'PCM silent state=p
 assert 'ISOLATED_COMPLETE' in log and 'FRAME_ERROR' not in log
 if proof['scene'].removesuffix('_scene.lua') in SCENES:
     assert '[error]' not in log and 'stack traceback' not in log
-    if proof['scene']=='hit_scene.lua':
+    if proof['scene']=='crowd_scene.lua':
+        assert 'ISOLATED_COMPLETE CROWD' in log and log.count('alive=30 onscreen=30')==20
+    elif proof['scene']=='hit_scene.lua':
         assert 'ISOLATED_COMPLETE HIT' in log and log.count(f'phase={phase}\n')>=7
     elif proof['scene']=='native_scene.lua':
         assert 'ISOLATED_COMPLETE NATIVE' in log

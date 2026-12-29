@@ -172,7 +172,7 @@ def build(outputs, tag, scene=None, queue=False, scratch=None):
     original, = (base / MAP).glob('*.gmp')
     assert check.sha(original.read_bytes()) == BASE_GMP
     files = {p.name: p.read_bytes() for p in (W / 'src').glob('*.lua')}
-    if scene and scene.name=='hit_scene.lua' and tag=='99104':
+    if scene and (scene.name,tag) in {('hit_scene.lua','99104'),('crowd_scene.lua','99211')}:
         from hit_reference import reference
         files=reference()
     for p in (W.parent / 'v03/src').glob('*.lua'):

@@ -8,8 +8,35 @@ local pool,labels={},{}
 local drawn,shown=0,0
 local history=setmetatable({},{__mode='k'})
 local M={}
+local emblem=require 'projected_sprite'
+local white=require('ui_images').white
+local crowns,visible={},0
+local ink,gold,ivory={19,16,32},{255,186,49},{255,240,168}
+-- Three prongs with a raised central diamond. The whole silhouette travels with the bar.
+local shape={
+    {0,-3,26,12,0,ink},{-10,3,6,14,16,ink},{10,3,6,14,-16,ink},{0,5,10,10,45,ink},
+    {-10,3,3,10,16,gold},{10,3,3,10,-16,gold},{0,5,7,7,45,ivory},
+    {0,1,5,8,0,gold},{0,-2,22,6,0,gold},{0,-7,20,2,0,ivory},
+}
+local function crown(root,x,y,s,used)
+    for _,v in ipairs(shape) do
+        used=used+1
+        local n=crowns[used]
+        if not n then
+            n=root:create_child('图片')
+            n:set_image(white)
+            n:set_anchor(.5,.5)
+            n:set_intercepts_operations(false)
+            crowns[used]=n
+        end
+        emblem.draw(n,(x+v[1])*s,(y+v[2])*s,v[3]*s,v[4]*s,v[6]==ink and 21 or 22,v[5],v[6],255)
+    end
+    return used
+end
 
-function M.hide(used,count)
+function M.hide(used,count,marks)
+    emblem.hide(crowns,(marks or 0)+1,visible)
+    visible=marks or 0
     for i=(count or 0)+1,shown do labels[i]:set_visible(false) end
     for i=(used or 0)+1,drawn do pool[i]:set_visible(false) end
     drawn,shown=used or 0,count or 0
@@ -42,7 +69,7 @@ function M.draw(player,parts,hero,time,step,enemies)
     if width<=0 or h<=0 then M.hide();return end
     local root=y3.ui.get_ui(player,'CommandHUD')
     local scale=layout.scale(width,h)
-    local used,count=0,0
+    local used,count,marks=0,0,0
     local span,high=width*1080/h/scale,1080/scale
     local placed=require('tag_layout').new(span,high)
     placed.scale=scale
@@ -127,10 +154,12 @@ function M.draw(player,parts,hero,time,step,enemies)
         local badge=w.badgeOffset or -5
         local left,right=label and -6 or 0,label and 92 or bar
         local low,high=-1,label and 28 or 13
+        local shift=w.boss and 31 or 0
+        if w.boss then left,low,high=-32,-6,math.max(high,18) end
         if hp<maxHp*.3 then right=bar+18 end
         for i,s in ipairs(meme.slots(w)) do
             if s.item then
-                if i%2==1 then left=-25 else right=bar+42 end
+                if i%2==1 then left=-25-shift else right=bar+42 end
                 high=math.max(high,badge+((i-1)//2)*23+22)
                 low=math.min(low,badge)
             end
@@ -140,6 +169,7 @@ function M.draw(player,parts,hero,time,step,enemies)
         local l,b=placed.place(x+left,y+low,right-left,high-low)
         if not l then return end
         x,y=l-left,b-low
+        if w.boss then marks=crown(root,x-16,y+5,scale,marks) end
         if w==meme.hero then placed.reserve(heroX-41,heroY-23,82,23+offset/scale) end
         if label then
             text(x+bar/2,y+12,w.form and require('research').forms[w.form] or w.core and '聚集核' or w.enemy and (n>3 and ('精英 · %d 枚'):format(n) or meme.role(w)) or ('%g/%g'):format(hp,maxHp))
@@ -157,7 +187,7 @@ function M.draw(player,parts,hero,time,step,enemies)
         for i,slot in ipairs(meme.slots(w)) do
             if slot.item then
                 local row=(i-1)//2
-                sprite(meme.badges[slot.item],i%2==1 and x-24 or x+bar+19,y+badge+row*23,22,22,21)
+                sprite(meme.badges[slot.item],i%2==1 and x-24-shift or x+bar+19,y+badge+row*23,22,22,21)
             end
         end
         local job=w.job
@@ -197,6 +227,6 @@ function M.draw(player,parts,hero,time,step,enemies)
             draw(k,y3.point.create(p:get_x(),p:get_y(),p:get_z()+k.top),k.barOffset,u:get_hp(),u:get_attr('最大生命'),true)
         end
     end
-    M.hide(used,count)
+    M.hide(used,count,marks)
 end
 return M
