@@ -183,6 +183,10 @@ return M
         manifest['frame_sha256']=hashlib.sha256(frame).hexdigest()
         files['main.lua']+=b'\n'+frame.replace(b'PREFIX',prefix.encode())
     files['main.lua']+=b'\n'+scene.read_bytes().replace(b'PREFIX',prefix.encode())
+    if scene.name=='bench_scene.lua' and manifest.get('route')=='5500':
+        old=scene.read_bytes()
+        assert old.count(b'4200')==3 and files['main.lua'].endswith(old)
+        files['main.lua']=files['main.lua'][:-len(old)]+old.replace(b'4200',b'5500')
     if scene.name=='visibility_scene.lua':
         assert manifest['seed'] in (17,1798621063)
         replace('main.lua','PROBE_SEED',str(manifest['seed']))

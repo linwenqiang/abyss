@@ -64,7 +64,7 @@ def capture(seed,tag,mode):
     assert (dest/'.complete').exists()
     log=(dest/'AbyssV02_90'/MAP/'script/.log/lua_player01_test_account1.log').read_text('utf8')
     if mode.isdecimal():
-        assert 'LENS nominal='+mode in log
+        assert 'LENS nominal='+mode in log and 'BENCH zoom='+mode in log
         print(next(line for line in log.splitlines() if 'LOAD_END count=' in line),flush=True)
 
 if __name__=='__main__':
