@@ -16,8 +16,7 @@ return function(player, command)
     local function ui(path)
         return assert(y3.ui.get_ui(player, path), path)
     end
-    y3.ui.set_prefab_ui_visible(player, true)
-    ui('GameHUD'):set_visible(true)
+    -- Both roots stay hidden until the initial state has been painted.
     ui('GameHUD.main'):set_pos(921, -1200)
     for _, name in ipairs({ 'player_attr_list', 'hero_list', 'game_time', 'bag', 'store', 'tips_node', 'setting_btn' }) do
         ui('GameHUD.' .. name):set_visible(false)

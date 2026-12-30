@@ -11,7 +11,7 @@ local restart,switchWindow,paused,edgeClock
 local vx,vy,outAt=0,0,nil
 local status='自动保存'
 local saved,preview,historyStack=nil,nil,{}
-local minDistance,maxDistance=100,4200
+local minDistance,maxDistance=100,5500
 local LIMIT=require('buildings').limit
 local zoom,zoomTarget,overHud
 
@@ -171,9 +171,9 @@ local function eye(distance)
 end
 local function applyDistance()
     local low,high=attr('min_focus_dist'),attr('max_focus_dist')
-    low=clamp(low,100,4200)
-    if high<low then high=4200 end
-    minDistance,maxDistance=low,math.min(high,4200)
+    low=clamp(low,100,5500)
+    if high<low then high=5500 end
+    minDistance,maxDistance=low,math.min(high,5500)
     settings.distance=clamp(settings.distance,minDistance,maxDistance)
     zoom,zoomTarget=settings.distance,settings.distance
     y3.camera.set_distance(player,eye(settings.distance),0)
@@ -315,7 +315,7 @@ function M.reset()
         lens:apply(player,0)
         trace('LENS nominal=4200 eye=2650 fov=%.3f pitch=69',fov)
     end
-    y3.camera.set_max_distance(player,4200)
+    y3.camera.set_max_distance(player,5500)
     stopEdge()
     applyDistance()
     edges()

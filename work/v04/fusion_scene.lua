@@ -112,13 +112,13 @@ do
         y3.camera.linear_move_by_time(explorer.player,pt(x,y),t,0)
     end
     at(37.2,function()
-        if require('release_notes')[1]:find('10001') then trace('LIVING_BEGIN') end
-        glide(-2280,-2130,3.4)
+        if require('release_notes')[1]:find('10002') then trace('LIVING_BEGIN') end
+        glide(-2280,-2130,3.0)
     end)
-    at(40.65,function() glide(130,-4110,3.4) end)
-    at(44.10,function() glide(3150,-3000,3.4) end)
-    at(47.55,function() glide(4080,880,3.6) end)
-    at(51.2,function() glide(-260,105,2.85) end)
+    at(40.25,function() glide(130,-4110,3.0) end)
+    at(43.30,function() glide(3150,-3000,3.0) end)
+    at(46.35,function() glide(4080,880,3.05) end)
+    at(49.45,function() glide(-260,105,2.60) end)
     at(54.9,function() trace('LIVING_END') end)
     at(55.6,function()
         for _,n in ipairs(nodes) do

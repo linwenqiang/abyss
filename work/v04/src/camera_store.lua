@@ -23,7 +23,7 @@ local function encode(r)
 end
 
 local function parse(t,i)
-    if t[i]<100 or t[i]>4200 or t[i+1]>1 or t[i+2]>3
+    if t[i]<100 or t[i]>5500 or t[i+1]>1 or t[i+2]>3
         or t[i+3]>600 or t[i+3]%50~=0 or t[i+4]>1 then return end
     return {distance=t[i],edge=t[i+1],speed=t[i+2],center_ms=t[i+3],follow=t[i+4]}
 end

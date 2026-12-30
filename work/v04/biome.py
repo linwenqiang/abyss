@@ -16,7 +16,7 @@ grade=[1,.96,.91,.94][V]
 color=[[47,78,112,1],[42,76,118,1],[38,76,75,1],[55,69,102,1]][V]
 bloom=[.65,.57,.48,.52][V]
 if (Path(__file__).parent/'src/fusion_layout.lua').exists() and not V:
-    fog,grade,color,bloom=.049,.95,[44,73,102,1],.52
+    fog,grade,color,bloom=.049,1,[44,73,102,1],.65
 
 def source(files):
     if not V:return files

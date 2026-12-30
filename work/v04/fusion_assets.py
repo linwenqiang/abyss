@@ -243,6 +243,9 @@ def install(c,models):
         if n.startswith('Sector') or mid in (134293102,134293108) or 134293116<=mid<=134293121:
             c.meshes[n]=(cache/f'{n}.mesh').read_bytes()
             c.materials[n]='Fusion'
+    ground(c,models)
+
+def ground(c,models):
     for i in range(25):
         name=f'Plate{i}'
         models[134296000+i]=name

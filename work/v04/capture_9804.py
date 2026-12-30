@@ -12,8 +12,8 @@ vision=here/'private'/('runner'+tag)
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
-src=here/'private'/(('AbyssV020_' if proof['release']=='10001' else 'AbyssV019_' if proof['release']=='9901' else 'AbyssV018_')+tag)
-assert proof['scene'] in ('fusion_scene.lua','tour_scene.lua','contrast_scene.lua','crowd_scene.lua','hit_scene.lua','drag_scene.lua','grid_scene.lua','home_scene.lua','model_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','biomes_scene.lua','ecology_scene.lua','bench_scene.lua','pan_scene.lua','swing_scene.lua')
+src=here/'private'/(('AbyssV020_' if proof['release'] in ('10001','10002') else 'AbyssV019_' if proof['release']=='9901' else 'AbyssV018_')+tag)
+assert proof['scene'] in ('wide_scene.lua','high_scene.lua','fusion_scene.lua','tour_scene.lua','contrast_scene.lua','crowd_scene.lua','hit_scene.lua','drag_scene.lua','grid_scene.lua','home_scene.lua','model_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','biomes_scene.lua','ecology_scene.lua','bench_scene.lua','pan_scene.lua','swing_scene.lua')
 if proof['scene'] in LIVE:
     assert proof['frame_sha256']==digest(here/'private_frame.lua')
 assert proof['scene_sha256']==digest(here/proof['scene'])
@@ -68,7 +68,9 @@ assert 'AUDIO_OFF' in log and '[CombatSound]' not in log and 'PCM silent state=p
 assert 'ISOLATED_COMPLETE' in log and 'FRAME_ERROR' not in log
 if proof['scene'].removesuffix('_scene.lua') in SCENES:
     assert '[error]' not in log and 'stack traceback' not in log
-    if proof['scene']=='fusion_scene.lua':
+    if proof['scene']=='wide_scene.lua':
+        assert 'ISOLATED_COMPLETE WIDE' in log and log.count('MAX_EYE shot=')==9
+    elif proof['scene']=='fusion_scene.lua':
         assert 'ISOLATED_COMPLETE FUSION' in log and log.count('FUSION_NODE shot=')==15
     elif proof['scene']=='tour_scene.lua':
         assert 'ISOLATED_COMPLETE TOUR' in log and 'FOOT 13' in log and 'LIVING_END' in log

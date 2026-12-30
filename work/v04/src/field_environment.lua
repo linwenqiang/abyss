@@ -31,15 +31,23 @@ return function(player,trace)
     for ix=-2,2 do
         for iz=-2,2 do layer(134296100+(ix+2)*5+iz+2,ix*3000,iz*3000) end
     end
-    for _,a in ipairs(require 'fusion_layout') do layer(a[1],a[2],a[3]) end
+    local banks={}
+    for _,a in ipairs(require 'polished_layout') do
+        local u=layer(a[1],a[2],a[3])
+        if a[4]>0 then
+            local bucket=1+a[4]%3
+            banks[bucket]=banks[bucket] or {}
+            table.insert(banks[bucket],{u=u,x=a[2],y=a[3],wind=a[4],leaf=a[5]==1})
+        end
+    end
     layer(134293108)
     y3.game.set_day_night_time(19.20)
     y3.game.set_day_night_speed(0)
     -- 创建高度使用米，位置和范围回读为厘米。首帧读到的是默认值。
     local config={
-        {-580,315,1360,1290,255,108,46},
-        {45,355,1320,1080,255,114,48},
-        {-260,970,1170,595,55,164,224},
+        {-580,315,1360,1280,255,90,32},
+        {45,355,1320,1060,255,100,45},
+        {-260,970,1170,570,44,157,236},
     }
     for i,c in ipairs(config) do
         local light=assert(y3.light.create_point_light_at_point(y3.point.create(c[1],c[2]),3.05))
@@ -77,6 +85,9 @@ return function(player,trace)
     -- Only a few spores below fixed caps and a low bank above each tidal pit.
     cloud(1,-1180,-960,0)
     cloud(2,1260,1030,0)
+    -- Period, phase, major-axis amplitude and heading. Paired cap and dew never shear.
+    local wind={{4.83,.2,12,.35},{3.57,1.14,8,-.71},{5.41,2.17,11,.87},
+                {3.14,3.22,7,.29},{4.28,4.3,13,-.36},{5.66,5.11,10,1.23}}
     local frame=0
     local function animate()
         frame=frame+1
@@ -129,6 +140,17 @@ return function(player,trace)
             local a=t*(.18+.02*(i%5))+i*3
             move(d.u,d.x+24*sin(a)+9*sin(2*a),d.y+20*sin(a*.84+3))
             d.u:set_height(16+10*sin(a*1.53),0)
+        end
+        for i=frame==1 and 1 or 1+frame%3,#banks,frame==1 and 1 or 3 do
+            for _,bank in ipairs(banks[i]) do
+                local w=wind[bank.wind]
+                local phase=t*2*pi/w[1]-w[2]
+                local drift=w[3]*(sin(phase)+.19*sin(phase*1.73+.53*bank.wind))
+                local x=drift*math.cos(w[4])
+                local y=drift*sin(w[4])+2.8*sin(1.2*phase)
+                local leaf=phase*1.29-.6
+                move(bank.u,bank.x+(bank.leaf and .49*w[3]*sin(leaf) or x),bank.y+(bank.leaf and 3.6*sin(leaf+w[4]) or y))
+            end
         end
         if frame==60 then trace('LIVING tick=%d nodes=%d fires=2 sparks=2 clouds=%d',frame,#grove.nodes,#dust) end
     end

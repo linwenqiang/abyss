@@ -104,6 +104,10 @@ def prototypes(root, original, probe):
     if biome.V: config['color_grading'].update(env['color_grading'])
     config['fog']['height_fog_color']={'__tuple__':True,'items':env['fog']['height_fog_color']}
     loose.write_text(json.dumps(config,indent=4),'utf8')
+    from polished import hide_defaults
+    hud=check.unpack(parts[10])
+    hide_defaults(hud,root/MAP)
+    parts[10]=(0,encode(hud),None)
     parts[26]=(0,encode(env),None)
     parts[20]=(0,encode(triggers),None)
     parts[25880]=(1,encode(json.dumps(editor,indent=4)),encode(runtime))
@@ -128,7 +132,15 @@ def verify(root, original, variants, isolated):
     # Verify prototype isolation separately so the script/UI pass can only touch 88/116.
     proto_head, proto = check.parse(isolated)
     assert old == proto_head == head and list(before) == list(proto) == list(after)
-    assert {k for k in before if before[k] != proto[k]} == {20,25880,26}
+    assert {k for k in before if before[k] != proto[k]} == {10,20,25880,26}
+    from polished import hide_defaults
+    original_hud=check.unpack(before[10])
+    hide_defaults(original_hud,None)
+    assert check.unpack(after[10])==original_hud
+    for name in ('GameHUD','CommandHUD'):
+        loose=json.loads((original.parent/'ui'/f'{name}.json').read_bytes())
+        hide_defaults({'ui_data':[loose]},None)
+        assert json.loads((root/MAP/'ui'/f'{name}.json').read_bytes())==loose
     assert [k for k in proto if proto[k] != after[k]] == [88,116]
     env=check.unpack(after[26])
     assert env['fog_war']==check.unpack(before[26])['fog_war']
@@ -151,7 +163,7 @@ def verify(root, original, variants, isolated):
                     inv[check.ENTRY+f'editor_table/editorunit/{key}.json'])
         assert new==old
     assert old_editor==new_editor
-    print('PASS GMP isolated prototypes', sorted(variants), 'sections 20/25880 and environment 26, scripts/UI 88/116 only')
+    print('PASS GMP isolated prototypes', sorted(variants), 'sections 20/25880 and HUD 10, environment 26, scripts/UI 88/116 only')
     check.match_scripts(check.script_hashes(after[88][1]), inv)
     check.check_assets(inv)
     check.check_ground(after, {k[len(check.ENTRY):]: v for k, v in inv.items()
@@ -188,7 +200,7 @@ def build(outputs, tag, scene=None, queue=False, scratch=None):
     for name, data in files.items():
         check.no_qa(name, data)
     dest = scratch or W / ('private' if scene else 'stage')
-    project = 'AbyssV020' if version[1]=='10001' else 'AbyssV019' if version[1]=='9901' else 'AbyssV018'
+    project = 'AbyssV020' if version[1] in ('10001','10002') else 'AbyssV019' if version[1]=='9901' else 'AbyssV018'
     root = dest / (project + '_' + tag)
     assert not root.exists() and not any(p.is_symlink() or p.is_junction()
                                         for p in base.rglob('*'))

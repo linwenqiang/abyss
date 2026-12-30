@@ -18,8 +18,8 @@ MIX='6fca116f-f66d-4f4e-8d5f-fe490db75f75'
 
 import biome
 if (FIELD.parent/'src/fusion_layout.lua').exists():
-    import fusion_assets
-    fusion_assets.install(chunks,MODELS)
+    import polished
+    polished.install(chunks,MODELS)
 elif biome.V: biome.install(chunks,MODELS)
 
 def mesh_data(name):
@@ -149,6 +149,6 @@ def verify(root,repo):
         assert set(slots)=={'tBaseMap','tNormalMap','tMixMap'}
         for slot,guid in slots.items():
             texture,=[i for i in items if i.findtext('GUID')==guid and i.findtext('Name').endswith(slot)]
-            size=chunks.texture(name,{'tBaseMap':'d','tNormalMap':'n','tMixMap':'m'}[slot]).width
-            assert struct.unpack_from('<HH',file(texture,'texture').read_bytes(),12)==(size,size)
+            size=chunks.texture(name,{'tBaseMap':'d','tNormalMap':'n','tMixMap':'m'}[slot]).size
+            assert struct.unpack_from('<HH',file(texture,'texture').read_bytes(),12)==size
         print('PASS',name,mid,n//3,'triangles, T4H_B4H and three PBR slots')
