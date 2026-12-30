@@ -12,7 +12,7 @@ vision=here/'private'/('runner'+tag)
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
-src=here/'private'/(('AbyssV021_' if proof['release']=='10005' else 'AbyssV020_' if proof['release'] in ('10001','10002') else 'AbyssV019_' if proof['release']=='9901' else 'AbyssV018_')+tag)
+src=here/'private'/(('AbyssV021_' if proof['release']=='10006' else 'AbyssV020_' if proof['release'] in ('10001','10002') else 'AbyssV019_' if proof['release']=='9901' else 'AbyssV018_')+tag)
 assert proof['scene'] in ('skins_scene.lua','range_scene.lua','visibility_scene.lua','steady_scene.lua','wide_scene.lua','high_scene.lua','fusion_scene.lua','tour_scene.lua','contrast_scene.lua','crowd_scene.lua','hit_scene.lua','drag_scene.lua','grid_scene.lua','home_scene.lua','model_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','biomes_scene.lua','ecology_scene.lua','bench_scene.lua','pan_scene.lua','swing_scene.lua')
 if proof['scene'] in LIVE:
     assert proof['frame_sha256']==digest(here/'private_frame.lua')

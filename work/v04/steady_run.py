@@ -16,7 +16,7 @@ def capture(seed,tag,mode):
     p=W/'private'
     original=p/('AbyssV021_'+seed)
     proof=json.loads((p/(seed+'.json')).read_bytes())
-    assert proof['release']=='10005'
+    assert proof['release']=='10006'
     mp=original/MAP
     gmp,=mp.glob('*.gmp')
     assert sha(gmp.read_bytes())==proof['gmp']

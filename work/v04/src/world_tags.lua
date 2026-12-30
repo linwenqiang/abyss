@@ -3,9 +3,15 @@ local M={}
 local ANCHOR='f134a467-960c-4a02-93f4-52348ac6773e'
 local SITE='7e9e7d53-9267-44de-9024-ef9a103d07c2'
 function M.open(player,point,unit)
-    local scene=unit and y3.scene_ui.create_scene_ui_at_player_unit_socket(ANCHOR,player,unit,'origin',20000,false)
-        or y3.scene_ui.create_scene_ui_at_point(ANCHOR,point,20000,0)
-    local root=assert(scene:get_ui_comp_in_scene_ui(player,'Pivot'))
+    local scene
+    if unit then
+        scene=assert(y3.scene_ui.create_scene_ui_at_player_unit_socket(ANCHOR,player,unit,'origin',20000,false),
+            'missing unit socket SceneUI')
+    else
+        scene=assert(y3.scene_ui.create_scene_ui_at_point(ANCHOR,point,20000,0))
+    end
+    local root=scene:get_ui_comp_in_scene_ui(player,'Pivot')
+    if not root then scene:remove_scene_ui();error('missing SceneUI Pivot') end
     root:set_intercepts_operations(false)
     return {scene=scene,root=root}
 end

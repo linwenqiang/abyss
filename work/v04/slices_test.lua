@@ -255,7 +255,7 @@ do
     health.hide()
 end
 
--- 开拓者贴身维修，两座带模因的受损构筑与英雄投影近乎重合，实测控件边缘必须分离。
+-- 同一点的两座构筑不能互相推离，附属提示仍需避让。
 do
     local ww,hh=y3.ui.get_window_width(),y3.ui.get_window_height()
     local geometry=require 'battle_layout'
@@ -271,9 +271,8 @@ do
     local bars={}
     for _,n in pairs(uiPool) do
         if visible(n) and n.v4image and n.v4image._img==art.hp_track.id and n._w>70*scale then
-            for _,b in ipairs(bars) do
-                assert(n._x+n._w<=b._x or n._x>=b._x+b._w or n._y+n._h<=b._y or n._y>=b._y+b._h,'overlapping allied bars')
-            end
+            assert(math.abs(n._x+43*scale-ww*540/hh)<.01,'bar shifted horizontally')
+            assert(math.abs(n._y-586)<.01 or math.abs(n._y-538)<.01,'bar shifted vertically')
             bars[#bars+1]=n
         end
     end

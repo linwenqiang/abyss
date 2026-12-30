@@ -48,7 +48,7 @@ function M.draw(player,parts,hero,time,step,enemies)
     if width<=0 or h<=0 then M.hide();return end
     local root=y3.ui.get_ui(player,'CommandHUD')
     local pool,labels,drawn,shown=pool,labels,drawn,shown
-    for _,c in pairs(cards) do c.seen,c.draw=false,false end
+    for _,c in pairs(cards) do c.seen=false end
     local scale=layout.scale(width,h)
     local used,count=0,0
     local span,high=width*1080/h/scale,1080/scale
@@ -122,19 +122,31 @@ function M.draw(player,parts,hero,time,step,enemies)
         if label.v4text~=value then label:set_text(value);label.v4text=value end
     end
     local dense=enemies and #enemies>12
-    local function draw(w,p,offset,hp,maxHp,show,unit,ground)
-        local existing=cards[w]
-        if existing then existing.seen=true end
-        local x,y=y3.game.world_pos_to_camera_pos(p)
-        if not x or not y or x<0 or x>width or y<=0 or y>=h then return end
-        if unit then
-            hp,maxHp=unit:get_hp(),unit:get_attr('最大生命')
+    -- Local offsets in the same 1080 design space as the native Pivot.
+    -- A ground projection is only a read-only occupancy hint for secondary text.
+    local function draw(w,p,offset,hp,maxHp,show,unit)
+        local card=cards[w]
+        if card and card.unit~=unit then tags.close(card);cards[w]=nil;card=nil end
+        if y3.scene_ui then
+            if not card then
+                card=tags.open(player,p,unit)
+                cards[w]=card
+                card.unit=unit
+                card.pool,card.labels,card.drawn,card.shown={},{},0,0
+                card.root:set_visible(true)
+            end
+            card.seen=true
+            root,pool,labels,drawn,shown=card.root,card.pool,card.labels,card.drawn,card.shown
+            used,count=0,0
         end
+        local ax,ay=y3.game.world_pos_to_camera_pos(p)
+        local inside=ax and ay and ax>=0 and ax<=width and ay>=0 and ay<=h
+        if not inside and not card then return end
+        if unit then hp,maxHp=unit:get_hp(),unit:get_attr('最大生命') end
         local short=dense and w.enemy and not w.boss
         local bar=short and 60 or 86
-        x,y=x*1080/h/scale-bar/2,(y*1080/h+offset)/scale
-        -- 世界悬浮卡与采集飘字还要给开拓者本体留出空间。
-        local heroX,heroY=x+bar/2,y-offset/scale
+        local x,y=-bar/2,offset/scale
+        if inside then ax,ay=ax*1080/h/scale,ay*1080/h/scale end
         local n=meme.count(w)
         local label=show and w~=meme.hero and (not w.enemy or w.core or n>0 and not short)
         local badge=w.badgeOffset or -5
@@ -149,32 +161,12 @@ function M.draw(player,parts,hero,time,step,enemies)
             end
         end
         if w.job then low,right=-24,math.max(right,134) end
-        -- 建筑先占稳定位置，贴身开拓者、首领、精英和普通怪依次就近避让。
-        local l,b=placed.place(x+left,y+low,right-left,high-low,nil,w)
-        if not l then return end
-        x,y=l-left,b-low
-        if w==meme.hero then placed.reserve(heroX-41,heroY-23,82,23+offset/scale) end
-        local card
-        if y3.scene_ui then
-            -- The engine owns translation. Only the layout displacement and the
-            -- projected model height are applied in local UI coordinates.
-            local anchor=ground or (unit and p) or y3.point.create(w.x,w.y)
-            local ax,ay=heroX,heroY
-            if ground or not unit then
-                ax,ay=y3.game.world_pos_to_camera_pos(anchor)
-                if not ax or not ay then return end
-                ax,ay=ax*1080/h/scale,ay*1080/h/scale
-            end
-            card=cards[w]
-            if not card then
-                card=tags.open(player,anchor,unit)
-                cards[w]=card
-                card.pool,card.labels,card.drawn,card.shown={},{},0,0
-            end
-            card.seen,card.draw=true,true
-            root,pool,labels,drawn,shown=card.root,card.pool,card.labels,card.drawn,card.shown
-            used,count=0,0
-            x,y=x-ax,y-ay
+        if inside then
+            local l,b=ax+x+left,ay+y+low
+            if label and placed.overlap(l,b,right-left,high-low)>0 then label=false end
+            placed.pin(l,b,right-left,high-low)
+            if w==meme.hero then placed.pin(ax-41,ay-23,82,23+y) end
+            if not card then x,y=x+ax,y+ay end
         end
         if label then
             text(x+bar/2,y+12,w.completedUntil and time<w.completedUntil and '完工 100%' or w.form and require('research').forms[w.form] or w.core and '聚集核' or w.enemy and (n>3 and ('精英 · %d 枚'):format(n) or meme.role(w)) or ('%g/%g'):format(hp,maxHp))
@@ -214,27 +206,18 @@ function M.draw(player,parts,hero,time,step,enemies)
     for _,w in ipairs(parts) do
         local show=w.completedUntil and time<w.completedUntil or w.form~=nil or rules.showHealth or w.hp<w.maxHp
         if w.hp>0 and (show or meme.count(w)>0 or w.job) then
-            local z=w.spec and w.spec.sizeCm and w.spec.sizeCm[3] or 124
-            if w.spec and w.spec.scale then z=z*w.spec.scale/2 end
-            draw(w,y3.point.create(w.x,w.y,z),26,w.hp,w.maxHp,show)
+            w.healthPoint=w.healthPoint or y3.point.create(w.x,w.y)
+            draw(w,w.healthPoint,46,w.hp,w.maxHp,show)
         elseif w.hp==w.maxHp then
             history[w]={tail=1,time=time}
         end
     end
-    if hero then draw(meme.hero,hero:get_point(),106,nil,nil,true,hero) end
-    local groups={{},{},{}}
+    if hero then draw(meme.hero,hero:get_point(),78,nil,nil,true,hero) end
     local tide=require 'tide'
     for _,u in ipairs(enemies or {}) do
         local k=tide.get(u)
         if k and u:is_exist() and u:is_alive() then
-            local list=groups[k.boss and 1 or meme.count(k)>0 and 2 or 3]
-            list[#list+1]=u
-        end
-    end
-    for _,list in ipairs(groups) do
-        for _,u in ipairs(list) do
-            local k,p=tide.get(u),u:get_point()
-            draw(k,y3.point.create(p:get_x(),p:get_y(),p:get_z()+k.top),k.barOffset,nil,nil,true,u,p)
+            draw(k,u:get_point(),k.healthOffset or 54,nil,nil,true,u)
         end
     end
     if y3.scene_ui then
@@ -242,9 +225,6 @@ function M.draw(player,parts,hero,time,step,enemies)
             if not c.seen then
                 tags.close(c)
                 cards[key]=nil
-            elseif c.visible~=c.draw then
-                c.root:set_visible(c.draw)
-                c.visible=c.draw
             end
         end
     else M.hide(used,count) end

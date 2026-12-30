@@ -106,6 +106,11 @@ function M.new(width,height,memory)
         end
         return accept(X,Y)
     end
-    return {reserve=reserve,place=place,overlap=overlap}
+    -- A fixed bar is an obstacle for captions, never a placement request.
+    local function pin(x,y,w,h)
+        firstLabel=firstLabel or #boxes+1
+        reserve(x,y,w,h)
+    end
+    return {reserve=reserve,pin=pin,place=place,overlap=overlap}
 end
 return M

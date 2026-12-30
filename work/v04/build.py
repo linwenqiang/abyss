@@ -242,7 +242,7 @@ def build(outputs, tag, scene=None, queue=False, scratch=None):
     for name, data in files.items():
         check.no_qa(name, data)
     dest = scratch or W / ('private' if scene else 'stage')
-    project = 'AbyssV021' if version[1]=='10005' else 'AbyssV020' if version[1] in ('10001','10002') else 'AbyssV019' if version[1]=='9901' else 'AbyssV018'
+    project = 'AbyssV021' if version[1]=='10006' else 'AbyssV020' if version[1] in ('10001','10002') else 'AbyssV019' if version[1]=='9901' else 'AbyssV018'
     root = dest / (project + '_' + tag)
     assert not root.exists() and not any(p.is_symlink() or p.is_junction()
                                         for p in base.rglob('*'))

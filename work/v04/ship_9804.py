@@ -13,10 +13,10 @@ from evidence import sha
 from verify_9201 import HERE, ROOT, shell
 def configure(tag):
     global TAG, LABEL, CODE, REPORT, VISION, VERSION, PROJECT, SHORTCUT, BOOT
-    assert tag in ('9804','9901','10005')
+    assert tag in ('9804','9901','10006')
     TAG=tag
     LABEL,title,BOOT=('V0.19','打击同步','V0.19') if tag=='9901' else ('V0.18','建造师War3模型占位','V0.18.3')
-    if tag=='10005':LABEL,title,BOOT='V0.21','全景稳字与深渊石基座','V0.21'
+    if tag=='10006':LABEL,title,BOOT='V0.21','稳血稳字全景版','V0.21'
     CODE=LABEL.replace('.','')
     REPORT=ROOT/f'outputs/{LABEL}/验真/{TAG}'
     VISION=HERE/f'private/vision{TAG}'
@@ -56,7 +56,7 @@ $l | Select-Object TargetPath,WorkingDirectory,IconLocation,WindowStyle,Descript
 
 def package(base,source):
     import gate_9804
-    if TAG=='10005':
+    if TAG=='10006':
         checks=json.loads((REPORT/'offline/checks.json').read_bytes())
         assert len(checks)==23 and not any(checks.values())
         assert gate_9804.inputs()==json.loads((REPORT/'offline/inputs.json').read_bytes())
@@ -96,7 +96,7 @@ def check(base):
     proof=json.loads((native/'build.json').read_bytes())
     assert proof['wav']=={p.name:sha(p) for p in (native/'samples').glob('*.wav')}=={p.name:sha(p) for p in (HERE/'samples').glob('*.wav')}
     # The preview and placed skins must all use the same shipped geometry.
-    if TAG=='10005':
+    if TAG=='10006':
         import hashlib,field_assets
         digest=hashlib.sha256(field_assets.mesh_data('CrystalSocket')).hexdigest()
         assert len(proof['wav'])==40
@@ -104,7 +104,7 @@ def check(base):
     assert list(proof['monsters'].values()).count(digest)==3
     assert proof['release']==TAG and 'scene' not in proof and 'prefix' not in proof
     assert sha(native/'CampMix.cs')==proof['mix']==sha(HERE/'CampMix.cs')
-    assert len(proof['textures'])==(64 if TAG=='10005' else 63)
+    assert len(proof['textures'])==(64 if TAG=='10006' else 63)
     mp=project/'maps/EntryMap'
     gmp,=mp.glob('*.gmp')
     assert gmp.stem=='128806564327450019242886388006699687737' and sha(gmp)==proof['gmp']
@@ -206,7 +206,7 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--outputs',type=Path,default=ROOT.parent/'outputs')
     parser.add_argument('action',choices=('package','check','smoke','rehearse'))
-    parser.add_argument('--tag',choices=('9804','9901','10005'),default='9804')
+    parser.add_argument('--tag',choices=('9804','9901','10006'),default='9804')
     args=parser.parse_args()
     configure(args.tag)
     rehearsal=args.action=='rehearse'
