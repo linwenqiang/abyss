@@ -130,7 +130,8 @@ def verify(root,repo):
         if name.startswith('Distant'):
             assert n==24
             for x,h,z,u,v in struct.iter_unpack('<3f4x2f',data[2*n:26*n]):
-                assert abs(h-.006)<1e-6 and abs(x/64+.5-u)<1e-6 and abs(.5-z/64-v)<1e-6
+                assert abs(x) in (14.5,40) and abs(z) in (14.5,40)
+                assert abs(h-.006)<1e-6 and abs(x*12/1024+.5-u)<1e-6 and abs(.5-z*12/1024-v)<1e-6
         if name=='Tile' or name in chunks.tiles:
             assert n==96 if name=='Tile' else n>=6
             for x,h,z,u,v in struct.iter_unpack('<3f4x2f',data[2*n:26*n]):
