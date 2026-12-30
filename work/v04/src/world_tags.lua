@@ -10,8 +10,9 @@ function M.open(player,point,unit)
     else
         scene=assert(y3.scene_ui.create_scene_ui_at_point(ANCHOR,point,20000,0))
     end
-    local root=scene:get_ui_comp_in_scene_ui(player,'Pivot')
-    if not root then scene:remove_scene_ui();error('missing SceneUI Pivot') end
+    assert(scene.handle,'invalid SceneUI handle')
+    local ok,root=pcall(scene.get_ui_comp_in_scene_ui,scene,player,'Pivot')
+    if not ok or not root then scene:remove_scene_ui();error('missing SceneUI Pivot') end
     root:set_intercepts_operations(false)
     return {scene=scene,root=root}
 end

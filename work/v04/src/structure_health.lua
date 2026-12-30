@@ -10,11 +10,13 @@ local history=setmetatable({},{__mode='k'})
 local offsets=setmetatable({},{__mode='k'})
 local tags=require 'world_tags'
 local cards={}
+local retry=setmetatable({},{__mode='k'})
 local M={}
 
 function M.hide(used,count)
     if not used then
         for key,c in pairs(cards) do tags.close(c);cards[key]=nil end
+        retry=setmetatable({},{__mode='k'})
     end
     for i=(count or 0)+1,shown do labels[i]:set_visible(false) end
     for i=(used or 0)+1,drawn do pool[i]:set_visible(false) end
@@ -129,7 +131,15 @@ function M.draw(player,parts,hero,time,step,enemies)
         if card and card.unit~=unit then tags.close(card);cards[w]=nil;card=nil end
         if y3.scene_ui then
             if not card then
-                card=tags.open(player,p,unit)
+                if retry[w] and time<retry[w] then return end
+                local ok,result=pcall(tags.open,player,p,unit)
+                if not ok then
+                    if not retry[w] then print('[health] SceneUI attach failed',unit or w.kind,result) end
+                    retry[w]=time+1
+                    return
+                end
+                retry[w]=nil
+                card=result
                 cards[w]=card
                 card.unit=unit
                 card.pool,card.labels,card.drawn,card.shown={},{},0,0
