@@ -5,6 +5,8 @@ here=Path(__file__).resolve().parent
 root=Path(sys.argv[1])
 lua=next((Path.home()/'.vscode/extensions').glob('actboy168.lua-debug-*/runtime/win32-x64/lua54/lua.exe'))
 cases=[root/'outputs/Y3-Abyss-Demo0332/Abyss0332/maps/EntryMap/script',root/'outputs/V0.3/Y3-Abyss-V03/Native-6612/AbyssV03_6612/maps/EntryMap/script',here/'src']
+fixture=here/'private/legacy/outputs/Y3-Abyss-Demo0332/Abyss0332/maps/EntryMap/script'
+if (fixture/'camera02.lua').exists():cases[0]=fixture
 def extract(path):
     s=(path/'camera02.lua').read_text(encoding='utf8')
     speeds=next(line for line in s.splitlines() if 'local speeds=' in line)
