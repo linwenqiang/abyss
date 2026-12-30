@@ -118,7 +118,7 @@ end
         replace('camera02.lua','if t>=20 and t<20.5', '''if t>=29 and t<29.21 then return .994,.5 end
     if t>=0 then return .5,.5 end
     if t>=20 and t<20.5''')
-    if scene.name in ('skins_scene.lua','range_scene.lua','visibility_scene.lua','steady_scene.lua','wide_scene.lua','fusion_scene.lua','tour_scene.lua','contrast_scene.lua','crowd_scene.lua','hit_scene.lua','drag_scene.lua','model_scene.lua','home_scene.lua','grid_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','pan_scene.lua','biomes_scene.lua','swing_scene.lua'):
+    if scene.name in ('plate_scene.lua','skins_scene.lua','range_scene.lua','visibility_scene.lua','steady_scene.lua','wide_scene.lua','fusion_scene.lua','tour_scene.lua','contrast_scene.lua','crowd_scene.lua','hit_scene.lua','drag_scene.lua','model_scene.lua','home_scene.lua','grid_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','pan_scene.lua','biomes_scene.lua','swing_scene.lua'):
         # An inactive desktop has no player pointer. Do not hover passing objects.
         replace('main.lua','local ok, pt = pcall(explorer.player.get_mouse_pos, explorer.player)','local ok, pt=true,nil')
     if scene.name=='natural_scene.lua':
@@ -187,7 +187,7 @@ return M
         old=scene.read_bytes()
         assert old.count(b'4200')==3 and files['main.lua'].endswith(old)
         files['main.lua']=files['main.lua'][:-len(old)]+old.replace(b'4200',b'5500')
-    if scene.name=='visibility_scene.lua':
+    if scene.name in ('plate_scene.lua','visibility_scene.lua'):
         assert manifest['seed'] in (17,1798621063)
         replace('main.lua','PROBE_SEED',str(manifest['seed']))
         if not manifest['anchors']:

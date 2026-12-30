@@ -9,7 +9,7 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 def capture(seed,tag,mode):
-    trial=mode.startswith('view-')
+    trial=mode.startswith(('view-','plate-'))
     assert trial or mode in ('skins','range','before','after','4200','5500')
     assert __debug__ and tag.isdecimal() and seed.isdecimal()
     os.environ['ABYSS_TEST_SILENT']='1'
@@ -32,7 +32,7 @@ def capture(seed,tag,mode):
     scene='steady_scene.lua' if mode in ('before','after') else 'bench_scene.lua'
     if mode in ('range','skins'): scene=mode+'_scene.lua'
     if trial:
-        scene='visibility_scene.lua'
+        scene='plate_scene.lua' if mode.startswith('plate-') else 'visibility_scene.lua'
         _,zoom,world,anchors=mode.split('-')
         assert zoom in ('4200','5500') and anchors in ('on','off')
         proof.update(seed=int(world),anchors=anchors=='on')
