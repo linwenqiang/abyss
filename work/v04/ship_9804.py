@@ -114,13 +114,14 @@ def check(base):
     return proof,info
 
 
-def smoke(base,proof,info,dest,launcher_only=False):
+def smoke(base,proof,info,dest,launcher_only=False,early_capture=None):
     VISION.mkdir(parents=True,exist_ok=True)
     for name in ['Private30.cs','Window.cs','Probe.csproj']:
         text=(HERE.parent/'y3-vision'/name).read_text('utf8')
         from mix_guard import instrument
         from silent_guard import silent
         text=silent(name,instrument(VISION,name,text))
+        if early_capture:text=early_capture(name,text)
         (VISION/name).write_text(text.replace('wood=8 wave=1 prep=24','wood=8 ecology=').replace('prep=24','ecology').replace('9305',TAG).replace('V0.13',LABEL).replace('V013',CODE),'utf8')
     subprocess.run(['dotnet','build','Probe.csproj','-c','Release','-o','bin/app','-p:NuGetAudit=false'],cwd=VISION,check=True)
     native=base/VERSION
