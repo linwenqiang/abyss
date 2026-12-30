@@ -165,7 +165,7 @@ def check_scene(proof,log):
             r'NATURAL_LEDGER opening=8 ore=(\d+) auto=(\d+) hand=(\d+) construction=(\d+) expansion=(\d+) balance=(\d+)',log).groups())
         assert ore>0 and ore%2==0 and auto>0 and slots==68 and 8+ore+auto+hand-cost-slots==left
     elif proof['scene']=='living_scene.lua':
-        assert 'ISOLATED_COMPLETE LIVING' in log and 'LIVING_BEGIN distance=4200' in log and 'LIVING_END' in log
+        assert 'ISOLATED_COMPLETE LIVING' in log and 'LIVING_BEGIN distance=5500' in log and 'LIVING_END' in log
         assert '[Grove] AUTO +1' in log
     elif proof['scene']=='stress_scene.lua':
         assert 'ISOLATED_COMPLETE STRESS 9' in log and '[error]' not in log
@@ -210,7 +210,7 @@ def check_scene(proof,log):
         assert [(r['mode'],r['count']) for r in fields(log,'SIX_RETURN ')]==[
             ('demolished','6'),('destroyed','6')]
         assert int(re.search(r'GUIDE end=(\d+)',log)[1])>1
-        for marker in ('GUIDE return=对局','F8_DISTANCE current=3300 restart=4200',
+        for marker in ('GUIDE return=对局','F8_DISTANCE current=4600 restart=5500',
                        'ESCAPE edit=cancel panel=fold preview=cancel','ESCAPE edit=cancel panel=fold inventory=cancel',
                        'lethal=true','RAID_CORPSE references=0 poses=1 loot=1','RAID_REAP poses=0 loot=1',
                        'LIFECYCLE_CLEAN actors=0 structures=0 trees=14 marks=20 wood=8'):
@@ -219,12 +219,12 @@ def check_scene(proof,log):
         widths=re.findall(r'ZOOM_PROBE shot=(\d+) command=(\d+) raw=(\d+) span=([\d.]+) measured=([\d.]+)',log)
         assert [int(n) for n,*_ in widths]==[1,10,11,12],widths
         for n,requested,raw,pixels,measured in widths:
-            want=3300 if int(n) in (10,11) else 4200
-            assert int(requested)==want and want//100-1<=int(raw)<=want//100
-            assert abs(4200*float(widths[0][3])/float(pixels)-want)<12 and abs(float(measured)-want)<12
+            want=4600 if int(n)==10 else 5500
+            assert int(requested)==want and int(raw)==int(want*2650/4200+.5)//100
+            assert abs(5500*float(widths[0][3])/float(pixels)-want)<12 and abs(float(measured)-want)<12
         for marker in ('MODEL_UNAVAILABLE','MODEL_RETRY','HUD_ERROR','[error]','WALL_ERROR'):
             assert marker not in log,marker
-        for marker in ('CENTER round=','WHEEL distance=3300','UNBLOCKED cancel','RECEIPTS repair=69 refund=1','HOVER rich=48'):
+        for marker in ('CENTER round=','WHEEL distance=4600','UNBLOCKED cancel','RECEIPTS repair=69 refund=1','HOVER rich=48'):
             assert marker in log,marker
     if proof['scene']=='world_scene.lua':
         assert '[error]' not in log and 'FORCED_POINT' not in log

@@ -1,5 +1,8 @@
 """One exclusive private launch, with a durable report input outside the game."""
 import os
+import re
+import subprocess
+import sys
 import shutil
 import stat
 import uuid
@@ -11,11 +14,12 @@ PRIVATE = HERE / "private"
 EVIDENCE = HERE.parents[1] / "outputs/private-evidence"
 
 
-def captures(pattern):
-    for root in (EVIDENCE, PRIVATE):
+def captures(pattern, here=None):
+    local = here / "private" if here else PRIVATE
+    for root in (EVIDENCE, local):
         for item in root.glob(pattern):
             folder = item.parent if item.name == "proof.json" else item
-            if root == PRIVATE or (folder / ".complete").is_file():
+            if root == local or (folder / ".complete").is_file():
                 yield item
 
 
@@ -81,3 +85,21 @@ def private_run(prefix="", smoke=False):
                 if completed:
                     (dest / ".complete").touch(exist_ok=False)
             shutil.rmtree(folder)
+
+def evidence_path(name, here=HERE):
+    """Resolve an archived capture or a still-owned caller session."""
+    if not re.fullmatch(r"p0_[A-Za-z0-9_-]+", name):
+        raise ValueError(name)
+    saved = here.parents[1] / "outputs/private-evidence" / name
+    return saved if (saved / ".complete").is_file() else here / "private" / name
+
+
+def capture_session(tag, here=HERE, env=None):
+    """Use the child receipt, never the difference of two directory snapshots."""
+    result = subprocess.run([sys.executable, "-B", "capture_9804.py", tag],
+                            cwd=here, env=env, stdout=subprocess.PIPE)
+    print(result.stdout.decode("utf8", errors="replace"), end="", flush=True)
+    result.check_returncode()
+    ident, = [line.removeprefix(b"CAPTURE_ID=").decode("ascii")
+              for line in result.stdout.splitlines() if line.startswith(b"CAPTURE_ID=")]
+    return evidence_path(ident, here)

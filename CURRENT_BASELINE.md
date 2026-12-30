@@ -1,5 +1,6 @@
-- 唯一主分支：`main`　[文件与版本管理规范](Mono/规范/文件与版本管理规范.md)
-- 最新已验收：`29bfeea0f1c422e078cf0775e75c30dd7678ff6d` · V0.19 打击同步（普通塔直线光束抵达时扣血，取消撤线，破绽受击保留青边）
-- 封包源：`1b5ee72c5efb2ee20942ce3a35cf1a355d3993da` · [三项实证研究笔记](docs/research/2026-12-29-visual-hitfeel-monster-ui.md)
-- 最新可玩：Native-9901 · [双击试玩](outputs/开始试玩-V0.19打击同步.lnk)
-- GMP SHA-256：`a1cf9bd90db9c6040d7c315d27ba5c139dc07b8e66bd6d6663cc33f70e179687`
+- 唯一主分支为 `main`　[文件与版本管理规范](Mono/规范/文件与版本管理规范.md)
+- 最新可玩版本为 V0.20 高精三生态大世界 Native-10002 · [双击试玩](outputs/开始试玩-V0.20高精三生态大世界.lnk)
+- 封包源 `01530e5f7e9033062734fef1b844aaf4e851e4c4` · [三项实证研究笔记](docs/research/2026-12-29-visual-hitfeel-monster-ui.md)
+- 候选验收提交 `a46e340dd79cc296aa79357a4137740fff958eaa` · 生产复验提交 `a342d505bcf1d136f48ee31296f2396acd6e25de` · [发布验收](outputs/V0.20/验真/10002/release5500/发布验收.md)
+- GMP SHA-256 为 `a249ed92cd26bffada50e245b5d28d1d5347a152d2d9d108e4a6a121136f8f96`
+- 无档默认 5500，滚轮范围 1800–5500。冷启采样未见旧界面。上一候选 5500 的两轮 P95 均超过 50 ms，本次重封未重测性能。

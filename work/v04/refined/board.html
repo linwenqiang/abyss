@@ -1,0 +1,66 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>来自深渊 · 三区连成一张地图</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080f16;color:#dbe8ee;font:16px/1.75 system-ui,"Microsoft Yahei",sans-serif}main{width:min(94%,1380px);margin:auto}header,nav,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}header{padding:26px 0;border-bottom:1px solid #283945}header b,small{color:#80d7ce;letter-spacing:.14em;font:600 14px/1.5 monospace}a{color:#9adfd7;text-underline-offset:4px}h1,h2{line-height:1.2;margin:20px 0 16px}h1{font-size:clamp(34px,5.2vw,72px);font-weight:600;letter-spacing:.025em}h2{font-size:clamp(24px,3vw,36px)}p{color:#a6b9c7;margin:10px 0 18px}section{padding:40px 0;border-bottom:1px solid #253541}video,img{width:100%;display:block}video,.compare{background:#02070a;aspect-ratio:16/9;border-radius:9px;overflow:hidden;position:relative}.compare img,.compare input{position:absolute;inset:0;height:100%;margin:0;width:100%}.compare #before{clip-path:inset(0 50% 0 0)}#line{position:absolute;left:50%;top:0;height:100%;width:2px;background:white}#line:after{content:"‹  ›";color:#162332;background:white;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border-radius:24px;padding:2px 9px;white-space:pre;font-weight:bold}.compare input{opacity:0;cursor:ew-resize}.compare:focus-within{outline:2px solid #92dcd7}.tag{position:absolute;top:10px;padding:5px 14px;background:#07121bd9;font-size:13px;border-radius:4px}.opts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}button,select{font:inherit;background:#111e29;color:#bdd1df;border:1px solid #334856;padding:7px 16px;border-radius:6px;cursor:pointer}button:hover,button.on{background:#a3e4db;color:#06111c}figure{margin:0}figcaption{font-size:14px;color:#aec1ce;padding:7px 0 16px}.cards,.feet{display:grid;gap:12px;grid-template-columns:repeat(3,1fr)}.feet{grid-template-columns:repeat(5,1fr)}figure img{border-radius:6px}.zone{margin-top:24px;font-size:20px;color:#f3cf94}.scroll{overflow:auto}table{font-variant-numeric:tabular-nums;width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;padding:12px 18px;border-bottom:1px solid #273a48}th:first-child,td:first-child{text-align:left}th{font-weight:400;color:#96afc1}td{color:#c1e4df}code{overflow-wrap:anywhere;color:#bacbd4}footer{padding:30px 0 80px}strong{color:#eecd91}@media(max-width:750px){.feet,.cards{grid-template-columns:repeat(2,1fr)}section{padding:24px 0}th,td{padding:8px}}
+</style><main>
+<header><b>来自深渊　／　V0.20</b><nav><a href="#compare">实机对照</a><a href="#lens">八向视距</a><a href="#first">冷启动</a><a href="#foot">资源接地</a><a href="#perf">性能与验收</a></nav></header>
+<section><small>NATIVE 10002　·　Y3　/　2560 × 1440</small><h1>深渊近景与远望</h1>
+<p>从营地火光出发，穿过西部裂晶与南部菌林，沿东侧沉殿折返战场。<strong>15 秒连续实录</strong>，全程共用一套雾色、光照与曝光。</p>
+<video muted controls playsinline preload="auto" poster="@REV/e1.jpg" src="roam_10002.mp4"></video>
+<div class="row"><p>营地　→　晶窟　→　苔石林　→　沉渊圣殿　→　营地</p><a href="roam_10002.mp4">打开原片 ↗</a></div>
+<div class="cards" id="cards"></div></section>
+<section id="compare"><small>01　/　同机同位</small><div class="row"><h2>从 9901 到 10002</h2><select id="source" aria-label="采集来源"><option value="e">引擎原图</option><option value="w">私桌窗口原图</option></select></div>
+<p>选择机位后拖动分界线。9901 复用同机种子 17 的归档原图。两侧均保留 HUD，战斗时序可能相差数帧。点击下方九个机位可切换为 4200 与 5500 对照。</p>
+<div class="opts" id="tabs"></div>
+<div class="compare"><img id="after" alt="融合版"><img id="before" alt="原版"><span class="tag" style="left:10px">9901</span><span class="tag" style="right:10px">10002</span><div id="line"></div><input type="range" min="0" max="100" value="50" aria-label="原版占比" id="split"></div>
+<div class="row"><a id="old" target="_blank">9901 原图</a><a id="newer" target="_blank">10002 原图</a></div></section>
+<section><small>01A　/　原始像素</small><h2>菌褶、孢子与岩体</h2>
+<p>左侧 9901，右侧 10002。下图从 2K 原帧同位裁出 672 × 420 像素，点击打开完整场景。Veil、Dew、Fronds 和 Crags 均按完整部件分组，全量保留原始面数和纹理分辨率。</p><div id="detail"></div></section>
+<section id="lens"><small>01B　/　镜头边界</small><h2>从营地看到八方</h2>
+<p>选择下方任一方位，回到上方滑杆比较默认 4200 与最高 5500。营地以英雄为中心，外圈坐标到达 ±5000。<a href="@REV/wide-e10.png">查看高视距 F8 调试台</a></p><div id="nine" class="cards"></div></section>
+<section id="first"><small>01C　/　冷启动</small><h2>从加载画面到自定义界面</h2>
+<p>@COLD</p><img id="still" alt="冷启私桌采样" style="max-width:960px;margin:auto">
+<div class="row"><button onclick="step(-1)">上一帧</button><strong id="ms"></strong><button onclick="step(1)">下一帧</button></div>
+<input style="width:100%;accent-color:#80d7ce" type="range" id="timeline" aria-label="启动时间轴" min="0" value="0"><div class="opts" id="raw"></div></section><section id="foot"><small>02　/　资源生命周期</small><h2>同一处树根与矿床</h2>
+<p>点击特写调出上方 2K 对照。隔离场景用吞噬接口耗尽资源，保留原有采空物。活木按计时再生，富矿沿用 9901 的一次性规则。</p><div id="feet"></div><details><summary>接地边缘调整前后 · 同位原像素</summary><img style="max-width:1080px" src="r4/contact-comparison.png" alt="上行为原始暗片，下行为渐窄外缘"><p>上排为保留的渐变暗片，下排为淘汰的渐窄三角片，点纹明显且三处暗差为负。依次为幽林活木、圣殿活木和圣殿富矿。</p></details></section>
+<section><small>03　/　亮度采样</small><h2>岩面与脚下暗差</h2><div class="scroll">@TABLE</div>
+<p>单位为 8 位亮度级。地岩差取同位 40 × 40 像素地面减岩面，接地暗差取前向邻地扇区减底座扇区。正数表示底座更暗。遮挡、材质与预警均会改变读数，须结合上方采空前后原图判断。</p>
+<div class="cards" id="bands"></div><p>@SEAMS　<a href="world.jpg">查看地表全图</a>　<a href="seams.json">采样明细</a></p></section>
+<section id="perf"><small>04　/　同机负载</small><h2>30 怪 × 480 逻辑帧</h2><p>逐轮要求 ≥ 29.8 Hz 且 P95 ≤ 50.0 ms。同一台机器分档测试。</p><div class="scroll">@PERF</div><p>@END</p><a href="验收10002.md">查看完整验收记录</a></section>
+<footer>GMP SHA-256　<code>@GMP</code></footer></main>
+<script>
+const $=id=>document.getElementById(id),rev='@REV',zones=['深渊晶窟','幽林苔石','沉渊圣殿'],views=[['营地',1],['西 · 晶窟',6],['南 · 苔林',7],['东 · 圣殿',4],['晶窟 / 苔林',12],['苔林 / 圣殿',13],['圣殿 / 晶窟',14],['北',5],['东北',8],['西北',9],['西南',10],['东南',11],['预警',2],['破绽',3]]
+let shot=1
+function show(i){zoom=0;shot=i;const path='/fusion-'+$('source').value+i+'.png';pair('control'+path,rev+path,'9901','10002');document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',Number(b.dataset.id)===i))}
+$('source').onchange=()=>{zoom?lens(zoom):show(shot);feet();gallery()}
+$('split').oninput=e=>{const v=e.target.value;$('line').style.left=v+'%';$('before').style.clipPath='inset(0 '+(100-v)+'% 0 0)'}
+$('tabs').innerHTML=views.map(([t,i])=>'<button data-id="'+i+'" onclick="show('+i+')">'+t+'</button>').join('')
+function card(i,t,path){return '<figure><a href="#compare" onclick="show('+i+')"><img loading="lazy" alt="'+t+'" src="'+rev+'/'+path+'"></a><figcaption>'+t+'</figcaption></figure>'}
+function feet(){$('feet').innerHTML=zones.map((z,j)=>'<div class="zone">'+z+'</div><div class="feet">'+[15+j*2,21+j*2,27+j,16+j*2,22+j*2].map((i,k)=>card(i,['活木','采空','再生','富矿','采空'][k],'foot-'+$('source').value+i+'.png')).join('')+'</div>').join('')}
+for(const [id,start] of [['cards',1],['bands',4]])$(id).innerHTML=views.slice(start,start+3).map(([t,i])=>card(i,t,'e'+i+'.jpg')).join('')
+const positions=['营地','东','北','西','南','东北','西北','西南','东南'],key=[1,4,5,6,7,8,9,10,11],frames=@FRAMES
+let zoom=0
+function pair(a,b,l,r){
+ $('before').src=$('old').href=a;$('after').src=$('newer').href=b;
+ const tags=document.querySelectorAll('.tag')
+ tags[0].textContent=l;tags[1].textContent=r;$('old').textContent=l+' 原图';$('newer').textContent=r+' 原图'
+}
+function lens(i){
+ zoom=i;const s=$('source').value
+ pair(rev+'/fusion-'+s+key[i-1]+'.png',rev+'/wide-'+s+i+'.png','4200 · '+positions[i-1],'5500 · '+positions[i-1])
+ document.querySelectorAll('#tabs button').forEach(b=>b.classList.remove('on'))
+}
+function gallery(){
+ const s=$('source').value
+ $('nine').innerHTML=positions.map((t,i)=>'<figure><a href="#compare" onclick="lens('+(i+1)+')"><img alt="'+t+'" src="'+rev+'/lens-'+s+(i+1)+'.jpg"></a><figcaption>'+t+' · 5500</figcaption></figure>').join('')
+ $('detail').innerHTML=views.slice(0,4).map(([t,i])=>'<h3>'+t+'</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">'+['control',rev].map(d=>'<a href="'+d+'/fusion-'+s+i+'.png"><img alt="'+t+'" src="'+d+'/detail-'+s+i+'.png"></a>').join('')+'</div>').join('')
+}
+$('timeline').max=frames.length-1
+function step(n){
+ const bar=$('timeline');bar.value=+bar.value+n;const [t,img]=frames[bar.value]
+ $('ms').textContent=t+' ms';$('still').src='cold/'+img
+}
+$('timeline').oninput=()=>step(0)
+$('raw').innerHTML=[0,100,250,500,750,1000,1500,2000].map(ms=>'<a href="cold/at'+ms+'.png">'+ms+' ms</a>').join(' ')
+gallery();step(0);show(1);feet()
+</script></html>

@@ -5,7 +5,8 @@ from pathlib import Path
 import shutil
 
 report=ROOT/'outputs/V0.18/验真/9804'
-source=ROOT.parent/'outputs'
+asset_root=ROOT if (ROOT/'outputs/V0.3/Y3-Abyss-V03/Native-6612').is_dir() else ROOT.parent
+source=asset_root/'outputs'
 sdk=source/'V0.3/Y3-Abyss-V03/Native-6612/AbyssV03_6612/maps/EntryMap/script'
 legacy=HERE/'private/legacy/管理/工程复验.py'
 lua=next((Path.home()/'.vscode/extensions').glob('actboy168.lua-debug-*/runtime/win32-x64/lua54/lua.exe'))
@@ -19,7 +20,7 @@ def prepare_legacy():
               'demo0322/audit','duel/review/probe.lua','v012/src','v012/build.py','v012/qa','v012/pack.cjs',
               'v012/questions.py','v012/play.txt')]
     for name in files:
-        path=ROOT.parent/name
+        path=asset_root/name
         dest=root/name
         dest.parent.mkdir(parents=True,exist_ok=True)
         if path.is_dir():
@@ -40,7 +41,7 @@ def offline(tag='9804',report=report):
     for test in ['slices_test','panel_test','edge_test','preferences','combat_tests','replay']:
         jobs[('L2-' if test in ('combat_tests','replay') else 'L1-')+test]=[*PY,HERE/(test+'.py'),*([source.parent] if test=='edge_test' else [] if test=='preferences' else [sdk])]
     jobs['L0']=[*PY,'build.py',tag,'--outputs',source,'--check']
-    os.environ['Y3_VERIFY_ARCHIVE']=str(ROOT.parent/'v12-y3-verify-system-rd/work/y3-verify/runs')
+    os.environ['Y3_VERIFY_ARCHIVE']=str(asset_root/'v12-y3-verify-system-rd/work/y3-verify/runs')
     for name in ('entity-pipeline','merge-gate','y3-verify'):
         jobs[name]=[*PY,'-m','unittest','discover','-s','work/'+name,'-p','test_*.py','-v']
     jobs['L1-b4']=[*PY,'-m','unittest','discover','-s','work/entity-pipeline/b4','-p','test_*.py','-v']

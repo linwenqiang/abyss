@@ -24,13 +24,13 @@ do
         assert(span>0)
         if i==1 then openingWidth=span end
         local applied,target=camera.zoomState()
-        local expected=(i==10 or i==11) and 3300 or 4200
-        local measured=4200*openingWidth/span
+        local expected=i==10 and 4600 or 5500
+        local measured=5500*openingWidth/span
         local raw=y3.camera.get_attr_integer('focus_distance')
         trace('ZOOM_PROBE shot=%d command=%d raw=%d span=%.3f measured=%.2f',i,applied,raw,span,measured)
         assert(applied==expected and target==expected)
         assert(math.abs(measured-expected)<12,'zoom projection mismatch')
-        assert(raw==expected/100 or raw==expected/100-1)
+        assert(raw==math.floor(math.floor(expected*2650/4200+.5)/100))
     end
     local function capture(i)
         at(.36,function()
@@ -88,7 +88,7 @@ do
     end)
     at(26.66,function()
         local z=camera.zoomState()
-        assert(z==3300)
+        assert(z==4600)
         trace('WHEEL distance=%d',z)
         camera.panTo(y3.point.create(-1175,175))
         capture(10)
@@ -103,7 +103,7 @@ do
         assert(math.abs(c:get_x()-q:get_x())<1 and math.abs(c:get_y()-q:get_y())<1)
         assert(math.abs(q:get_x()+260)>10,'expected the builder to move during repair')
         apply('game.restart')
-        assert(camera.zoomState()==4200 and wall.wood()==8)
+        assert(camera.zoomState()==5500 and wall.wood()==8)
         aimAt(-765,105);capture(12)
     end)
     at(35.64,function() trace('ISOLATED_COMPLETE F8') end)

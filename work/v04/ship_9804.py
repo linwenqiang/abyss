@@ -114,18 +114,23 @@ def check(base):
     return proof,info
 
 
-def smoke(base,proof,info,dest,launcher_only=False):
+def smoke(base,proof,info,dest,launcher_only=False,early_capture=None,session=None):
     VISION.mkdir(parents=True,exist_ok=True)
     for name in ['Private30.cs','Window.cs','Probe.csproj']:
         text=(HERE.parent/'y3-vision'/name).read_text('utf8')
         from mix_guard import instrument
         from silent_guard import silent
         text=silent(name,instrument(VISION,name,text))
+        if early_capture:text=early_capture(name,text)
         (VISION/name).write_text(text.replace('wood=8 wave=1 prep=24','wood=8 ecology=').replace('prep=24','ecology').replace('9305',TAG).replace('V0.13',LABEL).replace('V013',CODE),'utf8')
     subprocess.run(['dotnet','build','Probe.csproj','-c','Release','-o','bin/app','-p:NuGetAudit=false'],cwd=VISION,check=True)
     native=base/VERSION
+    from contextlib import nullcontext
     from private_run import private_run
-    with private_run(smoke=True) as (folder, evidence_dir):
+    # A caller-supplied session remains owned by the caller through filmstrip export.
+    scope = nullcontext((session, session)) if session is not None else private_run(smoke=not early_capture)
+    with scope as (folder, _):
+        assert folder.resolve().parent==(HERE/'private').resolve() and folder.name.startswith('p0_') and not any(folder.iterdir())
         print('Isolated launch copy',folder,flush=True)
         game=folder/PROJECT
         shutil.copytree(native/PROJECT,game,ignore=shutil.ignore_patterns('.log','abyss_quit_*.txt'))

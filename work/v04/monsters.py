@@ -48,18 +48,25 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def pinned_release():
+    # The production root owns outputs. Nested worktrees share its pinned archive.
+    folder = 'outputs/V0.17/Y3-Abyss-V017/Native-9704/AbyssV017_9704'
+    local = HERE.parents[1] / folder
+    return local if (local / REPO).is_file() else HERE.parents[2] / folder
+
+
 def source_entries(origin, mid):
     if (origin / REPO).is_file():
         return entries(origin)
     # The 9704 release retains all nine GUID records per package in one index.
-    release = HERE.parents[2] / 'outputs/V0.17/Y3-Abyss-V017/Native-9704/AbyssV017_9704'
+    release = pinned_release()
     assert digest(release / REPO) == 'bdb1f7238b65b4214ec09e6ea84d2dc4b7938b76efb1d1690ff2c42ab90aef02'
     return [e for e in entries(release) if e.findtext('Package') == f'custom_model/{mid}']
 
 
 def restore_assets():
     # Fresh worktrees omit the large V0.14 payload. Only accept exact pinned bytes.
-    release = HERE.parents[2] / 'outputs/V0.17/Y3-Abyss-V017/Native-9704/AbyssV017_9704'
+    release = pinned_release()
     for path, expected in json.loads((HERE/'monsters.json').read_bytes()).items():
         dest = ASSETS/path
         name = Path(*Path(path).parts[1:])

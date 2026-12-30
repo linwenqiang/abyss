@@ -1312,10 +1312,13 @@ do
     local function wheel(up) fireEvent('鼠标-滚轮:'..(up and 0xF3 or 0xF4)) end
     mouseUi.x,mouseUi.y=.5,.5
     wheel(true);step(.06)
-    assert(zoomed and zoomed>3900 and zoomed<4200)
-    wheel(false);step(.85);assert(zoomed==4200)
+    assert(zoomed and zoomed>5200 and zoomed<5500)
+    local reverse=math.min(5500,math.floor(cam.zoomState()+.5)+300)
+    wheel(false);step(.85);assert(zoomed==reverse)
+    for i=1,6 do wheel(false) end
+    step(1);assert(zoomed==5500 and cam.snapshot().distance==5500)
     mouseUi.x,mouseUi.y=.052,.09
-    wheel(true);step(.3);assert(zoomed==4200)
+    wheel(true);step(.3);assert(zoomed==5500)
     local function overlapsHud(x,y)
         mouseUi.x,mouseUi.y=x/1672,y/941
         assert(not cam.wheel(-1),'wheel passed HUD at '..x..','..y)
@@ -1335,14 +1338,15 @@ do
     print('PASS 9201 event, boss and dense map readouts block Q placement and wheel')
     mouseUi.x,mouseUi.y=.5,.5
     for i=1,18 do wheel(true) end
-    step(1);assert(zoomed==1800 and cam.snapshot().distance==4200)
+    step(1);assert(zoomed==1800 and cam.snapshot().distance==5500)
     cam.panTo(makePt(-9000,5500))
     assert(centered:get_x()==-5000 and centered:get_y()==5000)
     fireEvent('键盘-按下:F1');fireEvent('键盘-抬起:F1')
+    assert(cam.zoomState()==5500)
     assert(centered:get_x()==-260 and centered:get_y()==105)
     step(.5)
     y3.camera.set_distance,y3.camera.linear_move_by_time=oldZoom,oldCenter
-    apply('game.restart');assert(cam.zoomState()==4200)
+    apply('game.restart');assert(cam.zoomState()==5500)
     local h=actors(520010)[1]
     cmd('PICK_G');cmd('KEY_6');assert(meme.slots(meme.hero)[2].item=='G')
     cmd('KEY_5');cmd('X');local w=meme.hero

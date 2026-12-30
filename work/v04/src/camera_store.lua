@@ -2,7 +2,7 @@
 -- v2 只写当前设置，v1 只读最后一次采用值。
 local M = {}
 function M.default()
-    return {distance=4200, edge=1, speed=3, smooth=1, mode="hidden", category="对局", display=1, resolution=1, center_ms=0, follow=1, seq=0}
+    return {distance=5500, edge=1, speed=3, smooth=1, mode="hidden", category="对局", display=1, resolution=1, center_ms=0, follow=1, seq=0}
 end
 
 function M.copy(t)
@@ -23,7 +23,7 @@ local function encode(r)
 end
 
 local function parse(t,i)
-    if t[i]<100 or t[i]>4200 or t[i+1]>1 or t[i+2]>3
+    if t[i]<100 or t[i]>5500 or t[i+1]>1 or t[i+2]>3
         or t[i+3]>600 or t[i+3]%50~=0 or t[i+4]>1 then return end
     return {distance=t[i],edge=t[i+1],speed=t[i+2],center_ms=t[i+3],follow=t[i+4]}
 end

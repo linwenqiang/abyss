@@ -1,0 +1,19 @@
+{
+  "session": "p0_44f5f72868a34e11a3a52e2ed23bb394",
+  "shortcut": {
+    "TargetPath": "F:\\AIspace\\来自深渊\\bakekujira\\outputs\\V0.20\\Y3-Abyss-V020\\Native-10001\\Play.cmd",
+    "WorkingDirectory": "F:\\AIspace\\来自深渊\\bakekujira\\outputs\\V0.20\\Y3-Abyss-V020\\Native-10001",
+    "IconLocation": "E:\\y3\\games\\2.0\\game\\Engine\\Binaries\\Win64\\Game_x64h.exe,0",
+    "WindowStyle": 7,
+    "Description": "V0.20 三生态融合大世界 · 10001"
+  },
+  "gmp": "896b96bd987bd5e64180c00ccc09b083e497110bda94a52219e118ec19802988",
+  "commit": "41cc4d210e0aee07787115a7249e1da1122e6bf4",
+  "shortcut_sha256": "13ff0b3df032d2deba5481b73b3c6cabf587983568d28afb7cf4bdfc09de8abf",
+  "cmd_sha256": "cbfcf11787a454b41522566baa7c293ef1f88d04edc6082f10b235ab79bea04b",
+  "sessionScript_sha256": "fedeb8b588387743faf536c202466efb8a5fc6d6be3a0ad6cdec91e9d700eb26",
+  "relay_sha256": "db31dc99732fbc2a084916e66bc71605903ddae5de80db8dbd8367e96d4884da",
+  "screenshot_sha256": "b88aa897cfa3fc1b0b8bd8a70719dc278e6c650efac49f8edeed2fc31d8eaa77",
+  "firstWorld": "READY round=1",
+  "windowSample": "p015.png"
+}

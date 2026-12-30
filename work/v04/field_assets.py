@@ -16,6 +16,12 @@ MODELS.update({134295000+i:'Basin'+str(i) for i in range(4)})
 MODELS.update({134295010+i:'Dust'+str(i) for i in range(4)})
 MIX='6fca116f-f66d-4f4e-8d5f-fe490db75f75'
 
+import biome
+if (FIELD.parent/'src/fusion_layout.lua').exists():
+    import polished
+    polished.install(chunks,MODELS)
+elif biome.V: biome.install(chunks,MODELS)
+
 def mesh_data(name):
     if name in ('CairnReady','CairnDenied'): name='HollowCairnField'
     if name in chunks.meshes:return chunks.meshes[name]
@@ -112,6 +118,20 @@ def verify(root,repo):
         n=int(xml.findtext('.//VertexCount'))
         data=file(mesh,'resource.data').read_bytes()
         assert len(data)==42*n and data==mesh_data(name)
+        if name.startswith('Plate'):
+            ix,iy=divmod(int(name[5:]),5)
+            assert n==6*(1+(ix in (0,4)))*(1+(iy in (0,4)))
+            def reflected(a,i):
+                if abs(a)<=15:return a
+                assert abs(a)==24 and i==(0 if a<0 else 4)
+                return (30-abs(a))*(1 if a>0 else -1)
+            for x,h,z,u,v in struct.iter_unpack('<3f4x2f',data[2*n:26*n]):
+                assert abs(h-.012)<1e-6 and abs(reflected(x,ix)/32+.5-u)<1e-6 and abs(.5-reflected(z,iy)/32-v)<1e-6
+        if name.startswith('Distant'):
+            assert n==24
+            for x,h,z,u,v in struct.iter_unpack('<3f4x2f',data[2*n:26*n]):
+                assert abs(x) in (14.5,40) and abs(z) in (14.5,40)
+                assert abs(h-.006)<1e-6 and abs(x*12/1024+.5-u)<1e-6 and abs(.5-z*12/1024-v)<1e-6
         if name=='Tile' or name in chunks.tiles:
             assert n==96 if name=='Tile' else n>=6
             for x,h,z,u,v in struct.iter_unpack('<3f4x2f',data[2*n:26*n]):
@@ -130,6 +150,6 @@ def verify(root,repo):
         assert set(slots)=={'tBaseMap','tNormalMap','tMixMap'}
         for slot,guid in slots.items():
             texture,=[i for i in items if i.findtext('GUID')==guid and i.findtext('Name').endswith(slot)]
-            size=chunks.texture(name,{'tBaseMap':'d','tNormalMap':'n','tMixMap':'m'}[slot]).width
-            assert struct.unpack_from('<HH',file(texture,'texture').read_bytes(),12)==(size,size)
+            size=chunks.texture(name,{'tBaseMap':'d','tNormalMap':'n','tMixMap':'m'}[slot]).size
+            assert struct.unpack_from('<HH',file(texture,'texture').read_bytes(),12)==size
         print('PASS',name,mid,n//3,'triangles, T4H_B4H and three PBR slots')

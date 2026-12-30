@@ -1,7 +1,7 @@
 local R={}
 package.loaded.debug_registry=R
 if not package.searchpath('release_notes',package.path) then
-    package.loaded.release_notes={'V0.19 · Native-9901','目标  延长防线，观察绕行、破墙与重建。','自由构筑','拆一段再原址重建，检查占地和返木。',
+    package.loaded.release_notes={'V0.20 · Native-10002','目标  延长防线，观察绕行、破墙与重建。','自由构筑','拆一段再原址重建，检查占地和返木。',
         '波次与怪物','手动刷怪，对照本波剩余与清场结果。','英雄和建筑','调移速、攻击与耐久，对照战斗前后。',
         '镜头与窗口','推边、松开、反向，再试斜推与回中。','恢复','重开保留玩法覆盖。','已知限制','单人开发版。'}
 end
@@ -11,7 +11,7 @@ local rows={
     {group='来敌设置',id='game.first',label='首波数量',kind='number',min=1,max=30,step=1,unit='只',when='下次生成',reset=true},
     {group='来敌设置',id='flag',label='无限波',kind='toggle',reset=true},
     {group='来敌设置',id='type',label='类型',kind='choice',options={'甲','乙'}},
-    {group='来敌设置',id='distance',label='视距',kind='slider',min=100,max=4200,step=100},
+    {group='来敌设置',id='distance',label='视距',kind='slider',min=100,max=5500,step=100},
 }
 function R.list(cat)
     if cat=='建筑' then
@@ -111,7 +111,7 @@ assert(exits==1)
 assert(mode=='fold' and not see('首波数量') and math.abs(bg._h/unit-114*s)<1)
 click(400,26)
 snapshot('06')
-assert(see('返回调试') and not see('恢复本类') and see('V0.19 · Native-9901'))
+assert(see('返回调试') and not see('恢复本类') and see('V0.20 · Native-10002'))
 click(400,26)
 assert(see('首波数量'))
 
@@ -150,10 +150,10 @@ before=writes
 point(25,437)
 bg._events['左键-按下']()
 point(509,439)
-assert(values.distance==4200 and writes>before)
+assert(values.distance==5500 and writes>before)
 before=writes
 p.release()
-assert(values.distance==4200 and writes==before)
+assert(values.distance==5500 and writes==before)
 p.toggle()
 assert(mode=='hidden' and not bg._vis)
 p.toggle()

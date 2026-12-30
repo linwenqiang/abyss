@@ -61,6 +61,13 @@ class Governance(unittest.TestCase):
     def test_only_successful_sessions_are_report_inputs(self):
         with launch.private_run() as (folder, dest):
             (folder / "proof.json").write_text("{}")
+        here = self.root / "work/v04"
+        receipt = launch.subprocess.CompletedProcess([], 0, b"CAPTURE_ID=" + dest.name.encode() + b"\r\n")
+        with patch.object(launch.subprocess, "run", return_value=receipt), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(launch.capture_session("1000231", here), dest)
+        self.assertEqual(launch.evidence_path(self.run.name, here), here / "private" / self.run.name)
+        with self.assertRaises(ValueError):
+            launch.evidence_path("../other", here)
         self.assertEqual(list(launch.captures("p0_*/proof.json")), [dest / "proof.json"])
         self.assertFalse(folder.exists())
 

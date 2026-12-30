@@ -12,8 +12,8 @@ vision=here/'private'/('runner'+tag)
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
-src=here/'private'/(('AbyssV019_' if proof['release']=='9901' else 'AbyssV018_')+tag)
-assert proof['scene'] in ('contrast_scene.lua','crowd_scene.lua','hit_scene.lua','drag_scene.lua','grid_scene.lua','home_scene.lua','model_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','biomes_scene.lua','ecology_scene.lua','bench_scene.lua','pan_scene.lua','swing_scene.lua')
+src=here/'private'/(('AbyssV020_' if proof['release'] in ('10001','10002') else 'AbyssV019_' if proof['release']=='9901' else 'AbyssV018_')+tag)
+assert proof['scene'] in ('wide_scene.lua','high_scene.lua','fusion_scene.lua','tour_scene.lua','contrast_scene.lua','crowd_scene.lua','hit_scene.lua','drag_scene.lua','grid_scene.lua','home_scene.lua','model_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','biomes_scene.lua','ecology_scene.lua','bench_scene.lua','pan_scene.lua','swing_scene.lua')
 if proof['scene'] in LIVE:
     assert proof['frame_sha256']==digest(here/'private_frame.lua')
 assert proof['scene_sha256']==digest(here/proof['scene'])
@@ -24,7 +24,8 @@ elif proof['release']=='9803':
     assert proof['scene']=='model_scene.lua'
     assert proof['source']==json.loads((here.parents[1]/'outputs/V0.18/Y3-Abyss-V018/Native-9803/build.json').read_bytes())['source']
 else:
-    assert proof['source']=={p.name:digest(p) for p in (here/'src').glob('*.lua')}
+    import biome
+    assert proof['source']=={k:hashlib.sha256(v).hexdigest() for k,v in biome.source({p.name:p.read_bytes() for p in (here/'src').glob('*.lua')}).items()}
 assert all(not p.is_junction() and not p.is_symlink() for p in [src,*src.rglob('*')])
 from private_run import private_run
 with private_run() as (folder, evidence_dir):
@@ -49,6 +50,8 @@ with private_run() as (folder, evidence_dir):
         from mix_guard import instrument
         from silent_guard import silent
         data=silent(name,instrument(vision,name,data,True))
+        if proof['scene']=='fusion_scene.lua': data=data.replace('TotalSeconds<11.4','TotalSeconds<17.4')
+        if proof['scene']=='tour_scene.lua': data=data.replace('TotalSeconds<11.4','TotalSeconds<14.2')
         if proof['scene']=='hit_scene.lua' and name=='Private30.cs':
             phase=int(sys.argv[2])
             assert phase in (1,2,3)
@@ -66,7 +69,13 @@ with private_run() as (folder, evidence_dir):
     assert 'ISOLATED_COMPLETE' in log and 'FRAME_ERROR' not in log
     if proof['scene'].removesuffix('_scene.lua') in SCENES:
         assert '[error]' not in log and 'stack traceback' not in log
-        if proof['scene']=='contrast_scene.lua':
+        if proof['scene']=='wide_scene.lua':
+            assert 'ISOLATED_COMPLETE WIDE' in log and log.count('MAX_EYE shot=')==9
+        elif proof['scene']=='fusion_scene.lua':
+            assert 'ISOLATED_COMPLETE FUSION' in log and log.count('FUSION_NODE shot=')==15
+        elif proof['scene']=='tour_scene.lua':
+            assert 'ISOLATED_COMPLETE TOUR' in log and 'FOOT 13' in log and 'LIVING_END' in log
+        elif proof['scene']=='contrast_scene.lua':
             assert 'ISOLATED_COMPLETE CONTRAST' in log
         elif proof['scene']=='crowd_scene.lua':
             assert 'ISOLATED_COMPLETE CROWD' in log and log.count('alive=30 onscreen=30')==20
@@ -141,3 +150,5 @@ with private_run() as (folder, evidence_dir):
             assert img.size==(2560,1440)
         sample=next(x.split(',')[0] for x in samples if x.split(',')[1]==str(shots.index(i)+1))
         shutil.copyfile(folder/f'p{int(sample):03d}.png',folder/f'w{i}.png')
+
+print("CAPTURE_ID=" + folder.name, flush=True)

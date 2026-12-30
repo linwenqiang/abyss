@@ -20,17 +20,19 @@ return function(player,trace)
     end
     require('scenery_cells')(require('wall').blockScenery,trace)
     require('shelf_cells')(require('wall').blockScenery,trace)
+    -- One layer per plate. Center AO and the outer transition are baked together.
     local basalt
-    for x=-6000,6000,3000 do
-        for y=-6000,6000,3000 do layer(134293128,x,y) end
-    end
-    for x=-1200,1200,2400 do
-        for y=-800,800,1600 do
-            basalt=layer(134295000+(x>0 and 2 or 0)+(y>0 and 1 or 0),x,y)
+    for ix=-2,2 do
+        for iz=-2,2 do
+            local pane=layer(134296000+(ix+2)*5+iz+2,ix*3000,iz*3000)
+            if ix==0 and iz==0 then basalt=pane end
         end
     end
+    for ix=-2,2 do
+        for iz=-2,2 do layer(134296100+(ix+2)*5+iz+2,ix*3000,iz*3000) end
+    end
     local banks={}
-    for _,a in ipairs(require 'field_layout') do
+    for _,a in ipairs(require 'polished_layout') do
         local u=layer(a[1],a[2],a[3])
         if a[4]>0 then
             local bucket=1+a[4]%3

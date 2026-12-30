@@ -28,6 +28,21 @@ def check_whitelist():
     valid = [123,*ids.values(),tail]
     models_ok=[77,134255819,134249948,134266583,134272098,134218397,134270756,134293114,134293115,134293111,134293112,134293113,134293101,134293102,134293108,
                134293109,134293110,134293128,*range(134294000,134294185),*range(134295000,134295004),*range(134295010,134295014),tail]
+    import biome
+    if (HERE/'src/fusion_layout.lua').exists():
+        # Replace four coincident copies with 278 full-resolution batches and 25 close and 25 distant plates.
+        assert models_ok[17]==134293128
+        models_ok=models_ok[:17]+[*range(134295010,134295014),*range(134293116,134293122),
+                  *range(134296000,134296025),*range(134296100,134296125),*range(134298000,134298278),tail]
+    elif biome.V:
+        # Independently pin the ore and exhausted stump. Reject the old table and reversed slots.
+        for invalid in (models_ok,models_ok[:-1]+[134293117,134293116,tail]):
+            try:
+                verify_section(before,section(valid,invalid))
+            except AssertionError:
+                continue
+            raise AssertionError('GMP 116 accepted missing or reordered resource models')
+        models_ok[-1:-1]=[134293116,134293117]
     verify_section(before, section(valid,models_ok))
     try:
         verify_section(before,section(valid,models_ok,audio[:-1]+[101769]))
@@ -138,7 +153,8 @@ with tempfile.TemporaryDirectory(dir=HERE) as d:
     case=Path(d)/'check.lua'
     case.write_text('for _,p in ipairs(arg) do assert(loadfile(p)) end','utf8')
     subprocess.run([lua,case,*sorted((HERE/'src').glob('*.lua'))],check=True)
-    case.write_text(adapter+(HERE/'slices_test.lua').read_text('utf8'),'utf8')
+    from native_adapter import current_camera
+    case.write_text(current_camera(adapter)+(HERE/'slices_test.lua').read_text('utf8'),'utf8')
     for w,h in [(1280,720),(1920,1080),(2560,1440),(2560,1080),(1024,768)]:
         points=Path(d)/'hits.txt'
         points.write_text(''.join(probes(w,h)),'utf8')
