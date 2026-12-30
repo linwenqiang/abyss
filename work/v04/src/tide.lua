@@ -77,7 +77,7 @@ function T.motion(u,t)
         k.exposed,T.visualDirty=nil,true
     end
     if k.hurtUntil and t>=k.hurtUntil then k.hurtUntil,T.visualDirty=nil,true end
-    if t<(k.untilTime or 0) then return end
+    if k.cast and k.skillClip or t<(k.untilTime or 0) then return end
     local pose=u:is_moving() and k.clips.walk or k.clips.idle
     if pose~=k.pose then
         k.pose=pose

@@ -237,12 +237,12 @@ def build(outputs, tag, scene=None, queue=False, scratch=None):
         assert p.name in files
     files = biome.source(files)
     notes = files['release_notes.lua'].decode('utf8')
-    version = re.search(r"'V0\.(?:18(?:\.[123])?|19|20|21) · Native-([0-9]+)'", notes)
+    version = re.search(r"'V0\.(?:18(?:\.[123])?|19|20|21|22) · Native-([0-9]+)'", notes)
     assert version and (scene or version[1] == tag), 'Update release notes for this build'
     for name, data in files.items():
         check.no_qa(name, data)
     dest = scratch or W / ('private' if scene else 'stage')
-    project = 'AbyssV021' if version[1]=='10006' else 'AbyssV020' if version[1] in ('10001','10002') else 'AbyssV019' if version[1]=='9901' else 'AbyssV018'
+    project = 'AbyssV022' if version[1]=='10007' else 'AbyssV021' if version[1]=='10006' else 'AbyssV020' if version[1] in ('10001','10002') else 'AbyssV019' if version[1]=='9901' else 'AbyssV018'
     root = dest / (project + '_' + tag)
     assert not root.exists() and not any(p.is_symlink() or p.is_junction()
                                         for p in base.rglob('*'))
@@ -278,6 +278,9 @@ def build(outputs, tag, scene=None, queue=False, scratch=None):
     slices_v4.pack(root / MAP)
     manifest['gmp'] = verify(root, original, variants, isolated)
     monsters.verify(root,base,assets)
+    if version[1]=='10007':
+        from fluid_assets import install
+        install(root,manifest)
     (root.parent / (tag + '.json')).write_text(json.dumps(manifest, indent=2), encoding='utf8')
     print('PASS L0', root, manifest['gmp'])
 

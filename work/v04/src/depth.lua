@@ -257,7 +257,16 @@ local function engage(u,k,t,parts,strike,units)
         if not combat.canAttack() then D.release(u,k);return end
         if k.id=='eel' then
             w.slowUntil=t+.3
-            if t>=c.beam then fx.arc(u:get_point(),y3.point.create(w.x,w.y),t,true);c.beam=t+.12 end
+            if t>=c.beam then
+                local dx,dy=w.x-x,w.y-y
+                local d=math.sqrt(dx*dx+dy*dy)
+                -- Start beyond the raised jaw. Never draw backwards through a close target.
+                local offset=math.min(112,d-12)
+                if offset>80 then
+                    fx.arc(u:get_point(),y3.point.create(w.x,w.y),t,true,c.started)
+                end
+                c.beam=t+.12
+            end
         end
         if t+1e-6<c.due then return end
         if k.id=='eel' then
@@ -299,6 +308,11 @@ local function engage(u,k,t,parts,strike,units)
     u:set_facing(u:get_point():get_angle_with(y3.point.create(best.x,best.y)),0)
     local delay=k.id=='ram' and 1.5 or 1
     k.cast={target=best,due=t+delay,left=3,beam=t}
+    if k.id=='eel' and k.skillClip then
+        k.cast.started=t
+        k.pose=k.skillClip
+        u:play_animation(k.skillClip,1,0,-1,true,false,.12,true)
+    end
     if k.id=='bell' then
         fx.field(best.x,best.y,420,true)
         for _,w in ipairs(parts) do

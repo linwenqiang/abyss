@@ -1,0 +1,19 @@
+{
+  "editor_table/model/134255026.json": "1302139a3290740d425d902169e0e3f08336dd72693cc22c5f1cbd14dd1f03f8",
+  "custom/Char/134255026/base.skeleton": "bdec6f1e039e2ac2dd2f0fa2b14171ec6a93c39116ff4aae9bd666b0b13d129e",
+  "custom/Char/134255026/attack_x.anim": "7a4b7e7b626f9255fbf8d79f1b2b2ab0a8017edf1a24db4568ba5a90e56d15e9",
+  "custom/Char/134255026/build.anim": "3678976d015a214dfa8b5b777b499496599f7d24ef3d8e1f3f9c21e1cefe020f",
+  "custom/Char/134255026/die.anim": "8756a3b2e802f29fe7ef5958012b08d5ea82ff5d1f23c27c23efa2e1e4fcf0c3",
+  "custom/Char/134255026/hurt.anim": "dd60c0fa5d1e74f615ab8a84d583f20a0fcfb3a2bf0db9749e09dd60e2a20bfa",
+  "custom/Char/134255026/idle1.anim": "2979a59312eb296efe97a2ae779ffdff462cbf899c7a51b2b28090c6c1c18c52",
+  "custom/Char/134255026/walk.anim": "f7f32893bdf32c5919fe5efe02b2f0c4b6909a2c1466d79385bf235bf35db75d",
+  "custom/Char/134218397/attack1_x.anim": "85b434f4a128c99de8c6807a094680edaa2abf7bbb70123d25028d94bd6d1ba2",
+  "custom/Char/134218397/base.skeleton": "4025f7757b52af120fcf756a7d4eef7f3973eb17cb5ffeb576f1bc4a373f2640",
+  "custom/Char/134218397/die.anim": "05e97e4ab06be08c5ef353a9b48902fbc7f7c4e8093202577f16da3917e638fe",
+  "custom/Char/134218397/idle1.anim": "38c6cba30c4e44c5951ed9634e463f881d137b143eecbfe25cec96bea26c1024",
+  "custom/Char/134218397/walk.anim": "b73a8880061de854eb0ef0b44b8f403facd4c6e091f828b52b5c773b7bda0fe3",
+  "custom/CustomImportRepo.local/Mesh/4b/{4ba99416-c231-4372-aa66-38913177bbf3}/resource.data": "74831dc9e8e85ddea4fad408eb7373c0ebd80505e7891d7c2db37ab18fbd017f",
+  "editor_table/model/134218397.json": "5d9ef23a1f2322b6523b3f354e851c5943575074dad70d448f12957ea5616bad",
+  "custom/Char/134218397/hurt.anim": "123a813da9caac0e932077e7455ab330e64ecf0453371ac51290c852c884bc29",
+  "custom/Char/134218397/skill.anim": "ff5798e8c2ac5a1f2316b5681edc8712965faf62fd01767e18316c75e7a201f8"
+}

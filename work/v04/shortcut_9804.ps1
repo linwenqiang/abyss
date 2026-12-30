@@ -20,6 +20,12 @@ if($Build -eq '10006'){
     $code='V021'
     $title='稳血稳字全景版'
 }
+if($Build -eq '10007'){
+    if($PreviousBuild){throw 'Candidate requires an independent shortcut'}
+    $version='V0.22'
+    $code='V022'
+    $title='流畅主角与灯鳗'
+}
 $dir=Join-Path $root "$version/Y3-Abyss-$code/Native-$Build"
 $target=Join-Path $dir 'Play.cmd'
 $engine='E:\y3\games\2.0\game\Engine\Binaries\Win64\Game_x64h.exe'

@@ -77,8 +77,29 @@ function M.event(e) event=e and e.phase~='result' and e or nil end
 function M.field(x,y,r,hostile)
     fields[#fields+1]={x=x,y=y,r=r,hostile=hostile}
 end
-function M.arc(p,q,t,enemy)
-    arrows[#arrows+1]={x=p:get_x(),y=p:get_y(),a=q:get_x(),b=q:get_y(),start=t,arc=true,enemy=enemy}
+-- Midpoint of the two antenna tips, sampled from skill.anim at 30 Hz, in cm.
+local jaw={
+    {58,89,13},{62,97,11},{66,101,10},{71,100,10},{77,97,12},{82,92,17},
+    {86,89,23},{90,85,26},{94,80,25},{100,71,19},{103,60,11},{102,51,3},
+    {95,46,-3},{86,46,-3},{77,47,-1},{70,48,4},{65,49,6},{63,51,6},
+    {62,56,4},{61,64,1},{58,74,-1},{56,83,1},{56,88,6},{58,90,12},
+    {61,92,19},{65,96,24},{71,100,26},{78,102,23},{86,99,18},{94,90,12},
+    {98,79,8},{98,70,7},{96,63,10},{93,58,13},{91,52,14},{89,46,12},
+    {87,41,7},{83,41,1},{77,45,-5},{69,53,-6},{61,60,-4},{55,65,2},
+    {52,69,8},{52,73,12},{55,80,14},{58,89,13},
+}
+local function jawPoint(a,t)
+    local phase=((t-a.cast)*30)%45
+    local i=math.floor(phase)
+    local b,c=jaw[i+1],jaw[i+2]
+    local function sample(j) return b[j]+(c[j]-b[j])*(phase-i) end
+    local dx,dy=a.a-a.x,a.b-a.y
+    local d=math.max(1,math.sqrt(dx*dx+dy*dy))
+    local f,r=math.min(d-8,sample(1)+4),sample(3)
+    return project(a.x+(dx*f-dy*r)/d,a.y+(dy*f+dx*r)/d,sample(2))
+end
+function M.arc(p,q,t,enemy,cast)
+    arrows[#arrows+1]={x=p:get_x(),y=p:get_y(),a=q:get_x(),b=q:get_y(),start=t,arc=true,enemy=enemy,cast=cast}
 end
 local blue,red,dark,gold={92,238,231},{255,97,89},{3,14,22},{255,214,106}
 function M.draw(player,t,w,r,reason,preview)
@@ -207,14 +228,15 @@ function M.draw(player,t,w,r,reason,preview)
     for i=#arrows,1,-1 do
         local a=arrows[i]
         local age=t-a.start
-        if age>(a.arc and .34 or .044) then table.remove(arrows,i)
+        if age>(a.cast and .15 or a.arc and .34 or .044) then table.remove(arrows,i)
         elseif a.arc then
-            local x,y=project(a.x,a.y,84)
+            local x,y
+            if a.cast then x,y=jawPoint(a,t) else x,y=project(a.x,a.y,84) end
             local u,v=project(a.a,a.b,68)
             if x and u then
                 local px,py=x,y
                 for j=1,7 do
-                    local jitter=j==7 and 0 or math.sin(j*11+age*18)*8*scale
+                    local jitter=j==7 and 0 or math.sin(j*11+age*18)*(a.enemy and 2.5 or 8)*scale
                     local nx,ny=x+(u-x)*j/7+jitter,y+(v-y)*j/7-jitter
                     line(px,py,nx,ny,5,a.enemy and {175,92,249} or blue,155,9)
                     line(px,py,nx,ny,1.6,{245,255,255},245,10)
