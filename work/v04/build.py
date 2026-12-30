@@ -24,6 +24,42 @@ BASE_GMP = 'f4dfbce016e12f09dc0b1494c80eeb24fb4e92c0cde442a1975a60b44682ea1e'
 MAP = Path('maps/EntryMap')
 
 
+def install_anchor(hud,mp):
+    # SceneUI templates are indexed by UID, not by CommandHUD widget path.
+    scene,=[d for d in hud['ui_data'] if d['name']=='SceneUI']
+    assert not scene['children']
+    def panel(name,uid,children):
+        return dict(name=name,uid=uid,type=7,children=children,event_list=[],visible=True,
+                    pos_data=[0.,0.,0.,0.,1,1,b'\x11'],size=[1.,1.],open_adapter=False,
+                    adapter_option=[False]*4+[0]*4,scene_ui_name='AbyssAnchor',prefab_sub_key=None,
+                    swallow_touches=False)
+    pivot=panel('Pivot','c4a9daf7-260b-4bce-852f-360fba635553',[])
+    scene['children']=[panel('AbyssAnchor','f134a467-960c-4a02-93f4-52348ac6773e',[pivot])]
+    def meter(name,uid):
+        bar=panel(name,uid,[])
+        bar.update(type=5,visible=False,bg_image=134291010,image=134291063,scene_ui_name=None)
+        return bar
+    site=panel('WorkSite','7e9e7d53-9267-44de-9024-ef9a103d07c2',[
+        meter('Work','4c09bed0-a311-47d8-bd47-6c3fa60164cb')])
+    site['scene_ui_name']='WorkSite'
+    scene['children'].append(site)
+    command,=[d for d in hud['ui_data'] if d['name']=='CommandHUD']
+    energy=meter('Surge','4f8e7057-fd62-42e9-9b7d-ea58689df792')
+    command['children'].append(energy)
+    if mp:
+        def loose(o):
+            if isinstance(o,dict):return {k:loose(v) for k,v in o.items()}
+            if isinstance(o,list):
+                if o and o[-1]==b'\x11':return {'__tuple__':True,'items':o[:-1]}
+                return [loose(v) for v in o]
+            return o
+        path=mp/'ui/CommandHUD.json'
+        doc=json.loads(path.read_bytes())
+        doc['children'].append(loose(energy))
+        path.write_text(json.dumps(doc,ensure_ascii=False,indent=4),'utf8')
+        (mp/'ui/SceneUI.json').write_text(json.dumps(loose(scene),indent=4),'utf8')
+
+
 def repack(root, original):
     # The unchanged packer reads a sibling stage and writes only its private copy.
     with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
@@ -107,6 +143,7 @@ def prototypes(root, original, probe):
     from polished import hide_defaults
     hud=check.unpack(parts[10])
     hide_defaults(hud,root/MAP)
+    install_anchor(hud,root/MAP)
     parts[10]=(0,encode(hud),None)
     parts[26]=(0,encode(env),None)
     parts[20]=(0,encode(triggers),None)
@@ -136,11 +173,16 @@ def verify(root, original, variants, isolated):
     from polished import hide_defaults
     original_hud=check.unpack(before[10])
     hide_defaults(original_hud,None)
+    install_anchor(original_hud,None)
     assert check.unpack(after[10])==original_hud
     for name in ('GameHUD','CommandHUD'):
         loose=json.loads((original.parent/'ui'/f'{name}.json').read_bytes())
         hide_defaults({'ui_data':[loose]},None)
-        assert json.loads((root/MAP/'ui'/f'{name}.json').read_bytes())==loose
+        packed=json.loads((root/MAP/'ui'/f'{name}.json').read_bytes())
+        if name=='CommandHUD':
+            meter=packed['children'].pop()
+            assert meter['name']=='Surge' and meter['type']==5 and not meter['visible']
+        assert packed==loose
     assert [k for k in proto if proto[k] != after[k]] == [88,116]
     env=check.unpack(after[26])
     assert env['fog_war']==check.unpack(before[26])['fog_war']
@@ -200,7 +242,7 @@ def build(outputs, tag, scene=None, queue=False, scratch=None):
     for name, data in files.items():
         check.no_qa(name, data)
     dest = scratch or W / ('private' if scene else 'stage')
-    project = 'AbyssV021' if version[1]=='10004' else 'AbyssV020' if version[1] in ('10001','10002') else 'AbyssV019' if version[1]=='9901' else 'AbyssV018'
+    project = 'AbyssV021' if version[1]=='10006' else 'AbyssV020' if version[1] in ('10001','10002') else 'AbyssV019' if version[1]=='9901' else 'AbyssV018'
     root = dest / (project + '_' + tag)
     assert not root.exists() and not any(p.is_symlink() or p.is_junction()
                                         for p in base.rglob('*'))
@@ -213,7 +255,7 @@ def build(outputs, tag, scene=None, queue=False, scratch=None):
         guid=slices_v4.bundle.guid('v4_'+key+slices_v4.bundle.md5(source.read_bytes()))
         path=slices_v4.REPO/'Texture'/guid[:2]/('{'+guid+'}')/'texture'
         textures[path.as_posix()]=check.sha((root/path).read_bytes())
-    assert len(textures)==63
+    assert len(textures)==64 and slices_v4.ids['surge_fill']==134291063
     header = root / 'header.project'
     meta = json.loads(header.read_bytes())
     meta.update(project_name=project, project_id=211563490203674704987853668231905189703)

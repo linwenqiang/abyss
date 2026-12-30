@@ -35,6 +35,17 @@ def make(folder):
     for name in ('meme_overload','meme_siphon'):
         paths[name]=folder/(name+'.png')
         badge(name).save(paths[name])
+    # One small shared fill. The native progress widget clips and interpolates it.
+    fill=Image.new('RGBA',(256,16))
+    for x in range(256):
+        for y in range(16):
+            t=x/255
+            light=.78+.20*math.sin(math.pi*y/16)+.26*math.exp(-((y-4)/2)**2)
+            rgb=(34+80*t,190+47*t,179+35*t)
+            alpha=255 if 2<=y<14 and 2<=x<254 else 0
+            fill.putpixel((x,y),tuple(min(255,round(c*light)) for c in rgb)+(alpha,))
+    paths['surge_fill']=folder/'surge_fill.png'
+    fill.save(paths['surge_fill'])
     return paths
 
 def badge(name):

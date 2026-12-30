@@ -166,7 +166,7 @@ local function paint()
     info.asset=wall.selection()
     local slot=info.asset or input.selected=='hero' and meme.hero
     info.slot=slot and meme.name(meme.slots(slot)[slot.activeSlot or 1].item) or '不可装入'
-    info.boss,info.fraction=tide.status(now())
+    info.boss,info.fraction,info.energy=tide.status(now())
     if info.world and not info.world.tide and not info.world.groups[1].alert then info.boss=nil end
     info.event=convergence.snapshot(info.world,now()) or events.snapshot(now())
     if not info.map or stage~='lose' and (stage=='win' or live(explorer.hero)) then
@@ -204,7 +204,7 @@ local function paint()
     info.panel = camera.expanded()
     info.alive = aliveCount()
     local ok, e = pcall(hud, stage, input.order, input.selected, hp(explorer.hero), hp(current), input.aim, input.hunting, input.building, wall.count(),
-        input.notice or (input.building and wall.status() or nil), wall.wood(), wall.count('core'), wall.kind(),
+        input.notice or (input.building and not wall.isWorking() and wall.status() or nil), wall.wood(), wall.count('core'), wall.kind(),
         false, explorer.hero, current, info)
     if not ok then trace('HUD_ERROR %s', tostring(e)); hud = nil end
 end

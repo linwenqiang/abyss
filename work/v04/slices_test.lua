@@ -191,10 +191,11 @@ do
         local rects={}
         for _,n in pairs(uiPool) do
             if visible(n) and n.v4image and (n.v4image._img==art.hp_track.id or n.v4image._img==art[meme.badges.F].id) then
-                assert(n._x>=0 and n._y>=0 and n._x+n._w<=ww*1080/hh+.001 and n._y+n._h<=1080.001,'clipped plate')
-                for _,v in ipairs(rects) do
-                    assert(n._x+n._w<=v._x or n._x>=v._x+v._w or n._y+n._h<=v._y or n._y>=v._y+v._h,'overlapping bars or badges')
-                end
+                local scale=require('battle_layout').scale(ww,hh)
+                local badge=n.v4image._img~=art.hp_track.id
+                local x=p[1]*ww*1080/hh-(badge and 54 or 30)*scale
+                local y=p[2]*1080+46-(badge and 5 or 0)*scale
+                assert(math.abs(n._x-x)<.01 and math.abs(n._y-y)<.01,'crowded plate moved off its anchor')
                 rects[#rects+1]=n
             end
         end
@@ -255,7 +256,7 @@ do
     health.hide()
 end
 
--- 开拓者贴身维修，两座带模因的受损构筑与英雄投影近乎重合，实测控件边缘必须分离。
+-- 同一点的两座构筑不能互相推离，附属提示仍需避让。
 do
     local ww,hh=y3.ui.get_window_width(),y3.ui.get_window_height()
     local geometry=require 'battle_layout'
@@ -271,9 +272,8 @@ do
     local bars={}
     for _,n in pairs(uiPool) do
         if visible(n) and n.v4image and n.v4image._img==art.hp_track.id and n._w>70*scale then
-            for _,b in ipairs(bars) do
-                assert(n._x+n._w<=b._x or n._x>=b._x+b._w or n._y+n._h<=b._y or n._y>=b._y+b._h,'overlapping allied bars')
-            end
+            assert(math.abs(n._x+43*scale-ww*540/hh)<.01,'bar shifted horizontally')
+            assert(math.abs(n._y-586)<.01 or math.abs(n._y-538)<.01,'bar shifted vertically')
             bars[#bars+1]=n
         end
     end
@@ -287,4 +287,58 @@ do
     end
     y3.game.world_pos_to_camera_pos=old
     health.hide()
+    -- Native pivot coordinates must survive HUD overlap, clipping and re-entry.
+    local oldScene,oldGet=y3.scene_ui,require('tide').get
+    local foe={get_point=hero.get_point,get_hp=hero.get_hp,get_attr=hero.get_attr,
+        is_exist=function()return true end,is_alive=function()return true end}
+    local kind={enemy=true,healthOffset=60}
+    require('tide').get=function()return kind end
+    local created,removed,attempts,roots=0,0,0,{}
+    local function make(key)
+        created=created+1
+        local root=y3.ui.get_ui(playerObj,'CommandHUD'):create_child('空节点')
+        roots[key]=root
+        return {handle=true,get_ui_comp_in_scene_ui=function() return root end,
+            remove_scene_ui=function(self)
+                assert(self.handle);self.handle=nil;removed=removed+1;root:set_visible(false)
+            end}
+    end
+    y3.scene_ui={
+        create_scene_ui_at_player_unit_socket=function(_,_,u,socket,_,follow)
+            assert(socket=='origin' and follow==false)
+            if u==foe then
+                attempts=attempts+1
+                if attempts==1 then return {} end
+            end
+            return make(u)
+        end,
+        create_scene_ui_at_point=function(_,p) assert(p:get_x()==0);return make(tower) end,
+    }
+    local function verify(key,dy)
+        local found=0
+        for _,n in pairs(uiPool) do
+            if n._parent==roots[key] and n.v4image and n.v4image._img==art.hp_track.id and n._w>70*scale then
+                assert(visible(n) and math.abs(n._x+43*scale)<.01 and math.abs(n._y-dy)<.01)
+                found=found+1
+            end
+        end
+        assert(found==1)
+    end
+    local originalPrint,warnings=print,0
+    print=function(msg,who,err)
+        assert(who==foe and tostring(err):find('invalid SceneUI handle'))
+        warnings=warnings+1
+    end
+    for i,x in ipairs{0,ww/2,ww*2,false,ww-1,ww/2} do
+        y3.game.world_pos_to_camera_pos=function() if x then return x,hh-5 end end
+        health.draw(playerObj,{tower},hero,7+i*.5,.05,{foe})
+        verify(hero,78);verify(tower,46)
+        if i>=3 then verify(foe,60) else assert(attempts==1 and not roots[foe]) end
+    end
+    health.draw(playerObj,{},nil,12,.05,{})
+    health.hide()
+    print=originalPrint
+    assert(created==3 and removed==3 and attempts==2 and warnings==1)
+    y3.game.world_pos_to_camera_pos=old
+    y3.scene_ui,require('tide').get=oldScene,oldGet
 end

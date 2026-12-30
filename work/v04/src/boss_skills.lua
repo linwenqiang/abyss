@@ -121,9 +121,8 @@ function M.status(b,t)
     local text=b.area and ('%s %.1f 秒 · 避开潮纹'):format(b.area.skill.name,math.max(0,b.due-t))
         or b.kind.boss.phases[b.phase].label
     if b.energy then
-        local n=math.ceil(b.energy/9)
-        text=('吞潮 %.1f 秒 [%s%s] %d/90'):format(math.max(0,b.due-t),string.rep('|',n),string.rep('.',10-n),math.ceil(b.energy))
+        text=('吞潮 %.1f 秒 · %d/90'):format(math.max(0,b.due-t),math.ceil(b.energy))
     elseif b.kind.stunned then text=require('depth').label(b.kind,t) end
-    return ('%s  %d/%d   阶段 %d · %s'):format(b.kind.name,hp,max,b.phase,text),hp/max
+    return ('%s  %d/%d   阶段 %d · %s'):format(b.kind.name,hp,max,b.phase,text),hp/max,b.energy and b.energy/90
 end
 return M
