@@ -155,7 +155,7 @@ def props(c,level):
         def lathe(self,x,z,rx,rz,levels,sides=6,angle=0,lean=0):
             if level>=7 and len(levels)>=3 and levels[0][1]==0 and levels[0][2]==2:
                 levels=levels[1:]
-                sides=max(5,sides-3)
+                sides=max(5,sides-(4 if level>=9 else 3))
             if level>=8 and len(levels)==4 and levels[0][0]<0 and levels[0][2] in (0,1) and rx<1:
                 # One profile edge instead of two on foot chips only.
                 levels=[levels[0],levels[2],levels[3]]

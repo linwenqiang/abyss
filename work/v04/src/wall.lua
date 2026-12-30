@@ -37,11 +37,12 @@ local function now() return y3.game.current_game_run_time() end
 local function distance(a,b)
     return ((a:get_x()-b:get_x())^2+(a:get_y()-b:get_y())^2)^.5
 end
-local function gap(w,p)
-    local dx=math.max(0,math.abs(p:get_x()-w.x)-w.hx)
-    local dy=math.max(0,math.abs(p:get_y()-w.y)-w.hy)
+local function gapXY(w,x,y)
+    local dx=math.max(0,math.abs(x-w.x)-w.hx)
+    local dy=math.max(0,math.abs(y-w.y)-w.hy)
     return (dx*dx+dy*dy)^.5
 end
+local function gap(w,p) return gapXY(w,xy(p)) end
 function M.valid(w)
     if not w or w.round~=round or instances[w.id]~=w or w.hp<=0 then return false end
     for _,u in ipairs(w.parts) do if not live(u) then return false end end
@@ -238,7 +239,7 @@ local function blocked(p)
     return c==1 or c=='1' or c==nil
 end
 -- 线段与带余量的轴对齐矩形相交。两端在同一侧或平行时同样适用。
-local function crosses(w,a,b,pad)
+local function crosses(w,ax,ay,dx,dy,pad)
     local lo,hi=0,1
     local function slab(start,delta,r)
         if math.abs(delta)<.0001 then return math.abs(start)<=r end
@@ -247,21 +248,23 @@ local function crosses(w,a,b,pad)
         lo,hi=math.max(lo,l),math.min(hi,h)
         return lo<=hi
     end
-    local ax,ay=xy(a)
-    return slab(ax-w.x,b:get_x()-ax,w.hx+pad) and slab(ay-w.y,b:get_y()-ay,w.hy+pad)
+    return slab(ax-w.x,dx,w.hx+pad) and slab(ay-w.y,dy,w.hy+pad)
 end
 -- 逐节判定，保留分散墙之间的真实通道。攻击结算线不使用寻路余量。
 local function clear(layout,a,b,pad,ignore)
+    if #layout.parts==0 then return true end
+    -- One native coordinate read per endpoint for this immutable segment.
+    local ax,ay=xy(a)
+    local bx,by=xy(b)
+    local dx,dy=bx-ax,by-ay
     for _,w in ipairs(layout.parts) do
-        if w~=ignore and crosses(w,a,b,0) then return false end
-        if pad>0 and crosses(w,a,b,pad) then
+        if w~=ignore and crosses(w,ax,ay,dx,dy,0) then return false end
+        if pad>0 and crosses(w,ax,ay,dx,dy,pad) then
             -- 直边与四角圆弧的并集。只容许已贴边单位朝外撤出，不能降低整段净空。
-            local ax,ay=xy(a)
-            local dx,dy=b:get_x()-ax,b:get_y()-ay
             local function outside(v,r) return v-math.max(-r,math.min(r,v)) end
             local nx,ny=outside(ax-w.x,w.hx),outside(ay-w.y,w.hy)
-            if gap(w,a)>=pad or nx*dx+ny*dy<=0 then
-                if gap(w,b)<pad or gap(w,a)<pad then return false end
+            if gapXY(w,ax,ay)>=pad or nx*dx+ny*dy<=0 then
+                if gapXY(w,bx,by)<pad or gapXY(w,ax,ay)<pad then return false end
                 for _,sx in ipairs({-1,1}) do for _,sy in ipairs({-1,1}) do
                     local x,y=w.x+sx*w.hx-ax,w.y+sy*w.hy-ay
                     local t=math.max(0,math.min(1,(x*dx+y*dy)/math.max(.00001,dx*dx+dy*dy)))
@@ -269,7 +272,7 @@ local function clear(layout,a,b,pad,ignore)
                 end end
                 -- 平行边界相切可走。线段若进入直边区，必穿过扩张矩形的一条边。
                 local function strip(hx,hy)
-                    return crosses({x=w.x,y=w.y,hx=hx,hy=hy},a,b,0)
+                    return crosses({x=w.x,y=w.y,hx=hx,hy=hy},ax,ay,dx,dy,0)
                 end
                 if strip(w.hx+pad-.001,w.hy) or strip(w.hx,w.hy+pad-.001) then return false end
             end
@@ -278,8 +281,10 @@ local function clear(layout,a,b,pad,ignore)
     return true
 end
 local function room(layout,p)
+    if #layout.parts==0 then return math.huge end
+    local x,y=xy(p)
     local value=math.huge
-    for _,w in ipairs(layout.parts) do value=math.min(value,gap(w,p)) end
+    for _,w in ipairs(layout.parts) do value=math.min(value,gapXY(w,x,y)) end
     return value
 end
 
