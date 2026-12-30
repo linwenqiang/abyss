@@ -150,7 +150,14 @@ def props(c,level):
         local['f0']-=[key[0],0,key[1]]
         groups[key].append((local,b))
         totals[z]+=len(v)//3
-    for (z,mat,kind,seed),(v,b) in bio.bake(c,zone):
+    # Top-down static canopy LOD. Never change the source studies or resource units.
+    class Canopy(bio.Sculpt):
+        def lathe(self,x,z,rx,rz,levels,sides=6,angle=0,lean=0):
+            if level>=7 and len(levels)>=3 and levels[0][1]==0 and levels[0][2]==2:
+                levels=levels[1:]
+                sides=max(5,sides-3)
+            super().lathe(x,z,rx,rz,levels,sides,angle,lean)
+    for (z,mat,kind,seed),(v,b) in bio.bake(c,zone,Canopy):
         p=v['f0']
         if p[:,1].max()<.016:continue
         if kind==0 and p[:,1].max()<(.07+.045*level) and seed%(level+2)!=0:continue

@@ -206,7 +206,7 @@ class Sculpt:
         basis[:,4:7]=np.rint(b*32766)
         return v,np.repeat(basis,3,0)
 
-def bake(c,selector=None):
+def bake(c,selector=None,sculpt=Sculpt):
     global V
     original=V
     # Operate in world space before copying into the four existing visibility carriers.
@@ -222,7 +222,7 @@ def bake(c,selector=None):
             a,h,b=(hi-lo)/[2,1,2]
             kind=0 if material=='Crags' else 1 if material=='Veil' else int(v['f2'][0,0]*2)+2*int(v['f2'][0,1]*2)
             if selector: V=selector(x,z)
-            m=Sculpt()
+            m=sculpt()
             if kind==0 and min(a,b)>.68 and hi[1]>.60:
                 m.rock(x,z,a,b,max(.44,hi[1]),seed)
             elif kind==1 and min(a,b)>.34 and (material=='Rim' or lo[1]>.07):
