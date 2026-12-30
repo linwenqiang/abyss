@@ -1,3 +1,4 @@
+from private_run import captures
 from pathlib import Path
 import cv2 as cv, numpy as np, random, time, json, re, shutil, hashlib
 root=Path(__file__).resolve().parent
@@ -27,7 +28,7 @@ def detect(im):
     return max(options,default=(0,0,0,False,0,0))
 def directory(tag):
     proof=json.loads((private/f'{tag}.json').read_bytes())
-    return next(d for d in private.glob('p0_*') if (d/'proof.json').is_file() and json.loads((d/'proof.json').read_bytes())==proof)
+    return next(d for d in captures('p0_*') if (d/'proof.json').is_file() and json.loads((d/'proof.json').read_bytes())==proof)
 def blind():
     frames=[(tag,i) for tag in (99211,99212) for i in range(1,21)]
     random.Random(20261229).shuffle(frames)

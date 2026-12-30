@@ -1,4 +1,5 @@
 """Collect immutable dual-source captures and a wall-clock 9s highlight reel."""
+from private_run import captures
 import csv, json, shutil, subprocess, sys, re
 from pathlib import Path
 from PIL import Image, ImageStat
@@ -9,7 +10,7 @@ dest=here.parents[1]/'outputs/V0.14A/验真/9403'
 dest.mkdir(exist_ok=True,parents=True)
 def collect(name,tag):
     proof=json.loads((here/f'private/{tag}.json').read_bytes())
-    src,=[p.parent for p in (here/'private').glob('p0_*/proof.json') if json.loads(p.read_bytes())==proof]
+    src,=[p.parent for p in captures('p0_*/proof.json') if json.loads(p.read_bytes())==proof]
     out=dest/name
     out.mkdir(exist_ok=True)
     assert 'workWindows=0 empty=True closed=True' in (src/'90.session').read_text()

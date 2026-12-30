@@ -87,60 +87,60 @@ def smoke(base,proof,info,dest,launcher_only=False):
         (VISION/name).write_text(text.replace('9305','9503').replace('V0.13','V0.15').replace('V013','V015'),'utf8')
     subprocess.run(['dotnet','build','Probe.csproj','-c','Release','-o','bin/app','-p:NuGetAudit=false'],cwd=VISION,check=True)
     native=base/VERSION
-    folder=HERE/'private'/('p0_'+uuid.uuid4().hex)
-    folder.mkdir()
-    print('Isolated launch copy',folder,flush=True)
-    game=folder/PROJECT
-    shutil.copytree(native/PROJECT,game,ignore=shutil.ignore_patterns('.log','abyss_quit_*.txt'))
-    mp=game/'maps/EntryMap'
-    (mp/'script/.log').mkdir()
-    assert proof['source']=={p.name:sha(p) for p in (mp/'script').glob('*.lua')}
-    assert all(sha(game/p)==v for p,v in (proof['textures']|proof['monsters']).items())
-    entry=folder/'Play.cmd'
-    shutil.copyfile(native/'Play.cmd',entry)
-    assert sha(entry)==sha(native/'Play.cmd')
-    relay=folder/'QuitSession.ps1'
-    script=(native/'QuitSession.ps1').read_text('utf8')
-    assert script.count('Start-Process -FilePath')==1 and script.count('        Watch-AbyssSession')==1
-    # This copy only records what would be passed to Start-Process. No direct game creation in the shell.
-    script=script.replace('Start-Process -FilePath','Write-AbyssLaunchRequest -FilePath')
-    script=script.replace('        Watch-AbyssSession','        return\n        Watch-AbyssSession')
-    assert 'Start-Process' not in script
-    relay.write_text(RELAY+script,encoding='utf8',newline='\n')
-    mode='--check-9503' if launcher_only else '--launch-9503'
-    from idle_y3 import wait_idle
-    wait_idle()
-    subprocess.run(['dotnet',VISION/'bin/app/Probe.dll',folder,proof['gmp'].upper(),mode,
-                    sha(entry).upper(),sha(relay).upper()],cwd=ROOT,check=True)
-    session=(folder/'9503.session').read_text('utf8')
-    assert 'entry=Play.cmd' in session and 'PLAY Native-9503' in session
-    if launcher_only:
-        assert 'workWindows=0 empty=True closed=True' in session and 'pid=' not in session
-        print('PASS launcher dry run, no Y3 started')
-        return
-    assert 'PLAY verified=Native-9503' in session
-    assert 'input=internal-scene-only' in session and 'workWindows=0 empty=True closed=True' in session
-    log=mp/'script/.log/lua_player01_test_account1.log'
-    text=log.read_text('utf8')
-    assert not re.search(r'\[\s*error\s*\]|FRAME_ERROR|HUD_ERROR|PANEL_ERROR|stack traceback:',text,re.I)
-    assert 'BOOT V0.15.1 · Native-9503' in text and 'READY round=1' in text and 'wood=8 wave=1 prep=24' in text
-    assert 'EDGE_SAMPLE' not in text and 'HALF_SCREEN' not in text,'Unexpected edge panning without input'
-    rows=(folder/'window.csv').read_text().strip().splitlines()
-    assert len(rows)>3 and all(row.endswith(',2560,1440') for row in rows)
-    last=folder/f'p{int(rows[-1].split(",")[0]):03d}.png'
-    with Image.open(last) as image:
-        assert image.size==(2560,1440) and max(ImageStat.Stat(image).stddev)>8
-    dest.mkdir(exist_ok=False,parents=True)
-    for item in ('9503.session','window.csv'):
-        shutil.copyfile(folder/item,dest/item)
-    shutil.copyfile(last,dest/'启动窗口.png')
-    shutil.copyfile(log,dest/'engine.log')
-    record={'session':folder.name,'shortcut':info,'gmp':proof['gmp'],'commit':proof['commit'],
-            'shortcut_sha256':sha(base/SHORTCUT),'cmd_sha256':sha(entry),
-            'sessionScript_sha256':sha(native/'QuitSession.ps1'),'relay_sha256':sha(relay),
-            'screenshot_sha256':sha(last),'firstWorld':'READY round=1','windowSample':last.name}
-    (dest/'launch.json').write_text(json.dumps(record,indent=2,ensure_ascii=False),encoding='utf8')
-    print('PASS fresh Native-9503, immutable project, private cmd and guarded Y3',dest)
+    from private_run import private_run
+    with private_run(smoke=True) as (folder, evidence_dir):
+        print('Isolated launch copy',folder,flush=True)
+        game=folder/PROJECT
+        shutil.copytree(native/PROJECT,game,ignore=shutil.ignore_patterns('.log','abyss_quit_*.txt'))
+        mp=game/'maps/EntryMap'
+        (mp/'script/.log').mkdir()
+        assert proof['source']=={p.name:sha(p) for p in (mp/'script').glob('*.lua')}
+        assert all(sha(game/p)==v for p,v in (proof['textures']|proof['monsters']).items())
+        entry=folder/'Play.cmd'
+        shutil.copyfile(native/'Play.cmd',entry)
+        assert sha(entry)==sha(native/'Play.cmd')
+        relay=folder/'QuitSession.ps1'
+        script=(native/'QuitSession.ps1').read_text('utf8')
+        assert script.count('Start-Process -FilePath')==1 and script.count('        Watch-AbyssSession')==1
+        # This copy only records what would be passed to Start-Process. No direct game creation in the shell.
+        script=script.replace('Start-Process -FilePath','Write-AbyssLaunchRequest -FilePath')
+        script=script.replace('        Watch-AbyssSession','        return\n        Watch-AbyssSession')
+        assert 'Start-Process' not in script
+        relay.write_text(RELAY+script,encoding='utf8',newline='\n')
+        mode='--check-9503' if launcher_only else '--launch-9503'
+        from idle_y3 import wait_idle
+        wait_idle()
+        subprocess.run(['dotnet',VISION/'bin/app/Probe.dll',folder,proof['gmp'].upper(),mode,
+                        sha(entry).upper(),sha(relay).upper()],cwd=ROOT,check=True)
+        session=(folder/'9503.session').read_text('utf8')
+        assert 'entry=Play.cmd' in session and 'PLAY Native-9503' in session
+        if launcher_only:
+            assert 'workWindows=0 empty=True closed=True' in session and 'pid=' not in session
+            print('PASS launcher dry run, no Y3 started')
+            return
+        assert 'PLAY verified=Native-9503' in session
+        assert 'input=internal-scene-only' in session and 'workWindows=0 empty=True closed=True' in session
+        log=mp/'script/.log/lua_player01_test_account1.log'
+        text=log.read_text('utf8')
+        assert not re.search(r'\[\s*error\s*\]|FRAME_ERROR|HUD_ERROR|PANEL_ERROR|stack traceback:',text,re.I)
+        assert 'BOOT V0.15.1 · Native-9503' in text and 'READY round=1' in text and 'wood=8 wave=1 prep=24' in text
+        assert 'EDGE_SAMPLE' not in text and 'HALF_SCREEN' not in text,'Unexpected edge panning without input'
+        rows=(folder/'window.csv').read_text().strip().splitlines()
+        assert len(rows)>3 and all(row.endswith(',2560,1440') for row in rows)
+        last=folder/f'p{int(rows[-1].split(",")[0]):03d}.png'
+        with Image.open(last) as image:
+            assert image.size==(2560,1440) and max(ImageStat.Stat(image).stddev)>8
+        dest.mkdir(exist_ok=False,parents=True)
+        for item in ('9503.session','window.csv'):
+            shutil.copyfile(folder/item,dest/item)
+        shutil.copyfile(last,dest/'启动窗口.png')
+        shutil.copyfile(log,dest/'engine.log')
+        record={'session':folder.name,'shortcut':info,'gmp':proof['gmp'],'commit':proof['commit'],
+                'shortcut_sha256':sha(base/SHORTCUT),'cmd_sha256':sha(entry),
+                'sessionScript_sha256':sha(native/'QuitSession.ps1'),'relay_sha256':sha(relay),
+                'screenshot_sha256':sha(last),'firstWorld':'READY round=1','windowSample':last.name}
+        (dest/'launch.json').write_text(json.dumps(record,indent=2,ensure_ascii=False),encoding='utf8')
+        print('PASS fresh Native-9503, immutable project, private cmd and guarded Y3',dest)
 
 
 if __name__=='__main__':

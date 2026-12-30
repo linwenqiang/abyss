@@ -1,4 +1,5 @@
 """Verify Native-9601 captures against the shipped Lua and asset digests."""
+from private_run import captures
 import json, shutil, re
 from pathlib import Path
 from PIL import Image, ImageStat
@@ -9,7 +10,7 @@ dest=here.parents[1]/'outputs/V0.16/验真/9601'
 dest.mkdir(exist_ok=True,parents=True)
 def collect(name,tag,folder=None):
     proof=json.loads((here/f'private/{tag}.json').read_bytes())
-    src,=[p.parent for p in (here/'private').glob('p0_*/proof.json') if json.loads(p.read_bytes())==proof]
+    src,=[p.parent for p in captures('p0_*/proof.json') if json.loads(p.read_bytes())==proof]
     out=dest/(folder or name)
     out.mkdir(exist_ok=True)
     assert 'workWindows=0 empty=True closed=True' in (src/'90.session').read_text()

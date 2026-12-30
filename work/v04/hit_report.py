@@ -1,4 +1,5 @@
 """Validate alternating 2K requests and publish only observed attack times."""
+from private_run import captures
 from pathlib import Path
 import json, re, shutil, hashlib
 from PIL import Image, ImageStat
@@ -12,7 +13,7 @@ pairs={}
 def collect(tag,phase):
     proof=json.loads((raw/f'{tag}.json').read_bytes())
     runs=[]
-    for d in raw.glob('p0_*'):
+    for d in captures('p0_*'):
         if not (d/'proof.json').exists() or json.loads((d/'proof.json').read_bytes())!=proof: continue
         file=d/'AbyssV02_90/maps/EntryMap/script/.log/lua_player01_test_account1.log'
         if not file.exists(): continue

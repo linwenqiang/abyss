@@ -258,7 +258,7 @@ def check_scene(proof,log):
 
 def audit(folder,export=None):
     assert __debug__, 'Run without -O'
-    assert folder.parent.resolve()==(HERE/'private').resolve() and re.fullmatch('p0_[0-9a-f]{32}',folder.name)
+    assert folder.parent.resolve() in ((HERE/'private').resolve(), (HERE.parents[1]/'outputs/private-evidence').resolve()) and re.fullmatch('p0_[0-9a-f]{32}',folder.name)
     proof=json.loads((folder/'proof.json').read_bytes())
     scene=proof['scene'].removesuffix('_scene.lua')
     assert scene in SCENES and proof['release']=='9305'

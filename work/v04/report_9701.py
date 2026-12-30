@@ -11,7 +11,7 @@ assert build['source']=={p.name:sha(p) for p in (HERE/'src').glob('*.lua')}
 for key,tag in zip(('route','bench'),sys.argv[1:],strict=True):
     output=(HERE/f'c{tag}.log').read_bytes()
     folder=Path(output.decode('utf16' if output.startswith(b'\xff\xfe') else 'utf-8-sig').splitlines()[0])
-    assert folder.parent==HERE/'private'
+    assert folder.parent in (HERE/'private',ROOT/'outputs/private-evidence')
     manifest=json.loads((folder/'proof.json').read_bytes())
     assert manifest['source']==build['source'] and manifest['release']=='9701'
     assert manifest['textures']==build['textures']

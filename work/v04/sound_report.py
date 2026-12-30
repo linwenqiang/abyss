@@ -10,6 +10,8 @@ bank=release/'samples'
 proof=json.loads((release/'build.json').read_bytes())
 for name,source in [('natural',sys.argv[1]),('bench',sys.argv[2])]:
     root=here/'private'/source
+    if not root.exists():
+        root=here.parents[1]/'outputs/private-evidence'/source
     dest=out/name
     dest.mkdir(exist_ok=True)
     scene=json.loads((root/'proof.json').read_bytes())

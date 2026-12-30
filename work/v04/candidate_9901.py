@@ -1,4 +1,5 @@
 """Run offline + guarded bench for the single-feature trial before ship_9804.py --tag 9901 package."""
+from private_run import captures
 import json
 import os
 import re
@@ -40,7 +41,7 @@ if __name__=='__main__':
     subprocess.run([sys.executable,'-B','build.py',tag,'--outputs',source,'--scene','bench_scene.lua'],cwd=HERE,check=True)
     subprocess.run([sys.executable,'-B','capture_9804.py',tag],cwd=HERE,check=True)
     manifest=(HERE/'private'/f'{tag}.json').read_bytes()
-    proof,=[p for p in (HERE/'private').glob('p0_*/proof.json') if json.loads(p.read_bytes())==json.loads(manifest)]
+    proof,=[p for p in captures('p0_*/proof.json') if json.loads(p.read_bytes())==json.loads(manifest)]
     for name,dest in [('proof.json','bench.json'),('90.session','bench.session'),('window.csv','bench-window.csv'),
                       ('e1.png','bench-e1.png'),('w1.png','bench-w1.png'),
                       ('AbyssV02_90/maps/EntryMap/script/.log/lua_player01_test_account1.log','bench.log')]:

@@ -1,4 +1,5 @@
 """Native-9804 + B versus isolated A. Preserve original dual-source PNGs."""
+from private_run import captures
 from pathlib import Path
 import cv2 as cv, numpy as np, re, json, hashlib, shutil
 root=Path(__file__).resolve().parent
@@ -7,7 +8,7 @@ out=root.parents[1]/'outputs/V0.19-spikes/spike-a-visual-contrast'
 out.mkdir(exist_ok=True,parents=True)
 def load(tag):
     proof=json.loads((raw/f'{tag}.json').read_bytes())
-    d=next(d for d in raw.glob('p0_*') if (d/'proof.json').is_file() and json.loads((d/'proof.json').read_bytes())==proof)
+    d=next(d for d in captures('p0_*') if (d/'proof.json').is_file() and json.loads((d/'proof.json').read_bytes())==proof)
     session=(d/'90.session').read_text()
     log=next((d/'AbyssV02_90/maps/EntryMap/script/.log').glob('lua_player01*.log')).read_text('utf8')
     assert all(v in session for v in ('PRIVATE Abyss30_', 'input=internal-scene-only','-nosound lua_abyss_silent=1 ABYSS_TEST_SILENT=1','PCM silent state=played','workWindows=0 empty=True closed=True'))

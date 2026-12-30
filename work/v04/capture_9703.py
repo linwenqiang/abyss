@@ -19,91 +19,92 @@ if proof['scene'] in LIVE:
 assert proof['scene_sha256']==digest(here/proof['scene'])
 assert proof['source']=={p.name:digest(p) for p in (here/'src').glob('*.lua')}
 assert all(not p.is_junction() and not p.is_symlink() for p in [src,*src.rglob('*')])
-folder=here/'private'/('p0_'+uuid.uuid4().hex)
-project=folder/'AbyssV02_90'
-shutil.copytree(src,project)
-assert all(digest(project/path)==sha for path,sha in (proof['textures'] | proof['monsters']).items())
-mp=project/'maps/EntryMap'
-assert proof['scripts']=={p.name:digest(p) for p in (mp/'script').glob('*.lua')}
-assert digest(next(mp.glob('*.gmp')))==proof['gmp']
-(folder/'proof.json').write_text(json.dumps(proof,indent=2))
-print(folder,flush=True)
-mode={'ecology_scene.lua':['--endurance'],'natural_scene.lua':['--endurance'],'stress_scene.lua':['--stress']}.get(proof['scene'],[])
-from idle_y3 import wait_idle
-vision.mkdir(exist_ok=True)
-for name in ['Private30.cs','Window.cs','Probe.csproj']:
-    data=(here.parent/'y3-vision'/name).read_text('utf8')
-    data=data.replace('Thread.Sleep(60);','Thread.Sleep(24);').replace('if((!stress || shots>observedShot)', 'if((!text.Contains("LOAD_BEGIN") || text.Contains("LOAD_END")) && (!stress || shots>observedShot)')
-    data=data.replace('last=shot;','bool pair=shot!=last;last=shot;').replace('TickCount64+350','TickCount64+'+('50' if not mode else '440'))
-    data=data.replace('bmp.Save(Path.Combine(folder,$"p{++samples:D3}.png"),System.Drawing.Imaging.ImageFormat.Png);','''samples++;
+from private_run import private_run
+with private_run() as (folder, evidence_dir):
+    project=folder/'AbyssV02_90'
+    shutil.copytree(src,project)
+    assert all(digest(project/path)==sha for path,sha in (proof['textures'] | proof['monsters']).items())
+    mp=project/'maps/EntryMap'
+    assert proof['scripts']=={p.name:digest(p) for p in (mp/'script').glob('*.lua')}
+    assert digest(next(mp.glob('*.gmp')))==proof['gmp']
+    (folder/'proof.json').write_text(json.dumps(proof,indent=2))
+    print(evidence_dir,flush=True)
+    mode={'ecology_scene.lua':['--endurance'],'natural_scene.lua':['--endurance'],'stress_scene.lua':['--stress']}.get(proof['scene'],[])
+    from idle_y3 import wait_idle
+    vision.mkdir(exist_ok=True)
+    for name in ['Private30.cs','Window.cs','Probe.csproj']:
+        data=(here.parent/'y3-vision'/name).read_text('utf8')
+        data=data.replace('Thread.Sleep(60);','Thread.Sleep(24);').replace('if((!stress || shots>observedShot)', 'if((!text.Contains("LOAD_BEGIN") || text.Contains("LOAD_END")) && (!stress || shots>observedShot)')
+        data=data.replace('last=shot;','bool pair=shot!=last;last=shot;').replace('TickCount64+350','TickCount64+'+('50' if not mode else '440'))
+        data=data.replace('bmp.Save(Path.Combine(folder,$"p{++samples:D3}.png"),System.Drawing.Imaging.ImageFormat.Png);','''samples++;
     if(pair)bmp.Save(Path.Combine(folder,$"p{samples:D3}.png"),System.Drawing.Imaging.ImageFormat.Png);
     else bmp.Save(Path.Combine(folder,$"p{samples:D3}.jpg"),System.Drawing.Imaging.ImageFormat.Jpeg);''')
-    from mix_guard import instrument
-    from silent_guard import silent
-    data=silent(name,instrument(vision,name,data,True))
-    (vision/name).write_text(data,encoding='utf8')
-subprocess.run(['dotnet','build',vision/'Probe.csproj','-c','Release','-o',vision/'bin/app','-p:NuGetAudit=false'],check=True)
-shutil.copytree(here/'samples',folder/'samples')
-wait_idle()
-cmd=['dotnet',vision/'bin/app/Probe.dll',folder,proof['gmp'].upper(),*mode]
-subprocess.run(cmd,check=True)
-s=(folder/'90.session').read_text()
-assert 'workWindows=0 empty=True closed=True' in s and 'input=internal-scene-only' in s
-log=(mp/'script/.log/lua_player01_test_account1.log').read_text(encoding='utf8')
-assert 'AUDIO_OFF' in log and '[CombatSound]' not in log and 'PCM silent state=played' in s
-assert 'ISOLATED_COMPLETE' in log and 'FRAME_ERROR' not in log
-if proof['scene'].removesuffix('_scene.lua') in SCENES:
-    assert '[error]' not in log and 'stack traceback' not in log
-    if proof['scene']=='core_scene.lua':
-        assert 'ISOLATED_COMPLETE CORE' in log
-        assert 'cancel-before' in log and re.search(r'cancel-after .*phase=CANCELLED .*enemy=210.0',log)
-        assert re.search(r'second-before .*phase=WINDUP .*enemy=210.0',log)
-        assert float(re.search(r'second-after .*enemy=([\d.]+)',log)[1])<210
-        assert 'HERO_IMPACT seq=1 ' not in log and 'HERO_IMPACT seq=2' in log
-        near,side,end=map(float,re.search(r'CORE ROUTE min=([\d.]+) side=([\d.]+) endGap=([\d.]+)',log).groups())
-        assert near>110 and side>110 and end<40 and 'gather=true' in log
-        locks=re.findall(r'CORE LOCK .*?drift=([\d.]+) turn=([\d.]+).*?hp=([\d.]+)',log)
-        assert len(locks)>=10 and all(float(d)==float(a)==0 and float(h)==320 for d,a,h in locks)
-        assert 'MELEE_MISS' in log and 'CORE END stage=lose marks=42' in log
-        assert float(re.search(r'CORE CHASE .*?moved=([\d.]+)',log)[1])>30
-    elif proof['scene']=='biomes_scene.lua':
-        assert 'ISOLATED_COMPLETE BIOMES' in log
-    elif proof['scene']=='pan_scene.lua':
-        assert 'ISOLATED_COMPLETE PAN' in log
-    elif proof['scene']=='swing_scene.lua':
-        assert 'ISOLATED_COMPLETE SWING' in log
-        assert 'RESUME drift=0.000' in log and 'FINAL stage=lose marks=42' in log
-        assert 'MELEE_PEAK' in log and 'seq=2' in log
-    elif proof['scene']=='ecology_scene.lua':
-        assert re.search(r'ISOLATED_COMPLETE ECO \d+ win',log) and 'result=win' in log
-        assert re.findall(r'READY round=\d+ .*?ecology=(\d+)',log)==['72','17']
-        assert all(f'HABITAT seed={seed} group=7' in log for seed in (72,17))
-        assert 'ALERT group=' in log and 'HAND +2' in log and 'OUTPOST kit=疾锋+过载' in log
-        assert 'LOOT kind=sac O=1' in log and re.search(r'LOOT kind=eel .*?L=1',log)
-        hits=re.findall(r'CHAIN group=(\d+) target=(\d+) kind=(\w+) hp=([\d.]+)->([\d.]+) push=([\d.]+)',log)
-        assert any(a!=b and float(x)>float(y) and float(z)>0 for a,b,k,x,y,z in hits)
-        assert any(k=='ram' and float(x)>float(y) for a,b,k,x,y,z in hits)
-    else:
-        assert 29<=float(re.search(r'LOAD_END count=30 frames=480 hz=([\d.]+)',log)[1])<=31
-        assert 'LOAD_END count=30' in log and 'ISOLATED_COMPLETE TIDE' in log
-screens=Path('E:/y3/games/2.0/game/LocalData/mcp_screenshots')
-if proof['scene']=='socket_scene.lua':
-    assert 'HOTZONES actions=4 inventory=6 petals=6 world=pass' in log
-# The private guard stores the ordinal of the last screenshot request, not its filename.
-shots=[int(line.split('P0SHOT ')[1].split()[0]) for line in log.splitlines() if 'P0SHOT ' in line]
-scene=proof['scene'].removesuffix('_scene.lua')
-count=SCENES.get(scene,10 if scene=='socket' else 9)
-if scene=='ecology': count=int(re.search(r'ISOLATED_COMPLETE ECO (\d+)',log)[1])
-elif count is None:
-    count=int(re.search(r'ISOLATED_COMPLETE NATURAL win (\d+)',log)[1])
-assert sorted(shots)==list(range(1,count+1))
-samples=(folder/'window.csv').read_text().splitlines()
-for i in range(1,count+1):
-    assert f'P0SIZE {i} 2560 1440' in log
-    shutil.copyfile(screens/f"{proof['prefix']}{i:04d}.png",folder/f'e{i}.png')
-    from PIL import Image
-    with Image.open(folder/f'e{i}.png') as img:
-        img.load()
-        assert img.size==(2560,1440)
-    sample=next(x.split(',')[0] for x in samples if x.split(',')[1]==str(shots.index(i)+1))
-    shutil.copyfile(folder/f'p{int(sample):03d}.png',folder/f'w{i}.png')
+        from mix_guard import instrument
+        from silent_guard import silent
+        data=silent(name,instrument(vision,name,data,True))
+        (vision/name).write_text(data,encoding='utf8')
+    subprocess.run(['dotnet','build',vision/'Probe.csproj','-c','Release','-o',vision/'bin/app','-p:NuGetAudit=false'],check=True)
+    shutil.copytree(here/'samples',folder/'samples')
+    wait_idle()
+    cmd=['dotnet',vision/'bin/app/Probe.dll',folder,proof['gmp'].upper(),*mode]
+    subprocess.run(cmd,check=True)
+    s=(folder/'90.session').read_text()
+    assert 'workWindows=0 empty=True closed=True' in s and 'input=internal-scene-only' in s
+    log=(mp/'script/.log/lua_player01_test_account1.log').read_text(encoding='utf8')
+    assert 'AUDIO_OFF' in log and '[CombatSound]' not in log and 'PCM silent state=played' in s
+    assert 'ISOLATED_COMPLETE' in log and 'FRAME_ERROR' not in log
+    if proof['scene'].removesuffix('_scene.lua') in SCENES:
+        assert '[error]' not in log and 'stack traceback' not in log
+        if proof['scene']=='core_scene.lua':
+            assert 'ISOLATED_COMPLETE CORE' in log
+            assert 'cancel-before' in log and re.search(r'cancel-after .*phase=CANCELLED .*enemy=210.0',log)
+            assert re.search(r'second-before .*phase=WINDUP .*enemy=210.0',log)
+            assert float(re.search(r'second-after .*enemy=([\d.]+)',log)[1])<210
+            assert 'HERO_IMPACT seq=1 ' not in log and 'HERO_IMPACT seq=2' in log
+            near,side,end=map(float,re.search(r'CORE ROUTE min=([\d.]+) side=([\d.]+) endGap=([\d.]+)',log).groups())
+            assert near>110 and side>110 and end<40 and 'gather=true' in log
+            locks=re.findall(r'CORE LOCK .*?drift=([\d.]+) turn=([\d.]+).*?hp=([\d.]+)',log)
+            assert len(locks)>=10 and all(float(d)==float(a)==0 and float(h)==320 for d,a,h in locks)
+            assert 'MELEE_MISS' in log and 'CORE END stage=lose marks=42' in log
+            assert float(re.search(r'CORE CHASE .*?moved=([\d.]+)',log)[1])>30
+        elif proof['scene']=='biomes_scene.lua':
+            assert 'ISOLATED_COMPLETE BIOMES' in log
+        elif proof['scene']=='pan_scene.lua':
+            assert 'ISOLATED_COMPLETE PAN' in log
+        elif proof['scene']=='swing_scene.lua':
+            assert 'ISOLATED_COMPLETE SWING' in log
+            assert 'RESUME drift=0.000' in log and 'FINAL stage=lose marks=42' in log
+            assert 'MELEE_PEAK' in log and 'seq=2' in log
+        elif proof['scene']=='ecology_scene.lua':
+            assert re.search(r'ISOLATED_COMPLETE ECO \d+ win',log) and 'result=win' in log
+            assert re.findall(r'READY round=\d+ .*?ecology=(\d+)',log)==['72','17']
+            assert all(f'HABITAT seed={seed} group=7' in log for seed in (72,17))
+            assert 'ALERT group=' in log and 'HAND +2' in log and 'OUTPOST kit=疾锋+过载' in log
+            assert 'LOOT kind=sac O=1' in log and re.search(r'LOOT kind=eel .*?L=1',log)
+            hits=re.findall(r'CHAIN group=(\d+) target=(\d+) kind=(\w+) hp=([\d.]+)->([\d.]+) push=([\d.]+)',log)
+            assert any(a!=b and float(x)>float(y) and float(z)>0 for a,b,k,x,y,z in hits)
+            assert any(k=='ram' and float(x)>float(y) for a,b,k,x,y,z in hits)
+        else:
+            assert 29<=float(re.search(r'LOAD_END count=30 frames=480 hz=([\d.]+)',log)[1])<=31
+            assert 'LOAD_END count=30' in log and 'ISOLATED_COMPLETE TIDE' in log
+    screens=Path('E:/y3/games/2.0/game/LocalData/mcp_screenshots')
+    if proof['scene']=='socket_scene.lua':
+        assert 'HOTZONES actions=4 inventory=6 petals=6 world=pass' in log
+    # The private guard stores the ordinal of the last screenshot request, not its filename.
+    shots=[int(line.split('P0SHOT ')[1].split()[0]) for line in log.splitlines() if 'P0SHOT ' in line]
+    scene=proof['scene'].removesuffix('_scene.lua')
+    count=SCENES.get(scene,10 if scene=='socket' else 9)
+    if scene=='ecology': count=int(re.search(r'ISOLATED_COMPLETE ECO (\d+)',log)[1])
+    elif count is None:
+        count=int(re.search(r'ISOLATED_COMPLETE NATURAL win (\d+)',log)[1])
+    assert sorted(shots)==list(range(1,count+1))
+    samples=(folder/'window.csv').read_text().splitlines()
+    for i in range(1,count+1):
+        assert f'P0SIZE {i} 2560 1440' in log
+        shutil.copyfile(screens/f"{proof['prefix']}{i:04d}.png",folder/f'e{i}.png')
+        from PIL import Image
+        with Image.open(folder/f'e{i}.png') as img:
+            img.load()
+            assert img.size==(2560,1440)
+        sample=next(x.split(',')[0] for x in samples if x.split(',')[1]==str(shots.index(i)+1))
+        shutil.copyfile(folder/f'p{int(sample):03d}.png',folder/f'w{i}.png')
