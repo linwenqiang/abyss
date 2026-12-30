@@ -9,6 +9,7 @@ local owner, labels = nil, {}
 local treeScale = B.wood.scale
 local woodCfg = B.wood
 local health = require 'structure_health'
+local tags = require 'world_tags'
 
 local function point(x, y) return y3.point.create(x, y) end
 local function dist(a, b)
@@ -16,7 +17,7 @@ local function dist(a, b)
 end
 local function live(u) return u and u:is_exist() and u:is_alive() end
 
-local function drawLabel(i, p, text, dy, c, font)
+local function drawLabel(i, p, text, dy, c, font,key)
     if not owner or not y3.ui or not y3.game.world_pos_to_camera_pos then return end
     local v = labels[i]
     local w, h = y3.ui.get_window_width(), y3.ui.get_window_height()
@@ -28,7 +29,7 @@ local function drawLabel(i, p, text, dy, c, font)
     -- 活木名允许在拥挤处暂隐，采集收益和限时富矿优先保留。
     local size=font or 17
     local width=math.min(220,math.max(74,utf8.len(text)*size))
-    local cx,cy=health.label(x*1080/h,y*1080/h+dy,width,size+8,size==15 and 70 or nil)
+    local cx,cy=health.label(x*1080/h,y*1080/h+dy,width,size+8,size==15 and 70 or nil,key)
     if not cx then
         if v then v:set_visible(false) end
         return
@@ -49,6 +50,19 @@ local function drawLabel(i, p, text, dy, c, font)
     if v.rgb~=c then v:set_text_color(c[1],c[2],c[3],255);v.rgb=c end
     if v.caption~=text then v:set_text(text);v.caption=text end
     v:set_visible(true)
+end
+
+-- Choose rows once in world space. Camera motion never swaps their order.
+local function row(n)
+    local dy=n.rich and 94 or 64
+    for _,other in ipairs(M.nodes) do
+        if other==n then break end
+        if other.row and math.abs(n.p:get_y()-other.p:get_y())<70 and
+           math.abs(n.p:get_x()-other.p:get_x())<(n.rich and 550 or 240) and other.row==dy then
+            dy=dy+25
+        end
+    end
+    return dy
 end
 
 local green, amber, dim = { 174, 254, 159 }, { 255, 211, 120 }, { 190, 208, 220 }
@@ -85,6 +99,8 @@ function M.sources()
 end
 
 function M.draw(t)
+    local gameWidth,gameHeight
+    if y3.scene_ui then gameWidth,gameHeight=y3.ui.get_window_width(),y3.ui.get_window_height() end
     local hand=players.primary.input.gather
     local active,progress=hand and hand.node,hand and hand.progress
     local index = 0
@@ -114,9 +130,30 @@ function M.draw(t)
             s = ('活木 %d'):format(n.left)
         end
         if n.devoured and t-n.devoured<.7 then s,color='噬源 -1',amber end
-        show(n.p, s, n.rich and 94 or 64, color, font)
+        if y3.scene_ui then
+            if not live(n.u) or n.rich and n.left<=0 then
+                tags.close(n.tag)
+                n.tag=nil
+            else
+                n.tag=n.tag or tags.open(owner,n.p)
+                n.row=n.row or row(n)
+                tags.caption(n.tag,s,n.row,font,color)
+                -- Sample occlusion only. The engine owns translation.
+                if health.layout then
+                    local x,y=y3.game.world_pos_to_camera_pos(n.p)
+                    local h=gameHeight
+                    local margin=n.tag.visible==false and 12 or 0
+                    local visible=x and y and h>0 and x>0 and x<gameWidth and y>0 and y<h
+                        and health.label(x*1080/h,y*1080/h+n.row,math.max(68,utf8.len(s)*font)+margin,
+                        font+6+margin,.25)~=nil or false
+                    if n.tag.visible~=visible then n.tag.text:set_visible(visible);n.tag.visible=visible end
+                end
+            end
+        else
+            show(n.p,s,n.rich and 94 or 64,color,font)
+        end
         if n.hitAt and t - n.hitAt < .65 then
-            show(n.p, '+' .. (n.gain or woodCfg.yield) .. (n.rich and n.group and ' 晶髓' or ' 活木'), (n.rich and 148 or 114) + (t - n.hitAt) * 80, amber, 22)
+            show(n.p, '+' .. (n.gain or woodCfg.yield) .. (n.rich and n.group and ' 晶髓' or ' 活木'), (n.rich and 148 or 114) + (t - n.hitAt) * 80, amber, 22,n)
         end
     end
     for i, v in pairs(labels) do
@@ -125,6 +162,7 @@ function M.draw(t)
 end
 
 function M.hide()
+    for _,n in ipairs(M.nodes) do tags.close(n.tag);n.tag=nil end
     for _, v in pairs(labels) do v:set_visible(false) end
 end
 
@@ -203,12 +241,13 @@ function M.closeMine(n)
     for _,slot in players.each() do
         if slot.input.gather and slot.input.gather.node==n then M.stop(false,slot.player_id) end
     end
+    tags.close(n.tag);n.tag=nil
     wall.releaseResource(n)
     if n.u and n.u:is_exist() then n.u:remove() end
     for i,node in ipairs(M.nodes) do if node==n then table.remove(M.nodes,i);break end end
     for _,w in ipairs(wall.structures()) do if w.harvesting==n then w.harvesting=nil end end
     wall.sources(M.sources())
-    M.hide()
+    for _,v in pairs(labels) do v:set_visible(false) end
 end
 
 function M.reset(p, h, say, world)

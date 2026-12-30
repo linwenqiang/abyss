@@ -213,10 +213,10 @@ local function warn(a,t,f)
         segment(white,m,n,p,q,2.5,13,cyan,250)
     end)
 end
-local function label(x,y,text,size,c)
+local function label(x,y,text,size,c,key)
     local layout=require 'structure_health'
     if layout.layout then
-        local a,b=layout.label(x,y,120,44,146)
+        local a,b=layout.label(x,y,120,44,146,key)
         if not a then return end
         x,y=a,b
     end
@@ -332,7 +332,7 @@ local function paint(e,t,dense)
     if not x then return end
     local r=e.r
     if e.id=='number' then
-        label(x+54,y+18+age*90,e.text,e.r,e.c)
+        label(x+54,y+18+age*90,e.text,e.r,e.c,e)
         return
     elseif e.id=='blast' then
         local f=age/.4

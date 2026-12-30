@@ -35,7 +35,7 @@ function D.pending() return #blasts>0 end
 function D.warnings(t,pop)
     for _,b in ipairs(blasts) do
         if b.hostile and b.due>t then
-            pop(y3.point.create(b.x,b.y),('爆囊 %.1f 秒'):format(b.due-t),168,0,false,true)
+            pop(y3.point.create(b.x,b.y),('爆囊 %.1f 秒'):format(b.due-t),168,0,false,true,b)
         end
     end
 end

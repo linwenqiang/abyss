@@ -41,7 +41,7 @@ def offline(tag='9804',report=report):
     for test in ['slices_test','panel_test','edge_test','preferences','combat_tests','replay']:
         jobs[('L2-' if test in ('combat_tests','replay') else 'L1-')+test]=[*PY,HERE/(test+'.py'),*([source.parent] if test=='edge_test' else [] if test=='preferences' else [sdk])]
     jobs['L0']=[*PY,'build.py',tag,'--outputs',source,'--check']
-    os.environ['Y3_VERIFY_ARCHIVE']=str(HERE/'private/runs' if (HERE/'private/runs').exists() else asset_root/'v12-y3-verify-system-rd/work/y3-verify/runs')
+    os.environ['Y3_VERIFY_ARCHIVE']=str(HERE/'private/verify-fixtures') if (HERE/'private/verify-fixtures/hybrid.json').is_file() else str(asset_root/'v12-y3-verify-system-rd/work/y3-verify/runs')
     for name in ('entity-pipeline','merge-gate','y3-verify'):
         jobs[name]=[*PY,'-m','unittest','discover','-s','work/'+name,'-p','test_*.py','-v']
     jobs['L1-b4']=[*PY,'-m','unittest','discover','-s','work/entity-pipeline/b4','-p','test_*.py','-v']

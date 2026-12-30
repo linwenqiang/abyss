@@ -14,11 +14,11 @@ if($Build -eq '9901'){
     $code='V019'
     $title='打击同步'
 }
-if($Build -eq '10004'){
+if($Build -eq '10005'){
     if($PreviousBuild){throw 'Candidate requires an independent shortcut'}
     $version='V0.21'
     $code='V021'
-    $title='新基础构筑与底部升阶'
+    $title='全景稳字与深渊石基座'
 }
 $dir=Join-Path $root "$version/Y3-Abyss-$code/Native-$Build"
 $target=Join-Path $dir 'Play.cmd'

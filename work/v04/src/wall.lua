@@ -9,6 +9,7 @@ local fx=require 'combat_fx'
 local tower=require 'tower'
 local depth=require 'depth'
 local health=require 'structure_health'
+local tagsUI=require 'world_tags'
 local LIMIT, STEP = B.limit,.05
 local players=require 'players'
 local explorer=players.primary
@@ -813,9 +814,9 @@ local function draw(d,w,reason)
     if not w then return end
     local center=at(w.x,w.y)
     if d.action and d.ticks then return end
-    if d.ticks then
-        local n=math.min(10,math.floor(10*d.ticks/d.duration))
-        mark(13,center,string.rep('■',n)..string.rep('□',10-n),14,255,218,151,34)
+    if d.ticks and y3.scene_ui then
+        tagsUI.work(d,center,STEP,d.rate)
+        return
     end
     local rise=d.ticks and 56 or 82
     mark(14,center,d.status,18,6,17,24,rise-1.5,nil,1)
@@ -951,6 +952,7 @@ local function commit(d)
     w.hp,w.maxHp,w.blocks=d.spec.maxHp,d.spec.maxHp,d.spec.blocks
     w.parts={w.unit}
     w.state='完工'
+    if d.duration>0 then w.completedUntil=now()+.32 end
     require('combat_sound').play('build',nil,now())
     instances[w.id]=w
     for _,u in ipairs(w.parts) do byPart[u]=w end
@@ -976,6 +978,8 @@ function M.cancel()
         d.paid=nil
     end
     if d.timer then d.timer:remove() end
+    tagsUI.close(d.siteTag)
+    d.siteTag=nil
     previewModel.clear(d)
     hide(labels)
     if d.site then
@@ -1103,6 +1107,7 @@ local function tick(d,submit)
         -- 用局内时间核对当前工时。零工时到达当帧走同一条复检与结算路径。
         local rate=d.action=='拆除' and 1 or meme.rate(d.action=='维修')
         local t=now()
+        d.rate=rate
         d.work=(d.work or 0)+(t-(d.lastWork or d.startTime))*rate
         d.lastWork=t
         d.ticks=math.floor((d.work+.00001)/STEP)
@@ -1364,8 +1369,8 @@ local function drawSockets(t)
     local shade=projector(shadows,owner,21)
     local mark=projector(tags,owner,22)
     local i=0
-    local function pop(p,label,offset,shift,heal,gold)
-        local left,bottom=health.float(p,offset,shift,math.min(286,math.max(88,utf8.len(label)*22+8)),32)
+    local function pop(p,label,offset,shift,heal,gold,key)
+        local left,bottom=health.float(p,offset,shift,math.min(286,math.max(88,utf8.len(label)*22+8)),32,key)
         if not left then return end
         i=i+1
         shade(i,p,label,21,14,19,25,bottom-1.5,nil,left)
@@ -1376,18 +1381,19 @@ local function drawSockets(t)
         local r=receipts[j]
         local age=t-r.start
         if age>=1.1 then table.remove(receipts,j)
-        else pop(at(r.x,r.y),r.text,138+age*30,0,r.repair,true) end
+        else pop(at(r.x,r.y),r.text,138+age*30,0,r.repair,true,r) end
     end
     local function tag(w,p,offset)
         if not w.flash or t>=w.expires then return end
         local label=w.flash
+        w.flashKey=w.flashKey or {}
         pop(p,label,offset+14*(1-(w.expires-t)/.48),w.kind=='base' and 46 or 0,
-            label:find('修复') or label:find('生机'),meme.effects(w).reflect)
+            label:find('修复') or label:find('生机'),meme.effects(w).reflect,w.flashKey)
     end
     for _,u in ipairs(enemies) do
         local k=tide.get(u)
         local label=k and live(u) and depth.label(k,t)
-        if label then pop(u:get_point(),label,k.barOffset+112,0,false,true) end
+        if label then pop(u:get_point(),label,k.barOffset+112,0,false,true,u) end
     end
     if live(builder) then tag(meme.hero,builder:get_point(),134) end
     for _,w in ipairs(wall.parts) do

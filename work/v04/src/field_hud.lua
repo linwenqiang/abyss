@@ -336,6 +336,11 @@ return function(player, command)
     local bossPanel=panel(image(root,images.header,-260,54,520,48,75,'center',true),function() return bossVisible end)
     bind(bossPanel)
     local bossFill=image(bossPanel,art.hp_fill_red.id,6,3,508,9,2).node
+    local energy=y3.ui.get_ui(player,'CommandHUD.Surge')
+    energy:set_intercepts_operations(false)
+    energy:set_z_order(76)
+    place(energy,-254,102,508,10,'center',true)
+    energy:set_visible(false)
     local setBoss,bossLabel=shadow(bossPanel,0,13,520,32,19)
     bossLabel:set_text_color(255,198,100,255)
     image(top, images.sun, 14, 10, 24, 24, 2)
@@ -664,6 +669,7 @@ return function(player, command)
         setSlots(showingEnemy and '只读' or carrier and (meme.count(carrier)..' / '..meme.capacityOf(carrier)..' 槽') or '不可装入')
         bossVisible=stats.boss~=nil and stage=='fight'
         bossPanel:set_visible(bossVisible)
+        require('world_tags').progress(energy,bossVisible and stats.energy or nil,.08)
         if stats.boss then
             setBoss(stats.boss)
             bossFill:set_ui_size(508*scale*stats.fraction,9*scale)
@@ -687,7 +693,7 @@ return function(player, command)
             or order == 'gather' and '采集中 · 右键移动打断'
             or ''
         if stats.boss and not (q or action or building) then instruction='' end
-        prompts:set_pos((width/2-300)*scale,(height-(stats.boss and 108 or 56)-56)*scale)
+        prompts:set_pos((width/2-300)*scale,(height-(stats.boss and 116 or 56)-56)*scale)
         setOrder(stats.arming and ('装'..stats.arming..' · 5～0 或点目标装入 · 右键 / Esc 取消') or instruction)
         local who=asset and (asset.form and tech.forms[asset.form] or asset.spec.name) or showingEnemy and (stats.targetName or '深渊怪') or '建筑者'
         setWheelTitle(showingEnemy and '敌方模因 · 击杀掠夺' or who..' · '..(asset and meme.count(asset)<=2 and meme.role(asset) or '模因槽'))
