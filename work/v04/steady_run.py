@@ -10,7 +10,7 @@ def sha(data):
 
 def capture(seed,tag,mode):
     trial=mode.startswith('view-')
-    assert trial or mode in ('before','after','4200','5500')
+    assert trial or mode in ('range','before','after','4200','5500')
     assert __debug__ and tag.isdecimal() and seed.isdecimal()
     os.environ['ABYSS_TEST_SILENT']='1'
     p=W/'private'
@@ -30,6 +30,7 @@ def capture(seed,tag,mode):
     proof.update(commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=W,text=True).strip(),
                  source={k:sha(v) for k,v in files.items()},route=mode)
     scene='steady_scene.lua' if mode in ('before','after') else 'bench_scene.lua'
+    if mode=='range': scene='range_scene.lua'
     if trial:
         scene='visibility_scene.lua'
         _,zoom,world,anchors=mode.split('-')

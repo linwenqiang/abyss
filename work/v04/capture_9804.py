@@ -13,7 +13,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
 src=here/'private'/(('AbyssV021_' if proof['release']=='10005' else 'AbyssV020_' if proof['release'] in ('10001','10002') else 'AbyssV019_' if proof['release']=='9901' else 'AbyssV018_')+tag)
-assert proof['scene'] in ('visibility_scene.lua','steady_scene.lua','wide_scene.lua','high_scene.lua','fusion_scene.lua','tour_scene.lua','contrast_scene.lua','crowd_scene.lua','hit_scene.lua','drag_scene.lua','grid_scene.lua','home_scene.lua','model_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','biomes_scene.lua','ecology_scene.lua','bench_scene.lua','pan_scene.lua','swing_scene.lua')
+assert proof['scene'] in ('range_scene.lua','visibility_scene.lua','steady_scene.lua','wide_scene.lua','high_scene.lua','fusion_scene.lua','tour_scene.lua','contrast_scene.lua','crowd_scene.lua','hit_scene.lua','drag_scene.lua','grid_scene.lua','home_scene.lua','model_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','biomes_scene.lua','ecology_scene.lua','bench_scene.lua','pan_scene.lua','swing_scene.lua')
 if proof['scene'] in LIVE:
     assert proof['frame_sha256']==digest(here/'private_frame.lua')
 assert proof['scene_sha256']==digest(here/proof['scene'])
@@ -56,8 +56,8 @@ with private_run() as (folder, evidence_dir):
         from mix_guard import instrument
         from silent_guard import silent
         data=silent(name,instrument(vision,name,data,True))
-        if proof['scene'] in ('visibility_scene.lua','steady_scene.lua'):
-            data=data.replace('TotalSeconds<11.4','TotalSeconds<17.5' if proof['scene']=='visibility_scene.lua' else 'TotalSeconds<14.5')
+        if proof['scene'] in ('range_scene.lua','visibility_scene.lua','steady_scene.lua'):
+            data=data.replace('TotalSeconds<11.4','TotalSeconds<17.5' if proof['scene']!='steady_scene.lua' else 'TotalSeconds<14.5')
             data=data.replace('movie.Frame(client);','{ movie.Frame(client); if(shots>observedShot)Window.Poll(client,shots,c.right,c.bottom); }')
         if proof['scene']=='fusion_scene.lua': data=data.replace('TotalSeconds<11.4','TotalSeconds<17.4')
         if proof['scene']=='tour_scene.lua': data=data.replace('TotalSeconds<11.4','TotalSeconds<14.2')
@@ -78,7 +78,9 @@ with private_run() as (folder, evidence_dir):
     assert 'ISOLATED_COMPLETE' in log and 'FRAME_ERROR' not in log
     if proof['scene'].removesuffix('_scene.lua') in SCENES:
         assert '[error]' not in log and 'stack traceback' not in log
-        if proof['scene']=='visibility_scene.lua':
+        if proof['scene']=='range_scene.lua':
+            assert 'ISOLATED_COMPLETE RANGE' in log and log.count('] RANGE ')==62
+        elif proof['scene']=='visibility_scene.lua':
             assert 'ISOLATED_COMPLETE VISIBILITY' in log and log.count('WITNESS ')==4
         elif proof['scene'] =='steady_scene.lua':
             assert 'ISOLATED_COMPLETE ANCHOR' in log
