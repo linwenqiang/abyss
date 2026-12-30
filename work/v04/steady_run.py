@@ -9,7 +9,8 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 def capture(seed,tag,mode):
-    assert mode in ('before','after','4200','5500')
+    trial=mode.startswith('view-')
+    assert trial or mode in ('before','after','4200','5500')
     assert __debug__ and tag.isdecimal() and seed.isdecimal()
     os.environ['ABYSS_TEST_SILENT']='1'
     p=W/'private'
@@ -29,11 +30,19 @@ def capture(seed,tag,mode):
     proof.update(commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=W,text=True).strip(),
                  source={k:sha(v) for k,v in files.items()},route=mode)
     scene='steady_scene.lua' if mode in ('before','after') else 'bench_scene.lua'
+    if trial:
+        scene='visibility_scene.lua'
+        _,zoom,world,anchors=mode.split('-')
+        assert zoom in ('4200','5500') and anchors in ('on','off')
+        proof.update(seed=int(world),anchors=anchors=='on')
+        files['camera_store.lua']=files['camera_store.lua'].replace(b'distance=5500, edge',b'distance='+zoom.encode()+b', edge')
     if mode in ('4200','5500'):
         src=files['camera_store.lua']
         assert src.count(b'distance=5500, edge')==1
         files['camera_store.lua']=src.replace(b'distance=5500, edge',b'distance='+mode.encode()+b', edge')
     instrument(files,W/scene,proof)
+    lua=next((Path.home()/'.vscode/extensions').glob('actboy168.lua-debug-*/runtime/win32-x64/lua54/lua.exe'))
+    subprocess.run([lua,'-e','assert(load(io.read("a")))'],input=files['main.lua'],check=True)
     root=p/('AbyssV021_'+tag)
     assert not root.exists()
     shutil.copytree(original,root)
