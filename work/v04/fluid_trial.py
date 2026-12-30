@@ -90,6 +90,8 @@ def run(jobs):
     with stage():
         import ship_9804 as ship
         ship.configure('10007')
+        from soundbank import ensure_bank
+        ensure_bank()
         for job in jobs:
             if job=='offline':
                 import verify_9804 as v
