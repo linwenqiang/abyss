@@ -66,7 +66,25 @@ def native_body(c, t):
             return "runtime radius outside tolerance for " + key
 
 
+def animation(c, t):
+    from anim_tracks import audit
+    form = t["form"]
+    try:
+        skills = t.get("behavior", {}).get("skill_clips", [])
+        if not isinstance(skills, list) or any(s not in c["required_clips"] for s in skills):
+            return "undeclared skill clip"
+        if c["rig"] == "snake" and 'skill' not in c['required_clips']:
+            return "missing eel skill requirement"
+        report = audit(form["anim_dir"], c["rig"], number(form, "scale", positive=True),
+                       c["required_clips"])
+    except OSError as exc:
+        return str(exc)
+    if report["errors"]:
+        return ", ".join(report["errors"])
+
+
 POOL = (
+    Plugin("native-animation", {"animated"}, ("form",), animation, ("rig", "required_clips")),
     Plugin("native-body-readback", {"native_body"}, ("form","behavior"), native_body, ("native_radii",)),
     Plugin("collision", {"solid"}, ("form", "behavior"), collision, ("radius_delta_max",)),
     Plugin("facing", {"wall_attack"}, ("behavior", "feedback"), facing, ("angle_max_deg",)),

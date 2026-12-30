@@ -60,7 +60,7 @@ def offline(tag='9804',report=report):
         with path.open('wb') as f:
             code=subprocess.run(jobs[key],cwd=HERE if key in ['L0','L1-aggro','L2-frontier','L2-foundation','L2-ecology','L1-polish','L1-insert','L2-depth','L2-fx'] else ROOT,stdout=f,stderr=subprocess.STDOUT).returncode
         body=path.read_text('utf8',errors='replace').strip()
-        for name,count in [('entity-pipeline',16),('merge-gate',13),('y3-verify',28)]:
+        for name,count in [('entity-pipeline',20),('merge-gate',13),('y3-verify',28)]:
             if key==name: assert f'Ran {count} tests' in body and body.endswith('OK'),body[-600:]
         if key=='L1-legacy':assert 'TOTAL 348 runs, failed 0' in body,body[-600:]
         print(key,code,body[-1050:] if code else body.splitlines()[-1:],flush=True)
