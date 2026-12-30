@@ -118,6 +118,7 @@ function M.configure(units,points,amount,spawn,player,hero)
     birth,owner,builder=spawn or birth or at(-260,105),player or owner,hero or builder
     enemies,entries=units,points
     shownEntries=amount or #points
+    previewModel.prepare(owner,birth)
 end
 local function primaryEntry()
     for _,p in ipairs(entries) do if p:get_y()==105 then return p end end
@@ -1668,6 +1669,7 @@ function M.transients()
         slows=activeSlows,paths=next(paths)~=nil,quote=input.quote~=nil,draft=input.draft~=nil}
 end
 function M.reset()
+    previewModel.reset()
     receipts={}
     for u in pairs(slows) do M.releaseSlow(u) end
     hide(probes)

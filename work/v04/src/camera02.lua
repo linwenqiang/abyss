@@ -162,12 +162,18 @@ local function interrupt()
     tracking=false
     interrupted=held~=nil
 end
--- Retain the original focal-plane width for every saved zoom setting.
--- At 4200 / 35° the engine discards even single units before they exit the
--- far corners. Shorter eye relief and a steeper pitch keep that ray < 50 m.
+-- Nominal zoom is the width of the focal plane. The Y3 far plane does
+-- not control unit culling. Bound the corner ray separately (16:9).
 local lens
+local maxEye,pitch=2250,81
+local halfTan=math.tan(math.rad(17.5))*5500/maxEye
+local widthFactor,nextAspect=1,0
+local function resizeLens()
+    local w,h=window()
+    if w>0 and h>0 then widthFactor=math.min(1,(16/9)*h/w) end
+end
 local function nominalEye(distance)
-    return math.floor(distance*2650/4200+.5)
+    return math.floor(distance*maxEye*widthFactor/5500+.5)
 end
 local function eye(distance)
     return lens and nominalEye(distance) or distance
@@ -225,8 +231,8 @@ function M.viewport(aspect)
             end
         end
     end
-    local half=zoom*math.tan(math.rad(17.5))
-    return p:get_x(),p:get_y(),half*aspect,half/math.sin(math.rad(69))
+    local half=zoom*widthFactor*math.tan(math.rad(17.5))
+    return p:get_x(),p:get_y(),half*aspect,half/math.sin(math.rad(pitch))
 end
 function M.zoomState() return zoom,zoomTarget end
 local function zoomStep(dt)
@@ -314,10 +320,11 @@ function M.reset()
     y3.camera.enable_camera_move(player)
     y3.camera.limit_in_rectangle_area(player,bounds)
     if y3.camera.create_camera then
-        local fov=math.deg(2*math.atan(math.tan(math.rad(17.5))*4200/2650))
-        lens=lens or y3.camera.create_camera(heroPoint() or y3.point.create(0,0),nominalEye(settings.distance),0,360,69,fov)
+        resizeLens()
+        local fov=math.deg(2*math.atan(halfTan))
+        lens=lens or y3.camera.create_camera(heroPoint() or y3.point.create(0,0),nominalEye(settings.distance),0,360,pitch,fov)
         lens:apply(player,0)
-        trace('LENS nominal=%d eye=%d fov=%.3f pitch=69',settings.distance,nominalEye(settings.distance),fov)
+        trace('LENS nominal=%d eye=%d fov=%.3f pitch=%d',settings.distance,nominalEye(settings.distance),fov,pitch)
     end
     y3.camera.set_max_distance(player,5500)
     stopEdge()
@@ -620,6 +627,12 @@ local function tick()
     lastTick=frameTime
     if dt>.2 then stopInput(); return end
     dt=clamp(dt,0,.05)
+    if lens and zoom and t>=nextAspect then
+        nextAspect=t+.25
+        local old=widthFactor
+        resizeLens()
+        if old~=widthFactor then y3.camera.set_distance(player,eye(zoom),0) end
+    end
     if not panel.captured then zoomStep(dt) end
     if report then observe(report); report=nil end
     if centerEnd and t>=centerEnd then observe('CENTER'); centerEnd=nil end

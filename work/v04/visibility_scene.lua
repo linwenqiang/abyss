@@ -65,7 +65,7 @@ do
     end)
     for i,d in ipairs{{-1,-1},{1,-1},{1,1},{-1,1}} do
         local t=11.2+(i-1)*1.85
-        local function corner(f) return -650-d[1]*k*f*(d[2]<0 and 2920 or 2150),105-d[2]*k*f*(d[2]<0 and 1720 or 800) end
+        local function corner(f) return -650-d[1]*k*f*(d[2]<0 and 2743 or 2000),105-d[2]*k*f*(d[2]<0 and 1526 or 494) end
         at(t,function() local a,b=corner(.65);move(a,b,0) end)
         at(t+.15,function() local a,b=corner(1);move(a,b,.63) end)
         at(t+.91,function()
