@@ -250,8 +250,8 @@ def ground(c,models):
         name=f'Plate{i}'
         models[134296000+i]=name
         c.meshes[name]=plate(c,i)
-    # A 80m native fallback at 6mm, below the detail sheet at 12mm.
-    # Adjacent fallbacks sample the same twelve-texel/metre world map.
+    # An 80m native fallback at 6mm, below the detail sheet at 12mm.
+    # Adjacent fallbacks sample the same six-texel/metre world map.
     v,b=c.read('Shelf')
     v,b=v[:6],b[:6]
     v['f0'][:,0]=v['f2'][:,0]*80-40
@@ -263,8 +263,8 @@ def ground(c,models):
         q=v.copy()
         for axis,lo,hi in [(0,x0,x1),(2,z0,z1)]:
             q['f0'][:,axis]=np.where(v['f0'][:,axis]>0,hi,lo)
-        q['f2'][:,0]=.5+q['f0'][:,0]*12/1024
-        q['f2'][:,1]=.5-q['f0'][:,2]*12/1024
+        q['f2'][:,0]=.5+q['f0'][:,0]*6/512
+        q['f2'][:,1]=.5-q['f0'][:,2]*6/512
         parts.append(q)
     v,b=np.concatenate(parts),np.tile(b,(4,1))
     for i in range(25):
@@ -273,12 +273,12 @@ def ground(c,models):
         c.pack(name,'Distant',v,b)
     @lru_cache(None)
     def world(s):
-        full=Image.new('RGBA',(1800,1800))
+        full=Image.new('RGBA',(900,900))
         for i in range(25):
             with Image.open(cache/f'Plate{i}_{s}.png') as tile:
-                core=tile.crop((32,32,992,992)).resize((360,360),Image.Resampling.BOX)
-                full.paste(core,(360*(i//5),360*(4-i%5)))
-        return Image.fromarray(np.pad(np.asarray(full),((332,332),(332,332),(0,0)),mode='symmetric'))
+                core=tile.crop((32,32,992,992)).resize((180,180),Image.Resampling.BOX)
+                full.paste(core,(180*(i//5),180*(4-i%5)))
+        return Image.fromarray(np.pad(np.asarray(full),((166,166),(166,166),(0,0)),mode='symmetric'))
     old=c.texture
     @lru_cache(None)
     def atlas_image(s):return Image.open(cache/f'Fusion_{s}.png').convert('RGBA')
@@ -286,8 +286,8 @@ def ground(c,models):
         if name.startswith('Plate'):return Image.open(cache/f'{name}_{s}.png').convert('RGBA')
         if name.startswith('Distant'):
             i=int(name[7:])
-            x,y=i//5*360,(4-i%5)*360
-            return world(s).crop((x,y,x+1024,y+1024))
+            x,y=i//5*180,(4-i%5)*180
+            return world(s).crop((x,y,x+512,y+512))
         if c.materials.get(name)=='Fusion':return atlas_image(s)
         return old(name,s)
     c.texture=texture
