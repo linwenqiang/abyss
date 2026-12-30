@@ -120,8 +120,8 @@ def atlas():
                     # Opaque native material: feather to the local ground colour
                     # before the polygon rim, independent of shader alpha handling.
                     radius=np.hypot(x,y/0.87)
-                    weight=smooth((54-radius)/14)
-                    rim=np.array([[34,57,80],[32,59,61],[42,52,72]][z-1])
+                    weight=smooth((55-radius)/12)
+                    rim=np.array([[25,42,59],[24,44,46],[25,31,43]][z-1])
                     base=cell*mul
                     cell[:]=np.rint(base*weight[...,None]+rim*(1-weight[...,None]))
                 if z==3:
@@ -213,7 +213,7 @@ def props(c,level):
             v=v.copy()
             patch=v['f2'][:,1]>.5
             for axis in (0,2):
-                v['f0'][:,axis]*=np.where(patch,1.08,.81 if source=='AmberrootField' else .95)
+                v['f0'][:,axis]*=np.where(patch,1.12,.81 if source=='AmberrootField' else .95)
             v['f2'][patch]=((v['f2'][patch]*4%1-.5)*.89+.5+[1 if source=='AmberrootField' else 2,2])/4
         (cache/f'{name}.mesh').write_bytes(data[:2*n]+uv(v,z).tobytes()+data[n*26:])
 
