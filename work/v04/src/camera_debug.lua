@@ -37,7 +37,7 @@ return function(player,cam,p,save)
         register(key,label,order,'toggle',function(t) return (t or p)[key]==1 end,
             function(v) return cam.setOption(key,v and 1 or 0) end)
     end
-    number('distance','重开视距',10,100,4200,10,'')
+    number('distance','重开视距',10,1800,5500,10,'')
     register('currentDistance','当前视距',15,'text',function()
         local current=cam.zoomState()
         return ('%d cm'):format(math.floor((current or p.distance)+.5))

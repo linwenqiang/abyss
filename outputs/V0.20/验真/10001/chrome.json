@@ -1,0 +1,15 @@
+{
+  "browser": "159.0.8154.113",
+  "headless": true,
+  "playedToEnd": true,
+  "video": [
+    2560,
+    1440,
+    17
+  ],
+  "dual": {
+    "e": 29,
+    "w": 29
+  },
+  "errors": []
+}

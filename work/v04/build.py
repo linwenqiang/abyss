@@ -18,6 +18,7 @@ sys.path.insert(0, str(W.parent / 'demo0322/audit'))
 import check
 import slices_v4
 import monsters
+import biome
 
 BASE_GMP = 'f4dfbce016e12f09dc0b1494c80eeb24fb4e92c0cde442a1975a60b44682ea1e'
 MAP = Path('maps/EntryMap')
@@ -90,17 +91,23 @@ def prototypes(root, original, probe):
     def encode(v):
         return zstandard.ZstdCompressor().compress(msgpack.packb(v,use_bin_type=True))
     env=check.unpack(parts[26])
-    env['fog'].update(height_fog=True,height_fog_density=.052,height_fog_end=-.5)
-    env['fog']['height_fog_color']=[47,78,112,1]
+    env['fog'].update(height_fog=True,height_fog_density=biome.fog,height_fog_end=-.5)
+    env['fog']['height_fog_color']=biome.color
     env['sky_light']['sky_light_const_tod_time']=19.20
     env['sky_light']['sky_light_enable_time_of_day']=True
-    env['bloom']['bloom_strength']=.65
+    env['bloom']['bloom_strength']=biome.bloom
+    if biome.V: env['color_grading']['total_control']=biome.grade
     loose=root/MAP/'engineeffectdata.json'
     config=json.loads(loose.read_bytes())
     for key in ('fog','sky_light','bloom'):
         config[key].update(env[key])
+    if biome.V: config['color_grading'].update(env['color_grading'])
     config['fog']['height_fog_color']={'__tuple__':True,'items':env['fog']['height_fog_color']}
     loose.write_text(json.dumps(config,indent=4),'utf8')
+    from polished import hide_defaults
+    hud=check.unpack(parts[10])
+    hide_defaults(hud,root/MAP)
+    parts[10]=(0,encode(hud),None)
     parts[26]=(0,encode(env),None)
     parts[20]=(0,encode(triggers),None)
     parts[25880]=(1,encode(json.dumps(editor,indent=4)),encode(runtime))
@@ -125,12 +132,20 @@ def verify(root, original, variants, isolated):
     # Verify prototype isolation separately so the script/UI pass can only touch 88/116.
     proto_head, proto = check.parse(isolated)
     assert old == proto_head == head and list(before) == list(proto) == list(after)
-    assert {k for k in before if before[k] != proto[k]} == {20,25880,26}
+    assert {k for k in before if before[k] != proto[k]} == {10,20,25880,26}
+    from polished import hide_defaults
+    original_hud=check.unpack(before[10])
+    hide_defaults(original_hud,None)
+    assert check.unpack(after[10])==original_hud
+    for name in ('GameHUD','CommandHUD'):
+        loose=json.loads((original.parent/'ui'/f'{name}.json').read_bytes())
+        hide_defaults({'ui_data':[loose]},None)
+        assert json.loads((root/MAP/'ui'/f'{name}.json').read_bytes())==loose
     assert [k for k in proto if proto[k] != after[k]] == [88,116]
     env=check.unpack(after[26])
     assert env['fog_war']==check.unpack(before[26])['fog_war']
     assert env['fog']['height_fog'] and env['sky_light']['sky_light_enable_time_of_day']
-    assert env['fog']['height_fog_density']==.052
+    assert env['fog']['height_fog_density']==biome.fog
     assert before[88][::2] == after[88][::2]
     slices_v4.verify(root, original.parents[2], before[116], after[116])
     for section in (20,25880):
@@ -148,7 +163,7 @@ def verify(root, original, variants, isolated):
                     inv[check.ENTRY+f'editor_table/editorunit/{key}.json'])
         assert new==old
     assert old_editor==new_editor
-    print('PASS GMP isolated prototypes', sorted(variants), 'sections 20/25880 and environment 26, scripts/UI 88/116 only')
+    print('PASS GMP isolated prototypes', sorted(variants), 'sections 20/25880 and HUD 10, environment 26, scripts/UI 88/116 only')
     check.match_scripts(check.script_hashes(after[88][1]), inv)
     check.check_assets(inv)
     check.check_ground(after, {k[len(check.ENTRY):]: v for k, v in inv.items()
@@ -178,13 +193,14 @@ def build(outputs, tag, scene=None, queue=False, scratch=None):
     for p in (W.parent / 'v03/src').glob('*.lua'):
         assert (base / MAP / 'script' / p.name).read_text(encoding='utf8') == p.read_text(encoding='utf8')
         assert p.name in files
+    files = biome.source(files)
     notes = files['release_notes.lua'].decode('utf8')
-    version = re.search(r"'V0\.(?:18(?:\.[123])?|19) · Native-([0-9]+)'", notes)
+    version = re.search(r"'V0\.(?:18(?:\.[123])?|19|20) · Native-([0-9]+)'", notes)
     assert version and (scene or version[1] == tag), 'Update release notes for this build'
     for name, data in files.items():
         check.no_qa(name, data)
     dest = scratch or W / ('private' if scene else 'stage')
-    project = 'AbyssV019' if version[1]=='9901' else 'AbyssV018'
+    project = 'AbyssV020' if version[1] in ('10001','10002') else 'AbyssV019' if version[1]=='9901' else 'AbyssV018'
     root = dest / (project + '_' + tag)
     assert not root.exists() and not any(p.is_symlink() or p.is_junction()
                                         for p in base.rglob('*'))

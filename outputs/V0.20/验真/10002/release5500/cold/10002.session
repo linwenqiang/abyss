@@ -1,0 +1,9 @@
+PRIVATE Abyss30_0e5252aadc194239b80dee93eb973e72 input=Default UI=0xff job=kill-on-close
+PLAY processExit=0 activeAtExit=1 scans=10 workWindows=0
+PLAY cmdPid=45356 workWindows=0 scans=11 entry=Play.cmd
+PLAY Native-10002 map=AbyssV020_10002 level=128806564327450019242886388006699687737 RunAsInvoker=true relay=Start-Process
+AUDIO_OFF -nosound lua_abyss_silent=1 ABYSS_TEST_SILENT=1 mixer=memory
+pid=37584 input=internal-scene-only
+PLAY verified=Native-10002 round=1 wood=8 ecology
+PCM silent state=played blocks=185 preMutePeak=2401 cues=1
+scans=229 privateWindows=9 workWindows=0 empty=True closed=True

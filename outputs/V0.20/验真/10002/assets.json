@@ -1,0 +1,78 @@
+{
+  "gmp": "818612cda97fa1d0466b57c17454fad22cec07f6e9a9fec0d2203acd50c7649c",
+  "originals": {
+    "Veil": {
+      "faces": 19064,
+      "texture": [
+        256,
+        256
+      ],
+      "mesh": "1354c39e97551d06d7cb79f63fff6c011a6047070737c8281c027f6437339189"
+    },
+    "Dew": {
+      "faces": 9597,
+      "texture": [
+        256,
+        256
+      ],
+      "mesh": "c7e7bcb5850bfacc40fa0e28b440f234ab23e0a0d3419bbfaba06b0ee0280dd0"
+    },
+    "Fronds": {
+      "faces": 20410,
+      "texture": [
+        256,
+        256
+      ],
+      "mesh": "8a415035e95aedbbf6bce48365d443a49c142aa47a11af6dcefaccb4963f8572"
+    },
+    "Crags": {
+      "faces": 14440,
+      "texture": [
+        256,
+        256
+      ],
+      "mesh": "8c2f2eb0304eef7a1d1bb63741be67035876feda0c932b91864ad05700990a23"
+    },
+    "Rim": {
+      "faces": 49618,
+      "texture": [
+        512,
+        512
+      ],
+      "mesh": "frontier"
+    },
+    "Hearth": {
+      "faces": 5202,
+      "texture": [
+        256,
+        256
+      ],
+      "mesh": "d7695bd5c954da2828ff0cd5ccc89124fab5b5516e218ed3836f460bf5da82a0"
+    },
+    "AmberrootField": {
+      "faces": 6820,
+      "texture": [
+        1024,
+        1024
+      ],
+      "mesh": "feec92d08031f42d405db084a1f43b542c63d1ec2fec4a810d24ad71b9ae997f"
+    }
+  },
+  "batches": 278,
+  "copies": {
+    "Veil": 76256,
+    "Dew": 38388,
+    "Fronds": 81640,
+    "Crags": 57760,
+    "Rim": 198472
+  },
+  "albedo": {
+    "AmberrootField": "0cc57f1a2517fc7300d6044f4f2463c3821b6687c64b619fbdc81aaf83491839",
+    "Vein1": "a6b8357b89a3fb05e76b0d24d4ac932c96d68f06809619cfce501d105d49c32e",
+    "MossTree": "fd8614ae80cb5581d1cc8c34684f431e4f9cd6ec9b7d4fed130a3258af29fc10",
+    "Vein2": "620915f4b0f722c4789134dbc89985b7ab8e598581098487834eb9c94d767b82",
+    "TempleTree": "e2527621aa616df5db3c987b973abb4d766c96b43ad901ab2fa57f1ca3ee6c58",
+    "Vein3": "97bc73bc3db5feb6089b34fb4a55571305b68f468b05c3f037a3072d7925151b"
+  },
+  "bloom": 0.65
+}

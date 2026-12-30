@@ -11,7 +11,7 @@ local restart,switchWindow,paused,edgeClock
 local vx,vy,outAt=0,0,nil
 local status='自动保存'
 local saved,preview,historyStack=nil,nil,{}
-local minDistance,maxDistance=100,4200
+local minDistance,maxDistance=1800,5500
 local LIMIT=require('buildings').limit
 local zoom,zoomTarget,overHud
 
@@ -166,14 +166,17 @@ end
 -- At 4200 / 35° the engine discards even single units before they exit the
 -- far corners. Shorter eye relief and a steeper pitch keep that ray < 50 m.
 local lens
+local function nominalEye(distance)
+    return math.floor(distance*2650/4200+.5)
+end
 local function eye(distance)
-    return lens and math.floor(distance*2650/4200+.5) or distance
+    return lens and nominalEye(distance) or distance
 end
 local function applyDistance()
     local low,high=attr('min_focus_dist'),attr('max_focus_dist')
-    low=clamp(low,100,4200)
-    if high<low then high=4200 end
-    minDistance,maxDistance=low,math.min(high,4200)
+    low=clamp(low,1800,5500)
+    if high<low then high=5500 end
+    minDistance,maxDistance=low,math.min(high,5500)
     settings.distance=clamp(settings.distance,minDistance,maxDistance)
     zoom,zoomTarget=settings.distance,settings.distance
     y3.camera.set_distance(player,eye(settings.distance),0)
@@ -193,7 +196,7 @@ function M.wheel(sign)
     if panel.open and M.blocked() then panel.scroll(sign);return false end
     if M.blocked() or overHud and overHud() then return false end
     if (zoomTarget-zoom)*sign<0 then zoomTarget=zoom end
-    local floor=math.min(maxDistance,math.max(minDistance,math.min(1800,settings.distance)))
+    local floor=minDistance
     zoomTarget=clamp(math.floor(zoomTarget+.5)+sign*300,floor,maxDistance)
     return true
 end
@@ -259,8 +262,9 @@ function M.panTo(p)
     look(p:get_x(),p:get_y())
     report='MINIMAP'
 end
-function M.center()
+function M.center(resetZoom)
     if not player then return end
+    if resetZoom then applyDistance() end
     edgeArmed=false
     edges()
     stopEdge()
@@ -311,11 +315,11 @@ function M.reset()
     y3.camera.limit_in_rectangle_area(player,bounds)
     if y3.camera.create_camera then
         local fov=math.deg(2*math.atan(math.tan(math.rad(17.5))*4200/2650))
-        lens=lens or y3.camera.create_camera(heroPoint() or y3.point.create(0,0),2650,0,360,69,fov)
+        lens=lens or y3.camera.create_camera(heroPoint() or y3.point.create(0,0),nominalEye(settings.distance),0,360,69,fov)
         lens:apply(player,0)
-        trace('LENS nominal=4200 eye=2650 fov=%.3f pitch=69',fov)
+        trace('LENS nominal=%d eye=%d fov=%.3f pitch=69',settings.distance,nominalEye(settings.distance),fov)
     end
-    y3.camera.set_max_distance(player,4200)
+    y3.camera.set_max_distance(player,5500)
     stopEdge()
     applyDistance()
     edges()

@@ -1,0 +1,809 @@
+[
+  {
+    "clouds": 4,
+    "e": {
+      "contrast": [
+        19.649125499999997,
+        41.107594375000005,
+        35.824821875000026
+      ],
+      "contact": [
+        -0.8605706371857593,
+        -16.949147750677927
+      ],
+      "edges": [
+        6.243476874999999,
+        8.347423874999997,
+        5.095956250000011,
+        1.0308112499999957,
+        4.813131249999994,
+        14.528962374999999,
+        7.545679624999998,
+        -1.6316066250000105
+      ],
+      "green": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hue": 1.3162499999999966,
+      "gap": 5.7467293593749975
+    },
+    "w": {
+      "contrast": [
+        19.479743250000013,
+        41.51225562499998,
+        35.90107625000002
+      ],
+      "contact": [
+        -1.0073327525257412,
+        -16.95122522749997
+      ],
+      "edges": [
+        6.243476874999999,
+        8.347423874999997,
+        5.095956250000011,
+        1.0308112499999957,
+        4.813131249999994,
+        14.528962374999999,
+        7.545679624999998,
+        -1.6316066250000105
+      ],
+      "green": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hue": 1.3162499999999966,
+      "gap": 5.7467293593749975
+    },
+    "seams": [
+      [
+        1.0052986328125004,
+        -0.05715048217773244,
+        -1.3909556121826157,
+        -1.431094462585449,
+        -0.6450834910074832
+      ],
+      [
+        0.9928611328124999,
+        0.3934492431640635,
+        0.269054266357422,
+        -0.22890317077636269,
+        -0.3040673909505145
+      ]
+    ],
+    "name": "原版 9901",
+    "offline": {
+      "L1-insert": 0,
+      "L1-legacy": 0,
+      "L1-evidence": 0,
+      "L1-quit": 0,
+      "L2-depth": 0,
+      "L2-fx": 0,
+      "L1-slices_test": 0,
+      "L1-panel_test": 0,
+      "L1-edge_test": 0,
+      "L1-preferences": 0,
+      "L2-combat_tests": 0,
+      "L2-replay": 0,
+      "L0": 0,
+      "entity-pipeline": 0,
+      "merge-gate": 0,
+      "y3-verify": 0,
+      "L1-b4": 0,
+      "L1-aggro": 0,
+      "L1-polish": 0,
+      "L1-mix": 0,
+      "L2-foundation": 0,
+      "L2-frontier": 0,
+      "L2-ecology": 0
+    }
+  },
+  {
+    "clouds": 4,
+    "e": {
+      "contrast": [
+        19.608159875,
+        41.841766500000006,
+        37.264643250000006
+      ],
+      "contact": [
+        4.271138193260555,
+        -1.936523297138244
+      ],
+      "edges": [
+        -19.936555,
+        2.055236999999991,
+        18.624922625000004,
+        -36.0024625,
+        -127.27495712499999,
+        18.594433749999993,
+        16.47155575,
+        10.276469625000004
+      ],
+      "green": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hue": 8.333750000000009,
+      "gap": -14.648919484374998,
+      "depletionDelta": [
+        8.164933065595717,
+        2.023348707753478
+      ]
+    },
+    "w": {
+      "contrast": [
+        19.428241875000012,
+        41.727056874999974,
+        37.26500425000002
+      ],
+      "contact": [
+        3.923402122320738,
+        -1.9334853822920266
+      ],
+      "edges": [
+        -19.936555,
+        2.055236999999991,
+        18.624922625000004,
+        -36.0024625,
+        -127.27495712499999,
+        18.594433749999993,
+        16.47155575,
+        10.276469625000004
+      ],
+      "green": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hue": 8.333750000000009,
+      "gap": -14.648919484374998,
+      "depletionDelta": [
+        8.301677376171352,
+        2.021235387673955
+      ]
+    },
+    "seams": [
+      [
+        1.1251314453124999,
+        0.009655865478521264,
+        -1.4426428771972652,
+        -1.7614667465209877,
+        -1.0893835957845042
+      ],
+      [
+        1.1203931640625,
+        0.8751918029785202,
+        0.34408795471190956,
+        -0.4224933609008872,
+        0.3951859914143725
+      ]
+    ],
+    "name": "深渊晶窟",
+    "offline": {
+      "L1-insert": 0,
+      "L1-legacy": 0,
+      "L1-evidence": 0,
+      "L1-quit": 0,
+      "L2-depth": 0,
+      "L2-fx": 0,
+      "L1-slices_test": 0,
+      "L1-panel_test": 0,
+      "L1-edge_test": 0,
+      "L1-preferences": 0,
+      "L2-combat_tests": 0,
+      "L2-replay": 0,
+      "L0": 0,
+      "entity-pipeline": 0,
+      "merge-gate": 0,
+      "y3-verify": 0,
+      "L1-b4": 0,
+      "L1-aggro": 0,
+      "L1-polish": 0,
+      "L1-mix": 0,
+      "L2-foundation": 0,
+      "L2-frontier": 0,
+      "L2-ecology": 0
+    },
+    "proof": {
+      "scales": 47,
+      "bench1": [
+        30.063,
+        49.52
+      ],
+      "bench2": [
+        30.063,
+        49.74
+      ],
+      "depletion": "PASS depleted tree, ore, hand/automated collect, devour, 15s regeneration, removal, single scale write",
+      "sessions": {
+        "tour": "p0_858104bc36f24843b9ea0d12654f90d1",
+        "grid": "p0_940218f9242844e68faf8cee936baf0f",
+        "bench1": "p0_4090ae436cff4bc29ca38e93e09233b7",
+        "bench2": "p0_c46332eea0c54ed0a8a7afa5451d87bc"
+      },
+      "environment": {
+        "density": 0.047,
+        "color": [
+          42,
+          76,
+          118,
+          1
+        ],
+        "grade": 0.96,
+        "bloom": 0.57
+      },
+      "gmp": "8ef766517cdb25c5f27f90e5f34292131587cf21311b28fe9a11d323ef894c37",
+      "scripts": {
+        "board.html": "386057d1ef34ac65c79c795cc79a628178f073bcd8125d852e13624aece172c8",
+        "browser.py": "98cfcac46ba12641be1fac336e5b106e77ed8c4e51d21123b47f4f6101b7319d",
+        "depletion.lua": "ab767b958e9b58f2e3d1edf4aab1560bf39946d079eebf5cdf7686efa8e76336",
+        "measure.py": "6f5b3fede65c782d625e53d3e73a48c312082f7ada75c0a30d86096f81507286",
+        "prepare.py": "2d3e994e35f1f3b8f364c945b2a8483c5743900ee67b0136e4f6b1b9eedd0b58",
+        "proof.py": "eecb643c559b87cb2b903f06db14b9ac7bf52f6ce21db0860a439f02de9b70ef",
+        "publish.py": "14011a6d05833e22501bafa69df4e30e76763e18d150e22d4b24b5c51cfb37ed",
+        "resources.py": "e7f7cf01293f1ec5f71f888844ea9657d0260c9750e08b542c1aab614d8e871f",
+        "run.py": "28933284145d986e567fc9a6e84f58bd3f2364e67375b841ba36327cb5a4bc19",
+        "sequence.py": "c0a54b31e9f533cc70d28421ddee1fb9c6d209acb29570ee31b1d8b6a64f6b11",
+        "spent_scene.lua": "e263f4cb8c03e0c88da8eb742b0f90e18a044a9177b5d100faf4c1852b0770d2",
+        "video.py": "103767d9970a1eed91b19b23978292fb9b39d5cd9e9ca2be56dc27f06b885976"
+      }
+    },
+    "spent": true,
+    "cold": true,
+    "video": {
+      "samples": 416,
+      "distinctSamples": 403,
+      "p95SampleMs": 46.84739000000003,
+      "maxGapMs": 71.9194,
+      "stream": {
+        "index": 0,
+        "codec_name": "h264",
+        "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+        "profile": "High",
+        "codec_type": "video",
+        "codec_tag_string": "avc1",
+        "codec_tag": "0x31637661",
+        "mime_codec_string": "avc1.640032",
+        "width": 2560,
+        "height": 1440,
+        "coded_width": 2560,
+        "coded_height": 1440,
+        "has_b_frames": 2,
+        "pix_fmt": "yuv420p",
+        "level": 50,
+        "chroma_location": "left",
+        "field_order": "progressive",
+        "is_avc": "true",
+        "nal_length_size": "4",
+        "id": "0x1",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/15360",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "duration_ts": 215040,
+        "duration": "14.000000",
+        "bit_rate": "21898118",
+        "bits_per_raw_sample": "8",
+        "nb_frames": "420",
+        "extradata_size": 45,
+        "disposition": {
+          "default": 1,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0,
+          "non_diegetic": 0,
+          "captions": 0,
+          "descriptions": 0,
+          "metadata": 0,
+          "dependent": 0,
+          "still_image": 0,
+          "multilayer": 0
+        },
+        "tags": {
+          "language": "und",
+          "handler_name": "VideoHandler",
+          "encoder": "Lavc63.1.102 libx264"
+        }
+      }
+    },
+    "shortcut": "开始试玩-V0.20整体生态-深渊晶窟.lnk",
+    "spentScene": "e040fa241da585e6e1bd28dbfcf6a9b049d2600edd458eb12c91c726554b9b09"
+  },
+  {
+    "clouds": 4,
+    "e": {
+      "contrast": [
+        19.65754025000001,
+        42.93701250000001,
+        38.02069625000003
+      ],
+      "contact": [
+        4.961806331207185,
+        9.960322386489928
+      ],
+      "edges": [
+        23.01766775,
+        19.567711874999986,
+        15.240083750000004,
+        6.109254749999998,
+        -2.981785000000002,
+        18.645893875,
+        -5.531444499999999,
+        4.093913500000006
+      ],
+      "green": [
+        75334,
+        34473,
+        50662,
+        116688,
+        46584,
+        50099,
+        91720,
+        78082
+      ],
+      "hue": 46.4675,
+      "gap": 9.770162,
+      "depletionDelta": [
+        8.634109772423024,
+        2.9109564612326038
+      ]
+    },
+    "w": {
+      "contrast": [
+        19.526079374999995,
+        43.12316049999998,
+        38.104284874999976
+      ],
+      "contact": [
+        4.961806331207185,
+        9.963281034601259
+      ],
+      "edges": [
+        23.01766775,
+        19.567711874999986,
+        15.240083750000004,
+        6.109254749999998,
+        -2.981785000000002,
+        18.645893875,
+        -5.531444499999999,
+        4.093913500000006
+      ],
+      "green": [
+        75334,
+        34473,
+        50662,
+        116688,
+        46584,
+        50099,
+        91720,
+        78082
+      ],
+      "hue": 46.4675,
+      "gap": 9.770162,
+      "depletionDelta": [
+        9.37515421686747,
+        2.9061584493041743
+      ]
+    },
+    "seams": [
+      [
+        1.115166796875,
+        -0.00013704223631805235,
+        -1.39948141479492,
+        -1.9689475509643586,
+        -1.3209362762451136
+      ],
+      [
+        1.117880078125,
+        0.4382038269042994,
+        -0.1407327087402308,
+        -1.2339633941650447,
+        -0.6980269317626906
+      ]
+    ],
+    "name": "幽林苔石",
+    "offline": {
+      "L1-insert": 0,
+      "L1-legacy": 0,
+      "L1-evidence": 0,
+      "L1-quit": 0,
+      "L2-depth": 0,
+      "L2-fx": 0,
+      "L1-slices_test": 0,
+      "L1-panel_test": 0,
+      "L1-edge_test": 0,
+      "L1-preferences": 0,
+      "L2-combat_tests": 0,
+      "L2-replay": 0,
+      "L0": 0,
+      "entity-pipeline": 0,
+      "merge-gate": 0,
+      "y3-verify": 0,
+      "L1-b4": 0,
+      "L1-aggro": 0,
+      "L1-polish": 0,
+      "L1-mix": 0,
+      "L2-foundation": 0,
+      "L2-frontier": 0,
+      "L2-ecology": 0
+    },
+    "proof": {
+      "scales": 47,
+      "bench1": [
+        30.063,
+        49.9
+      ],
+      "bench2": [
+        30.041,
+        50.43
+      ],
+      "depletion": "PASS depleted tree, ore, hand/automated collect, devour, 15s regeneration, removal, single scale write",
+      "sessions": {
+        "tour": "p0_453e0e59c55e4fb2bdc85d15a0d7aa56",
+        "grid": "p0_6bb70e64449641b182ba1733cd2e888c",
+        "bench1": "p0_9b85092e482644f8b5057967a516ae3c",
+        "bench2": "p0_9a8ea46721ef48b2897d0d4421fbdaf4"
+      },
+      "environment": {
+        "density": 0.056,
+        "color": [
+          38,
+          76,
+          75,
+          1
+        ],
+        "grade": 0.91,
+        "bloom": 0.48
+      },
+      "gmp": "01b17ee0a4ebe0b7618bc01f066fbfa3de10f81f8c86224162da844bf372926f",
+      "scripts": {
+        "board.html": "386057d1ef34ac65c79c795cc79a628178f073bcd8125d852e13624aece172c8",
+        "browser.py": "98cfcac46ba12641be1fac336e5b106e77ed8c4e51d21123b47f4f6101b7319d",
+        "depletion.lua": "ab767b958e9b58f2e3d1edf4aab1560bf39946d079eebf5cdf7686efa8e76336",
+        "measure.py": "6f5b3fede65c782d625e53d3e73a48c312082f7ada75c0a30d86096f81507286",
+        "prepare.py": "2d3e994e35f1f3b8f364c945b2a8483c5743900ee67b0136e4f6b1b9eedd0b58",
+        "proof.py": "eecb643c559b87cb2b903f06db14b9ac7bf52f6ce21db0860a439f02de9b70ef",
+        "publish.py": "14011a6d05833e22501bafa69df4e30e76763e18d150e22d4b24b5c51cfb37ed",
+        "resources.py": "e7f7cf01293f1ec5f71f888844ea9657d0260c9750e08b542c1aab614d8e871f",
+        "run.py": "28933284145d986e567fc9a6e84f58bd3f2364e67375b841ba36327cb5a4bc19",
+        "sequence.py": "c0a54b31e9f533cc70d28421ddee1fb9c6d209acb29570ee31b1d8b6a64f6b11",
+        "spent_scene.lua": "e263f4cb8c03e0c88da8eb742b0f90e18a044a9177b5d100faf4c1852b0770d2",
+        "video.py": "103767d9970a1eed91b19b23978292fb9b39d5cd9e9ca2be56dc27f06b885976"
+      }
+    },
+    "spent": true,
+    "cold": true,
+    "video": {
+      "samples": 506,
+      "distinctSamples": 410,
+      "p95SampleMs": 35.979899999999816,
+      "maxGapMs": 52.33889999999997,
+      "stream": {
+        "index": 0,
+        "codec_name": "h264",
+        "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+        "profile": "High",
+        "codec_type": "video",
+        "codec_tag_string": "avc1",
+        "codec_tag": "0x31637661",
+        "mime_codec_string": "avc1.640032",
+        "width": 2560,
+        "height": 1440,
+        "coded_width": 2560,
+        "coded_height": 1440,
+        "has_b_frames": 2,
+        "pix_fmt": "yuv420p",
+        "level": 50,
+        "chroma_location": "left",
+        "field_order": "progressive",
+        "is_avc": "true",
+        "nal_length_size": "4",
+        "id": "0x1",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/15360",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "duration_ts": 215040,
+        "duration": "14.000000",
+        "bit_rate": "22317158",
+        "bits_per_raw_sample": "8",
+        "nb_frames": "420",
+        "extradata_size": 45,
+        "disposition": {
+          "default": 1,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0,
+          "non_diegetic": 0,
+          "captions": 0,
+          "descriptions": 0,
+          "metadata": 0,
+          "dependent": 0,
+          "still_image": 0,
+          "multilayer": 0
+        },
+        "tags": {
+          "language": "und",
+          "handler_name": "VideoHandler",
+          "encoder": "Lavc63.1.102 libx264"
+        }
+      }
+    },
+    "shortcut": "开始试玩-V0.20整体生态-幽林苔石.lnk",
+    "spentScene": "e040fa241da585e6e1bd28dbfcf6a9b049d2600edd458eb12c91c726554b9b09"
+  },
+  {
+    "clouds": 4,
+    "e": {
+      "contrast": [
+        19.539751499999994,
+        43.96369837499999,
+        38.11249262499999
+      ],
+      "contact": [
+        4.9155079261401795,
+        5.762890818948023
+      ],
+      "edges": [
+        -45.99488562499999,
+        16.21277225,
+        20.624524875000006,
+        3.6383545000000055,
+        -13.759732250000006,
+        17.899728124999996,
+        -11.866411500000005,
+        3.4192313749999954
+      ],
+      "green": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hue": 11.143750000000011,
+      "gap": -1.2283022812499995,
+      "depletionDelta": [
+        8.099922088353413,
+        1.8185506958250495
+      ]
+    },
+    "w": {
+      "contrast": [
+        19.541190500000013,
+        43.99493937500003,
+        38.11196112499999
+      ],
+      "contact": [
+        4.9155079261401795,
+        5.758597798726235
+      ],
+      "edges": [
+        -45.99488562499999,
+        16.21277225,
+        20.624524875000006,
+        3.6383545000000055,
+        -13.759732250000006,
+        17.899728124999996,
+        -11.866411500000005,
+        3.4192313749999954
+      ],
+      "green": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "hue": 11.143750000000011,
+      "gap": -1.2283022812499995,
+      "depletionDelta": [
+        7.796489959839357,
+        1.812152286282306
+      ]
+    },
+    "seams": [
+      [
+        1.181228515625,
+        -0.029047991943365048,
+        -1.3024502410888772,
+        -1.34117301483154,
+        -0.6215700897216578
+      ],
+      [
+        1.7943703124999995,
+        0.4654130065917954,
+        0.11386234130859663,
+        -0.6758603363037068,
+        -0.26124149475098335
+      ]
+    ],
+    "name": "沉渊圣殿",
+    "offline": {
+      "L1-insert": 0,
+      "L1-legacy": 0,
+      "L1-evidence": 0,
+      "L1-quit": 0,
+      "L2-depth": 0,
+      "L2-fx": 0,
+      "L1-slices_test": 0,
+      "L1-panel_test": 0,
+      "L1-edge_test": 0,
+      "L1-preferences": 0,
+      "L2-combat_tests": 0,
+      "L2-replay": 0,
+      "L0": 0,
+      "entity-pipeline": 0,
+      "merge-gate": 0,
+      "y3-verify": 0,
+      "L1-b4": 0,
+      "L1-aggro": 0,
+      "L1-polish": 0,
+      "L1-mix": 0,
+      "L2-foundation": 0,
+      "L2-frontier": 0,
+      "L2-ecology": 0
+    },
+    "proof": {
+      "scales": 47,
+      "bench1": [
+        30.022,
+        49.34
+      ],
+      "bench2": [
+        30.072,
+        50.02
+      ],
+      "depletion": "PASS depleted tree, ore, hand/automated collect, devour, 15s regeneration, removal, single scale write",
+      "sessions": {
+        "tour": "p0_ae639adda3114ac6b769a21f611dc99d",
+        "grid": "p0_9656f5d2f9e44de59b1392b61c9c06a8",
+        "bench1": "p0_231c9cc7213040c4968e69a1e2831e11",
+        "bench2": "p0_5f5016335c2d4fb8a881e47487ac7abf"
+      },
+      "environment": {
+        "density": 0.05,
+        "color": [
+          55,
+          69,
+          102,
+          1
+        ],
+        "grade": 0.94,
+        "bloom": 0.52
+      },
+      "gmp": "5e5024a38fe2ee9cdf70c891b116267c68b775daaa31ad19b47cbdbb5f9b8f73",
+      "scripts": {
+        "board.html": "386057d1ef34ac65c79c795cc79a628178f073bcd8125d852e13624aece172c8",
+        "browser.py": "98cfcac46ba12641be1fac336e5b106e77ed8c4e51d21123b47f4f6101b7319d",
+        "depletion.lua": "ab767b958e9b58f2e3d1edf4aab1560bf39946d079eebf5cdf7686efa8e76336",
+        "measure.py": "6f5b3fede65c782d625e53d3e73a48c312082f7ada75c0a30d86096f81507286",
+        "prepare.py": "2d3e994e35f1f3b8f364c945b2a8483c5743900ee67b0136e4f6b1b9eedd0b58",
+        "proof.py": "eecb643c559b87cb2b903f06db14b9ac7bf52f6ce21db0860a439f02de9b70ef",
+        "publish.py": "14011a6d05833e22501bafa69df4e30e76763e18d150e22d4b24b5c51cfb37ed",
+        "resources.py": "e7f7cf01293f1ec5f71f888844ea9657d0260c9750e08b542c1aab614d8e871f",
+        "run.py": "28933284145d986e567fc9a6e84f58bd3f2364e67375b841ba36327cb5a4bc19",
+        "sequence.py": "c0a54b31e9f533cc70d28421ddee1fb9c6d209acb29570ee31b1d8b6a64f6b11",
+        "spent_scene.lua": "e263f4cb8c03e0c88da8eb742b0f90e18a044a9177b5d100faf4c1852b0770d2",
+        "video.py": "103767d9970a1eed91b19b23978292fb9b39d5cd9e9ca2be56dc27f06b885976"
+      }
+    },
+    "spent": true,
+    "cold": true,
+    "video": {
+      "samples": 459,
+      "distinctSamples": 419,
+      "p95SampleMs": 36.426289999999995,
+      "maxGapMs": 51.73799999999983,
+      "stream": {
+        "index": 0,
+        "codec_name": "h264",
+        "codec_long_name": "H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10",
+        "profile": "High",
+        "codec_type": "video",
+        "codec_tag_string": "avc1",
+        "codec_tag": "0x31637661",
+        "mime_codec_string": "avc1.640032",
+        "width": 2560,
+        "height": 1440,
+        "coded_width": 2560,
+        "coded_height": 1440,
+        "has_b_frames": 2,
+        "pix_fmt": "yuv420p",
+        "level": 50,
+        "chroma_location": "left",
+        "field_order": "progressive",
+        "is_avc": "true",
+        "nal_length_size": "4",
+        "id": "0x1",
+        "r_frame_rate": "30/1",
+        "avg_frame_rate": "30/1",
+        "time_base": "1/15360",
+        "start_pts": 0,
+        "start_time": "0.000000",
+        "duration_ts": 215040,
+        "duration": "14.000000",
+        "bit_rate": "21915401",
+        "bits_per_raw_sample": "8",
+        "nb_frames": "420",
+        "extradata_size": 45,
+        "disposition": {
+          "default": 1,
+          "dub": 0,
+          "original": 0,
+          "comment": 0,
+          "lyrics": 0,
+          "karaoke": 0,
+          "forced": 0,
+          "hearing_impaired": 0,
+          "visual_impaired": 0,
+          "clean_effects": 0,
+          "attached_pic": 0,
+          "timed_thumbnails": 0,
+          "non_diegetic": 0,
+          "captions": 0,
+          "descriptions": 0,
+          "metadata": 0,
+          "dependent": 0,
+          "still_image": 0,
+          "multilayer": 0
+        },
+        "tags": {
+          "language": "und",
+          "handler_name": "VideoHandler",
+          "encoder": "Lavc63.1.102 libx264"
+        }
+      }
+    },
+    "shortcut": "开始试玩-V0.20整体生态-沉渊圣殿.lnk",
+    "spentScene": "e040fa241da585e6e1bd28dbfcf6a9b049d2600edd458eb12c91c726554b9b09"
+  }
+]

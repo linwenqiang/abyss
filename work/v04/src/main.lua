@@ -744,7 +744,7 @@ local function command(k,index)
     if k == 'HERO' then input.focus = nil; input.selected = 'hero'; input.aim = false; refresh(); return end
     if k == 'F1' and live(explorer.hero) then
         input.selected,input.focus,input.aim='hero',nil,false
-        camera.center()
+        camera.center(true)
         trace('CENTER round=%d',round)
         refresh()
         return
@@ -1313,6 +1313,13 @@ local function start()
         trace('NATIVE WAR3 features requested')
     end
     reset()
+    if hud then
+        for _,name in ipairs({'GameHUD','CommandHUD'}) do
+            y3.ui.get_ui(explorer.player,name):set_visible(true)
+        end
+        y3.ui.set_prefab_ui_visible(explorer.player,true)
+        trace('HUD_COMMITTED f8=%s',tostring(camera.expanded()))
+    end
     y3.timer.loop(1/30,function()
         tide.reap(now())
         if live(explorer.hero) and (selecting() or stage=='fight') then
@@ -1352,5 +1359,8 @@ local function start()
 end
 
 trace('BOOT %s',require('release_notes')[1])
-y3.game:event('游戏-初始化', function() y3.timer.wait(.55, start) end)
+y3.game:event('游戏-初始化', function()
+    y3.ui.set_prefab_ui_visible(y3.player(explorer.player_id),false)
+    y3.timer.wait(.55, start)
+end)
 y3.timer.wait(1.2, start)
