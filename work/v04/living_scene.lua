@@ -34,7 +34,7 @@ do
         assert(#grove.nodes==14 and #wall.structures()==2)
         apply('monster.god',true)
         apply('game.boss')
-        trace('LIVING_BEGIN distance=4200')
+        trace('LIVING_BEGIN distance=5500')
     end)
     at(18.6,function() trace('LIVING_END') end)
     at(19.5,function() privateFrame(2) end)

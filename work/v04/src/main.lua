@@ -744,7 +744,7 @@ local function command(k,index)
     if k == 'HERO' then input.focus = nil; input.selected = 'hero'; input.aim = false; refresh(); return end
     if k == 'F1' and live(explorer.hero) then
         input.selected,input.focus,input.aim='hero',nil,false
-        camera.center()
+        camera.center(true)
         trace('CENTER round=%d',round)
         refresh()
         return
