@@ -25,8 +25,11 @@ y3={point={create=point,get_by_handle=function(p) return p end},area={create_rec
     timer={loop=function(_,fn) tick=fn end}}
 local eye,lenses=nil,0
 function y3.camera.create_camera(_,distance,_,yaw,pitch,fov)
-    assert(distance==3470 and yaw==360 and pitch==69)
-    assert(math.abs(2650*math.tan(math.rad(fov/2))-4200*math.tan(math.rad(17.5)))<.01)
+    assert(distance==2250 and yaw==360 and pitch==81)
+    assert(math.abs(distance*math.tan(math.rad(fov/2))-5500*math.tan(math.rad(17.5)))<.01)
+    local half=math.tan(math.rad(fov/2))
+    local corner=distance*math.sqrt(1+half^2*(1+(16/9)^2))/(1-half/math.tan(math.rad(pitch)))
+    assert(corner<4800)
     lenses=lenses+1
     return {apply=noop}
 end
@@ -41,7 +44,7 @@ end
 for _,fps in ipairs({30,60,120}) do
     for _,x in ipairs({.06,.50,.91}) do
         camera.reset()
-        assert(eye==3470 and lenses==1)
+        assert(eye==2250 and lenses==1)
         mx,my=.5,.5
         q=point(0,-850)
         step()
@@ -79,4 +82,10 @@ for _,fps in ipairs({30,60,120}) do
         settings.edge=1
     end
 end
+w=3440
+for i=1,20 do step() end
+assert(eye==math.floor(2250*2560/w+.5))
+w=2560
+for i=1,20 do step() end
+assert(eye==2250)
 print('PASS continuous south over actual HUD, left/centre/right, 30/60/120 Hz, capture, wheel, edge disabled, down arrow')
