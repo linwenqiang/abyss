@@ -1,14 +1,9 @@
--- V0.1 建筑者英雄新模型（134255026）接入模块
--- 严格依据 Mono/规范/美术-角色与模型.md 与 outputs/美术/V0.1/建筑者模型还原清单-01/还原清单.md：
--- 1. 绑定 idle1 / walk / attack_x（施工挥锤、活木手采、普攻复用 attack_x，源名非 attack）
--- 2. V0.1 保持引擎默认头顶血条（严禁调用 set_blood_bar_type('无')）
--- 3. 逻辑碰撞半径分离为躯干 42 cm（不用含锤包围盒 1.286 m）
--- 4. 载入或回读失败时记录 [BuilderVisual] 日志并安全回退，不阻塞对局
+-- 134255026 原开拓者，施工与战斗独立播放。
 local M = {}
 
 local MODEL_ID = 134255026
 local TORSO_RADIUS = 42
-local ANIM = { idle1 = 'idle1', walk = 'walk', attack = 'attack_x' }
+local ANIM = { idle1 = 'idle1', walk = 'walk', attack = 'attack_x', build = 'build' }
 
 local current, pose, enabled = nil, nil, true
 
@@ -93,7 +88,9 @@ function M.update(u, isWorking, isAttacking)
         return
     end
     local nextPose
-    if isWorking or isAttacking then
+    if isWorking then
+        nextPose = 'build'
+    elseif isAttacking then
         nextPose = 'attack'
     elseif u.is_moving and u:is_moving() then
         nextPose = 'walk'
@@ -101,7 +98,6 @@ function M.update(u, isWorking, isAttacking)
         nextPose = 'idle1'
     end
     if nextPose ~= pose then
-        M.stop()
         pose = nextPose
         if u.play_animation then
             pcall(u.play_animation, u, ANIM[pose], 1, 0, -1, true, false, .08)

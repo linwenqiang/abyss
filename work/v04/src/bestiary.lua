@@ -27,7 +27,7 @@ local kinds={
         hp=70,power=9,speed=226,armor=0,color={255,92,38},threat={structure=600,seekEmpty=true},
     },
     eel={
-        healthOffset=55,name='汲光灯鳗',pack='06_m6',model=134218397,size=.364,peak=15,top=170,rx=86,ry=110,
+        healthOffset=55,name='汲光灯鳗',pack='06_m6',model=134218397,skillClip='skill',size=.364,peak=15,top=170,rx=86,ry=110,
         hp=110,power=8,speed=325,armor=1,color={98,255,212},threat={active=4000},
     },
     boss={
