@@ -156,6 +156,10 @@ def props(c,level):
             if level>=7 and len(levels)>=3 and levels[0][1]==0 and levels[0][2]==2:
                 levels=levels[1:]
                 sides=max(5,sides-3)
+            if level>=8 and len(levels)==4 and levels[0][0]<0 and levels[0][2] in (0,1) and rx<1:
+                # One profile edge instead of two on foot chips only.
+                levels=[levels[0],levels[2],levels[3]]
+                sides=min(sides,5)
             super().lathe(x,z,rx,rz,levels,sides,angle,lean)
     for (z,mat,kind,seed),(v,b) in bio.bake(c,zone,Canopy):
         p=v['f0']
@@ -250,6 +254,17 @@ def install(c,models):
     v['f0'][:,0]=v['f2'][:,0]*60-30
     v['f0'][:,2]=30-v['f2'][:,1]*60
     v['f2']=(v['f2']*480+16)/512
+    # The central area has a full-resolution plate on exactly the same
+    # anchor. Keep a small guard overlap, skip the hidden inner 29x29m.
+    parts=[]
+    for x0,x1,z0,z1 in [(-30,-14.5,-30,30),(14.5,30,-30,30),(-14.5,14.5,-30,-14.5),(-14.5,14.5,14.5,30)]:
+        q=v.copy()
+        for axis,lo,hi in [(0,x0,x1),(2,z0,z1)]:
+            q['f0'][:,axis]=np.where(v['f0'][:,axis]>0,hi,lo)
+        q['f2'][:,0]=.5+q['f0'][:,0]/64
+        q['f2'][:,1]=.5-q['f0'][:,2]/64
+        parts.append(q)
+    v,b=np.concatenate(parts),np.tile(b,(4,1))
     for i in range(25):
         name=f'Distant{i}'
         models[134296100+i]=name
