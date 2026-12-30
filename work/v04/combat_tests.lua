@@ -1313,9 +1313,12 @@ do
     mouseUi.x,mouseUi.y=.5,.5
     wheel(true);step(.06)
     assert(zoomed and zoomed>3900 and zoomed<4200)
-    wheel(false);step(.85);assert(zoomed==4200)
+    local reverse=math.floor(cam.zoomState()+.5)+300
+    wheel(false);step(.85);assert(zoomed==reverse)
+    for i=1,6 do wheel(false) end
+    step(1);assert(zoomed==5500 and cam.snapshot().distance==4200)
     mouseUi.x,mouseUi.y=.052,.09
-    wheel(true);step(.3);assert(zoomed==4200)
+    wheel(true);step(.3);assert(zoomed==5500)
     local function overlapsHud(x,y)
         mouseUi.x,mouseUi.y=x/1672,y/941
         assert(not cam.wheel(-1),'wheel passed HUD at '..x..','..y)
