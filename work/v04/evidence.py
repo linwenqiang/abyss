@@ -220,7 +220,7 @@ def check_scene(proof,log):
         assert [int(n) for n,*_ in widths]==[1,10,11,12],widths
         for n,requested,raw,pixels,measured in widths:
             want=4600 if int(n)==10 else 5500
-            assert int(requested)==want and want//100-1<=int(raw)<=want//100
+            assert int(requested)==want and int(raw)==int(want*2650/4200+.5)//100
             assert abs(5500*float(widths[0][3])/float(pixels)-want)<12 and abs(float(measured)-want)<12
         for marker in ('MODEL_UNAVAILABLE','MODEL_RETRY','HUD_ERROR','[error]','WALL_ERROR'):
             assert marker not in log,marker

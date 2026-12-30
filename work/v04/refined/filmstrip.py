@@ -1,7 +1,7 @@
 from run import *
 import numpy as np,cv2
 cv2.setNumThreads(1)
-dst=report/'cold'
+dst=Path(sys.argv[1]) if len(sys.argv)>1 else report/'cold'
 raw=here/'private'/read(dst/'launch.json')['session']
 assert 'HUD_COMMITTED f8=false' in (dst/'engine.log').read_text('utf8')
 states=[s.split(',') for s in (raw/'states.csv').read_text().splitlines()]

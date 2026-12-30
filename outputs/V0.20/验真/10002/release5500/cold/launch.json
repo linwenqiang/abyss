@@ -1,0 +1,19 @@
+{
+  "session": "p0_l1_4mv4w",
+  "shortcut": {
+    "TargetPath": "F:\\AIspace\\来自深渊\\bakekujira\\outputs\\V0.20\\Y3-Abyss-V020\\Native-10002\\Play.cmd",
+    "WorkingDirectory": "F:\\AIspace\\来自深渊\\bakekujira\\outputs\\V0.20\\Y3-Abyss-V020\\Native-10002",
+    "IconLocation": "E:\\y3\\games\\2.0\\game\\Engine\\Binaries\\Win64\\Game_x64h.exe,0",
+    "WindowStyle": 7,
+    "Description": "V0.20 高精三生态与5500视距 · 10002"
+  },
+  "gmp": "a249ed92cd26bffada50e245b5d28d1d5347a152d2d9d108e4a6a121136f8f96",
+  "commit": "01530e5f7e9033062734fef1b844aaf4e851e4c4",
+  "shortcut_sha256": "585478f9f3106914594f14fa3b53ffe8f1d4c504f89b3a75edef1e306ff6cea0",
+  "cmd_sha256": "cbfcf11787a454b41522566baa7c293ef1f88d04edc6082f10b235ab79bea04b",
+  "sessionScript_sha256": "cc6d168847e2aa0abd5ee87f7c521538476c0aa96dc329b2d1fa529018f9068b",
+  "relay_sha256": "06de90645ab2e4acdb2fc9418ef2ee6742a645d5b96c6491cefc7ccf7830a193",
+  "screenshot_sha256": "188322286a9681c689ee04fde3436a6743f35b93f059bac1b11da457246b2c37",
+  "firstWorld": "READY round=1",
+  "windowSample": "p006.png"
+}

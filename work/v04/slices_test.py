@@ -153,7 +153,8 @@ with tempfile.TemporaryDirectory(dir=HERE) as d:
     case=Path(d)/'check.lua'
     case.write_text('for _,p in ipairs(arg) do assert(loadfile(p)) end','utf8')
     subprocess.run([lua,case,*sorted((HERE/'src').glob('*.lua'))],check=True)
-    case.write_text(adapter+(HERE/'slices_test.lua').read_text('utf8'),'utf8')
+    from native_adapter import current_camera
+    case.write_text(current_camera(adapter)+(HERE/'slices_test.lua').read_text('utf8'),'utf8')
     for w,h in [(1280,720),(1920,1080),(2560,1440),(2560,1080),(1024,768)]:
         points=Path(d)/'hits.txt'
         points.write_text(''.join(probes(w,h)),'utf8')

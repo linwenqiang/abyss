@@ -30,7 +30,7 @@ do
         trace('ZOOM_PROBE shot=%d command=%d raw=%d span=%.3f measured=%.2f',i,applied,raw,span,measured)
         assert(applied==expected and target==expected)
         assert(math.abs(measured-expected)<12,'zoom projection mismatch')
-        assert(raw==expected/100 or raw==expected/100-1)
+        assert(raw==math.floor(math.floor(expected*2650/4200+.5)/100))
     end
     local function capture(i)
         at(.36,function()
