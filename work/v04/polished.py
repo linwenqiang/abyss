@@ -84,22 +84,12 @@ def install(c,models):
         v,b=c.read('AmberrootField')
         v['f2'][:,0]*=.5
         # Preserve the whole 1024x1024 UV island. Only the second half carries the soft footprint.
-        # Opaque native PBR does not honour albedo alpha. Taper coverage
-        # geometrically with subpixel wedges, retaining one draw and one UV island.
-        segments=256
-        theta=np.arange(segments)*2*np.pi/segments
-        def ring(angle,r):
-            return np.stack((np.cos(angle)*r,np.sin(angle)*r),axis=-1)
-        left=ring(theta,.62)
-        right=np.roll(left,-1,axis=0)
-        tip=ring(theta+np.pi/segments,1.05+.035*np.sin(13*theta))
-        xz=np.stack((left,np.zeros_like(left),right,left,right,tip),axis=1).reshape(-1,2)
-        shadow=np.zeros(len(xz),dtype=v.dtype)
-        shadow['f0'][:,[0,2]]=xz*[1.07,.93]
-        shadow['f0'][:,1]=.024
-        shadow['f1'][:,:3]=[128,254,128]
-        shadow['f2']=xz*[.219,.438]+[.75,.5]
-        base=np.tile(np.array([32766,0,0,32766,0,0,-32766,32766],dtype='<i2'),(len(xz),1))
+        from biome import Sculpt
+        m=Sculpt()
+        m.ao(0,0,1.07,.93,.024,9)
+        shadow,base=m.finish()
+        shadow['f2']=(shadow['f2']*4-[1,2]-.5)*.89+.5
+        shadow['f2'][:,0]=.5+shadow['f2'][:,0]*.5
         # Source model has forward winding, the footprint uses the field winding.
         ids=np.arange(len(shadow)).reshape(-1,3)[:,[0,2,1]].ravel()
         c.pack(name,'AmberrootField',np.concatenate([v,shadow[ids]]),np.concatenate([b,base[ids]]),False)
