@@ -148,17 +148,22 @@ local function makeNode(pos,stock,expires,group)
     for _,state in ipairs({'禁止普攻','禁止移动','无敌','无法被选中','无法被攻击','AI无视'}) do
         u:add_state(state)
     end
-    u:replace_model(woodCfg.model)
+    -- Choose once in world space. Keep model lifetime and collision on the resource unit.
+    local x,y=pos:get_x(),pos:get_y()
+    local zone=1
+    if x>1590+125*math.sin(y/540) then zone=3
+    elseif y< -960+110*math.sin(x/410) and x> -1820+145*math.cos(y/600) then zone=2 end
+    local skin=rich and 134293115+zone or (zone==1 and woodCfg.model or 134293117+zone)
+    u:replace_model(skin)
     local scale=treeScale*(rich and 1.42 or 1)
     u:set_scale(scale)
-    if rich then u:set_outlined_color(table.unpack(group and group.name=="原质晶簇" and {61,240,255} or {255,198,40}));u:set_outline_visible(true) end
     if u.handle then
         pcall(function()
             u.handle:api_hide_head_bar(true)
             u.handle:api_set_unit_is_mini_map_show(false)
         end)
     end
-    local n={p=pos,u=u,left=stock,capacity=stock,group=group,rich=not not rich,expires=expires,scale=scale,total=0}
+    local n={p=pos,u=u,skin=skin,left=stock,capacity=stock,group=group,rich=not not rich,expires=expires,scale=scale,total=0}
     wall.reserveResource(n)
     M.nodes[#M.nodes+1]=n
     return n
@@ -269,7 +274,7 @@ function M.devour(p,t,radius)
     for _,n in ipairs(M.nodes) do
         if n.left>0 and dist(p,n.p)<=radius then
             n.left=n.left-1
-            if n.left==0 then n.empty=t end
+            if n.left==0 then n.empty=t; n.u:replace_model(134293121) end
             n.devoured=t
             return true
         end
@@ -281,7 +286,7 @@ local function collect(n,t,amount,w,player_id)
     local count = math.min(n.left, amount)
     if count <= 0 then return end
     n.left = n.left - count
-    if n.left == 0 then n.empty = t end
+    if n.left == 0 then n.empty = t; n.u:replace_model(134293121) end
     local ore=n.rich and n.group
     local tech=require 'research'
     count=count*(ore and tech.yield() or n.rich and 2 or 1)
@@ -414,6 +419,7 @@ function M.step(t,structures)
     for _, n in ipairs(M.nodes) do
         if not n.rich and n.left == 0 and n.empty and t + 1e-6 >= n.empty + woodCfg.regen then
             n.left, n.capacity, n.empty = woodCfg.stock, woodCfg.stock, nil
+            n.u:replace_model(n.skin)
             if log and log.info then
                 log.info('[AbyssV01Grove] REGEN stock=' .. n.left)
             end

@@ -12,8 +12,8 @@ vision=here/'private'/('runner'+tag)
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
-src=here/'private'/(('AbyssV019_' if proof['release']=='9901' else 'AbyssV018_')+tag)
-assert proof['scene'] in ('tour_scene.lua','contrast_scene.lua','crowd_scene.lua','hit_scene.lua','drag_scene.lua','grid_scene.lua','home_scene.lua','model_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','biomes_scene.lua','ecology_scene.lua','bench_scene.lua','pan_scene.lua','swing_scene.lua')
+src=here/'private'/(('AbyssV020_' if proof['release']=='10001' else 'AbyssV019_' if proof['release']=='9901' else 'AbyssV018_')+tag)
+assert proof['scene'] in ('fusion_scene.lua','tour_scene.lua','contrast_scene.lua','crowd_scene.lua','hit_scene.lua','drag_scene.lua','grid_scene.lua','home_scene.lua','model_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','biomes_scene.lua','ecology_scene.lua','bench_scene.lua','pan_scene.lua','swing_scene.lua')
 if proof['scene'] in LIVE:
     assert proof['frame_sha256']==digest(here/'private_frame.lua')
 assert proof['scene_sha256']==digest(here/proof['scene'])
@@ -49,6 +49,7 @@ for name in ['Private30.cs','Window.cs','Probe.csproj']:
     from mix_guard import instrument
     from silent_guard import silent
     data=silent(name,instrument(vision,name,data,True))
+    if proof['scene']=='fusion_scene.lua': data=data.replace('TotalSeconds<11.4','TotalSeconds<17.4')
     if proof['scene']=='tour_scene.lua': data=data.replace('TotalSeconds<11.4','TotalSeconds<14.2')
     if proof['scene']=='hit_scene.lua' and name=='Private30.cs':
         phase=int(sys.argv[2])
@@ -67,7 +68,9 @@ assert 'AUDIO_OFF' in log and '[CombatSound]' not in log and 'PCM silent state=p
 assert 'ISOLATED_COMPLETE' in log and 'FRAME_ERROR' not in log
 if proof['scene'].removesuffix('_scene.lua') in SCENES:
     assert '[error]' not in log and 'stack traceback' not in log
-    if proof['scene']=='tour_scene.lua':
+    if proof['scene']=='fusion_scene.lua':
+        assert 'ISOLATED_COMPLETE FUSION' in log and log.count('FUSION_NODE shot=')==15
+    elif proof['scene']=='tour_scene.lua':
         assert 'ISOLATED_COMPLETE TOUR' in log and 'FOOT 13' in log and 'LIVING_END' in log
     elif proof['scene']=='contrast_scene.lua':
         assert 'ISOLATED_COMPLETE CONTRAST' in log

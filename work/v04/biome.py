@@ -15,6 +15,9 @@ fog=[.052,.047,.056,.050][V]
 grade=[1,.96,.91,.94][V]
 color=[[47,78,112,1],[42,76,118,1],[38,76,75,1],[55,69,102,1]][V]
 bloom=[.65,.57,.48,.52][V]
+if (Path(__file__).parent/'src/fusion_layout.lua').exists() and not V:
+    fog,grade,color,bloom=.049,.95,[44,73,102,1],.52
+
 def source(files):
     if not V:return files
     k='field_environment.lua'
@@ -203,7 +206,9 @@ class Sculpt:
         basis[:,4:7]=np.rint(b*32766)
         return v,np.repeat(basis,3,0)
 
-def bake(c):
+def bake(c,selector=None):
+    global V
+    original=V
     # Operate in world space before copying into the four existing visibility carriers.
     from collections import defaultdict
     anchors={(c.materials['Local'+str(mid)],x,z,w):'Local'+str(mid) for mid,x,z,w,_ in c.anchors}
@@ -216,6 +221,7 @@ def bake(c):
             x,y,z=center
             a,h,b=(hi-lo)/[2,1,2]
             kind=0 if material=='Crags' else 1 if material=='Veil' else int(v['f2'][0,0]*2)+2*int(v['f2'][0,1]*2)
+            if selector: V=selector(x,z)
             m=Sculpt()
             if kind==0 and min(a,b)>.68 and hi[1]>.60:
                 m.rock(x,z,a,b,max(.44,hi[1]),seed)
@@ -230,6 +236,9 @@ def bake(c):
                 k=[1,4,2,6][kind]
                 v['f2']=(v['f2']*.77+.11+[k%4,k//4])/4
             if m.tris:v,basis=m.finish()
+            if selector:
+                yield (V,material,kind,seed),(v,basis)
+                continue
             if material=='Veil':
                 x,z=c.caps[np.argmin(np.sum(((c.caps-center)*[1,.55,1])**2,axis=1))][[0,2]]
             i,j=np.floor(np.array([x,z])/18).astype(int)
@@ -241,6 +250,8 @@ def bake(c):
                     local=v.copy()
                     local['f0']-=[dx/100,0,dz/100]
                     buckets[name].append((local,basis))
+    V=original
+    if selector:return
     for name,parts in buckets.items():
         yield name,tuple(np.concatenate(e) for e in zip(*parts))
     for name in ['AmberrootField','Vein','Spent','Hearth']:

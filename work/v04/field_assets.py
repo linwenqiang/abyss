@@ -17,7 +17,10 @@ MODELS.update({134295010+i:'Dust'+str(i) for i in range(4)})
 MIX='6fca116f-f66d-4f4e-8d5f-fe490db75f75'
 
 import biome
-if biome.V: biome.install(chunks,MODELS)
+if (FIELD.parent/'src/fusion_layout.lua').exists():
+    import fusion_assets
+    fusion_assets.install(chunks,MODELS)
+elif biome.V: biome.install(chunks,MODELS)
 
 def mesh_data(name):
     if name in ('CairnReady','CairnDenied'): name='HollowCairnField'
@@ -115,6 +118,10 @@ def verify(root,repo):
         n=int(xml.findtext('.//VertexCount'))
         data=file(mesh,'resource.data').read_bytes()
         assert len(data)==42*n and data==mesh_data(name)
+        if name.startswith('Plate'):
+            assert n==6
+            for x,h,z,u,v in struct.iter_unpack('<3f4x2f',data[2*n:26*n]):
+                assert abs(h-.006)<1e-6 and abs(x/32+.5-u)<1e-6 and abs(.5-z/32-v)<1e-6
         if name=='Tile' or name in chunks.tiles:
             assert n==96 if name=='Tile' else n>=6
             for x,h,z,u,v in struct.iter_unpack('<3f4x2f',data[2*n:26*n]):
