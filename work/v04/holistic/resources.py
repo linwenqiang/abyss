@@ -26,7 +26,7 @@ def prepare():
         add(name,"in ('tour_scene.lua','contrast_scene.lua'","in ('spent_scene.lua','tour_scene.lua','contrast_scene.lua'")
     add('capture_9804.py',"    if proof['scene']=='tour_scene.lua':\n","    if proof['scene']=='spent_scene.lua':\n        assert 'ISOLATED_COMPLETE SPENT' in log and log.count('RESOURCE shot=')==6\n    elif proof['scene']=='tour_scene.lua':\n")
 def run(i,mode):
-    tag='2093'+str(i)
+    tag='2094'+str(i)
     d=out/f'v{i}'
     env={**os.environ,'ABYSS_BIOME':str(i),'PYTHONUTF8':'1','ABYSS_TEST_SILENT':'1'}
     raw=probe/'private'
@@ -37,7 +37,9 @@ def run(i,mode):
     proof=json.loads((raw/(tag+'.json')).read_bytes())
     tour=json.loads((d/'tour.json').read_bytes())
     assert proof['scene_sha256']==sha(here/'holistic/spent_scene.lua')
-    assert all(proof[key]==tour[key] for key in ('source','textures','monsters','frame_sha256'))
+    from proof import same_payload
+    same_payload(proof,raw/f'AbyssV019_{tag}',tour,here/'private'/f'AbyssV019_2090{i}')
+    assert proof['frame_sha256']==tour['frame_sha256']
     before=set(raw.glob('p0_*'))
     subprocess.run([sys.executable,'-B','capture_9804.py',tag],cwd=probe,env=env,check=True)
     folder,=set(raw.glob('p0_*'))-before

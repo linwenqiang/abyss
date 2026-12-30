@@ -40,5 +40,5 @@ do
     at(17,function() camera.panTo(tree.p) end)
     at(18,function() check(tree,134293117,6) end)
     at(20,function() assert(tree.left==18);check(tree,134293102,7) end)
-    at(21,function() trace('ISOLATED_COMPLETE SPENT') end)
+    at(24,function() trace('ISOLATED_COMPLETE SPENT') end)
 end

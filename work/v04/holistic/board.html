@@ -12,7 +12,7 @@
 <div class="frame"><img id="after" alt="样板"><img id="old" alt="原版"><div class="bar"></div><span class="tag">9901 原版</span><span id="label" class="tag right"></span><input id="split" type="range" aria-label="原版占比" min="0" max="100" value="45"></div>
 <div id="eight" class="eight"></div><p class="sub">选择任一方位可切换大图。引擎与窗口独立采样，角色动作和特效可能相差数帧。</p></section>
 <section id="foot"><div class="line"><h2><span class="num">02</span>接地与轮廓</h2><div class="chips" id="footTabs"></div></div><div id="feet" class="quad"></div><p>晶窟矿脚暗差仍为负值，未达到稳定压暗。取自 2K 实机原图的同坐标裁切。点击查看完整画面。矿点左侧有移动怪物，亮度统计避开左侧轮廓。</p></section>
-<section id="stock"><div class="line"><h3>同机位采空复测</h3><small>上排　活木 / 采空 / 15 秒再生　　下排　富矿 / 采空 / 移除</small></div><div class="cards" id="stockshots"></div></section>
+<section id="stock"><div class="line"><h3>同机位采空复测</h3><small>上排　活木 / 采空 / 15 秒再生　　下排　富矿 / 采空 / 移除</small></div><div class="cards" id="stockshots"></div><p>图下注明相同底座扇区采空后减采空前的亮度，正值表示采空后变亮。该读数也受灯光、怪物移动和模型切换影响。</p></section>
 <section id="films"><div class="line"><h2><span class="num">03</span>往返营地</h2><small>2560 × 1440　/　14 s　/　H.264　/　无声</small></div><div class="cards" id="videos"></div></section>
 <section><div class="line"><h2><span class="num">04</span>地表连续性</h2><small>3 × 3　/　点击查验 3072 × 3072 原图</small></div><div class="quad" id="tiles"></div></section>
 <section id="numbers"><div class="line"><h2><span class="num">05</span>画面与性能</h2><div class="chips" id="source2"></div></div>
@@ -36,7 +36,7 @@ buttons('tabs',spots,shot,k=>shot=k);buttons('footTabs',spots.slice(4).concat([[
 $('after').src=$('linkB').href=url(v,shot);$('old').src=$('linkA').href=url(0,shot);$('label').textContent=names[v];$('view').textContent=names[v]+' / '+(spots.find(x=>x[0]===shot)?.[1]||dirs[shot-4]);
 buttons('eight',dirs.map((n,i)=>[i+4,'<img src="v'+v+'/'+s+(i+4)+'.jpg" alt=""><small>'+n+'</small>']),shot,k=>shot=k);
 $('stock').hidden=!data[1].spent;
-if(data[1].spent)$('stockshots').innerHTML=items.slice(1).map(i=>'<figure><a href="v'+i+'/stock-'+s+'.png" target="_blank"><img src="v'+i+'/stock-'+s+'.png" alt="'+names[i]+'"></a><figcaption>'+names[i]+'</figcaption></figure>').join('');
+if(data[1].spent)$('stockshots').innerHTML=items.slice(1).map(i=>'<figure><a href="v'+i+'/stock-'+s+'.png" target="_blank"><img src="v'+i+'/stock-'+s+'.png" alt="'+names[i]+'"></a><figcaption>'+names[i]+'　<span class="tiny">活木 / 矿　'+(data[i][s].depletionDelta||[]).map(f).join(' / ')+'</span></figcaption></figure>').join('');
 $('feet').innerHTML=items.map(i=>'<figure><a href="'+url(i,foot)+'" target="_blank"><img src="v'+i+'/foot-'+s+foot+'.png" alt="'+names[i]+'"></a><figcaption>'+names[i]+'</figcaption></figure>').join('');
 $('numbersTable').innerHTML=table(['生态','西侧地岩差','八向绝对差均值','色相跨度','活木暗差','矿点暗差','暗怪','英雄','塔'],items.map(i=>{let m=data[i][s];return [names[i],f(m.edges[2]),f(m.edges.reduce((a,b)=>a+Math.abs(b),0)/8),f(m.hue)+'°',...m.contact.map(f),...m.contrast.map(f)]}));
 $('allEdges').innerHTML=table(['生态',...dirs,'横缝','竖缝','最大带差'],items.map(i=>[names[i],...data[i][s].edges.map(f),...data[i].seams.map(z=>f(z[0])),f(Math.max(...data[i].seams.flatMap(z=>z.slice(1).map(Math.abs))))]));

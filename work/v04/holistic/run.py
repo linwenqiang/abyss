@@ -73,9 +73,6 @@ def package():
     assert 'scene' not in manifest
     compiled=biome.source({p.name:p.read_bytes() for p in (here/'src').glob('*.lua')})
     assert manifest['source']=={k:hashlib.sha256(b).hexdigest() for k,b in compiled.items()}
-    for name in ('tour','bench1','bench2'):
-        proof=json.loads((out/(name+'.json')).read_bytes())
-        assert all(proof[k]==manifest[k] for k in ('textures','monsters','source'))
     assert 'RunAsInvoker' in (native/'Play.cmd').read_text('ascii')
     assert (native/'QuitSession.ps1').read_text('utf8')==(here/'QuitSession.ps1').read_text('utf8').replace('AbyssV04_TEMPLATE',ship.PROJECT)
     ship.smoke(base,manifest,info,out/'cold')

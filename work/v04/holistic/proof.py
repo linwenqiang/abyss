@@ -34,8 +34,12 @@ def validate(native,out,project):
         assert proof==json.loads((out/f'{name}.json').read_bytes())
         assert proof['scene']==re.sub('[12]$','',name)+'_scene.lua'
         assert proof['scene_sha256']==sha(here/proof['scene']) and proof['frame_sha256']==sha(here/'private_frame.lua')
-        assert all(proof[k]==manifest[k] for k in ('textures','monsters','source','baseline','release'))
-        assert env(dest/'AbyssV02_90',proof['gmp'])==ref
+        # Y3 rewrites the index on boot. Compare the pinned pre-launch staging payload.
+        tag=f"209{dict(tour=0,bench1=1,bench2=1,grid=2)[name]}{biome.V}"
+        assert proof==json.loads((here/'private'/f'{tag}.json').read_bytes())
+        staged=here/'private'/f'AbyssV019_{tag}'
+        same_payload(proof,staged,manifest,native/project)
+        assert env(staged,proof['gmp'])==ref
         log=(out/f'{name}.log').read_text('utf8')
         assert sha(dest/'90.session')==sha(out/f'{name}.session')
         assert sha(dest/'AbyssV02_90/maps/EntryMap/script/.log/lua_player01_test_account1.log')==sha(out/f'{name}.log')
@@ -58,3 +62,20 @@ def validate(native,out,project):
     records.update(sessions=sessions,environment=dict(density=biome.fog,color=biome.color,grade=biome.grade,bloom=biome.bloom),gmp=manifest['gmp'])
     records['scripts']={p.name:sha(p) for p in (here/'holistic').iterdir() if p.suffix in ('.py','.lua','.html')}
     (out/'verified.json').write_text(json.dumps(records,indent=2))
+
+def same_payload(a,pa,b,pb):
+    import xml.etree.ElementTree as ET
+    from gate_9804 import sha
+    key='custom/CustomImportRepo.local/resource.repository'
+    assert {k for k in a['monsters']|b['monsters'] if a['monsters'].get(k)!=b['monsters'].get(k)}<={key}
+    def normalized(root,proof):
+        assert sha(root/key)==proof['monsters'][key]
+        xml=ET.parse(root/key)
+        for item in xml.findall('.//Item'):
+            if item.findtext('Package')=='ui' and item.findtext('Type')=='Texture':
+                for field in item.iter('CreationTime'):
+                    assert field.text.isdigit()
+                    field.text='0'
+        return ET.tostring(xml.getroot())
+    assert normalized(pa,a)==normalized(pb,b)
+    assert all(a[k]==b[k] for k in ('textures','source','baseline','release'))
