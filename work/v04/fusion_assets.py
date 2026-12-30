@@ -117,8 +117,13 @@ def atlas():
                 for col,mul in [(1,[.46,.33,.30][z-1]),(2,[.23,.32,.31][z-1])]:
                     cell=a[256:384,128*col:128*col+128,:3]
                     y,x=np.mgrid[-64:64,-64:64]
-                    weight=smooth((63-np.hypot(x,y))/14)
-                    cell[:]=np.rint(cell*(1-(1-mul)*weight[...,None]))
+                    # Opaque native material: feather to the local ground colour
+                    # before the polygon rim, independent of shader alpha handling.
+                    radius=np.hypot(x,y/0.87)
+                    weight=smooth((54-radius)/14)
+                    rim=np.array([[34,57,80],[32,59,61],[42,52,72]][z-1])
+                    base=cell*mul
+                    cell[:]=np.rint(base*weight[...,None]+rim*(1-weight[...,None]))
                 if z==3:
                     # Worn gilt should read as a bevel, not a glowing roof.
                     a[128:256,128:256,:3]=(a[128:256,128:256,:3]*.74).astype('u1')
@@ -208,7 +213,7 @@ def props(c,level):
             v=v.copy()
             patch=v['f2'][:,1]>.5
             for axis in (0,2):
-                v['f0'][:,axis]*=np.where(patch,1.14,.81 if source=='AmberrootField' else .95)
+                v['f0'][:,axis]*=np.where(patch,1.08,.81 if source=='AmberrootField' else .95)
             v['f2'][patch]=((v['f2'][patch]*4%1-.5)*.89+.5+[1 if source=='AmberrootField' else 2,2])/4
         (cache/f'{name}.mesh').write_bytes(data[:2*n]+uv(v,z).tobytes()+data[n*26:])
 
