@@ -25,7 +25,7 @@ local B = {
         blocks = true, demolishSeconds = 2, rotate = true, maxHp = 144,
         repairCost = 1, repairSeconds = 2, repairFraction = 1,
         unit = 520021, model = 134293101, scale = 1.5, yaw = 90,
-        cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 147, 132.86, 78.45 },
+        cols = 3, rows = 3, anchor = { x = 0, y = 0 }, sizeCm = { 150, 146, 77.2 },
     },
 }
 

@@ -12,7 +12,7 @@ vision=here/'private'/('runner'+tag)
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 proof=json.loads((here/'private'/f'{tag}.json').read_bytes())
-src=here/'private'/(('AbyssV020_' if proof['release'] in ('10001','10002') else 'AbyssV019_' if proof['release']=='9901' else 'AbyssV018_')+tag)
+src=here/'private'/(('AbyssV021_' if proof['release']=='10004' else 'AbyssV020_' if proof['release'] in ('10001','10002') else 'AbyssV019_' if proof['release']=='9901' else 'AbyssV018_')+tag)
 assert proof['scene'] in ('wide_scene.lua','high_scene.lua','fusion_scene.lua','tour_scene.lua','contrast_scene.lua','crowd_scene.lua','hit_scene.lua','drag_scene.lua','grid_scene.lua','home_scene.lua','model_scene.lua','relock_scene.lua','aggro_scene.lua','frontier_scene.lua','native_scene.lua','core_scene.lua','biomes_scene.lua','ecology_scene.lua','bench_scene.lua','pan_scene.lua','swing_scene.lua')
 if proof['scene'] in LIVE:
     assert proof['frame_sha256']==digest(here/'private_frame.lua')
@@ -20,6 +20,8 @@ assert proof['scene_sha256']==digest(here/proof['scene'])
 if (proof['scene'],tag) in {('hit_scene.lua','99104'),('crowd_scene.lua','99211')}:
     from hit_reference import reference
     assert proof['source']=={n:hashlib.sha256(b).hexdigest() for n,b in reference().items()}
+elif tag=='100042':
+    assert proof['source']==json.loads((here.parents[2]/'outputs/V0.20/Y3-Abyss-V020/Native-10002/build.json').read_bytes())['source']
 elif proof['release']=='9803':
     assert proof['scene']=='model_scene.lua'
     assert proof['source']==json.loads((here.parents[1]/'outputs/V0.18/Y3-Abyss-V018/Native-9803/build.json').read_bytes())['source']

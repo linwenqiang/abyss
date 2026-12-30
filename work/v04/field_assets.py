@@ -20,6 +20,8 @@ import biome
 if (FIELD.parent/'src/fusion_layout.lua').exists():
     import polished
     polished.install(chunks,MODELS)
+    import crystal_socket
+    crystal_socket.install(chunks,MODELS)
 elif biome.V: biome.install(chunks,MODELS)
 
 def mesh_data(name):

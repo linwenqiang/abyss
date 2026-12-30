@@ -39,6 +39,15 @@ do
     end
 end
 ''')
+    if scene.name=='model_scene.lua':
+        files['field_hud.lua']=files['field_hud.lua'].replace(b'\r\n',b'\n')
+        replace('field_hud.lua', "n:add_fast_event('左键-按下', function()\n                consume()", "local function pressed()\n                consume()")
+        replace('field_hud.lua', "            end)\n        end\n    end\n    local function place", '''            end
+            n:add_fast_event('左键-按下',pressed)
+            if type(key)=='string' and key:match('^FORM') then require('battle_layout')[key]=pressed end
+        end
+    end
+    local function place''')
     if scene.name=='insert_scene.lua':
         replace('camera02.lua', "player:is_key_pressed('F1')", "require('battle_layout').followProbe")
     if scene.name=='crowd_scene.lua':
