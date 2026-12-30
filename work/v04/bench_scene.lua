@@ -36,7 +36,8 @@ do
         return assert(spawnGroup(1,true,tide.create(id),nil,{x=x,y=y}))
     end
     at(2,function() prepare('X') end)
-    at(3,function() shot(1) end)
+    at(2.7,function() camera.setOption('distance',4200) end)
+    at(4,function() assert(camera.zoomState()==4200);trace('BENCH zoom=4200');shot(1) end)
     at(5,function()
         for _,g in ipairs(info.world.groups) do g.alert=true;g.lastContact=now()+30 end
         for i=1,30-#enemies do add(({'fin','ram','bell','sac','eel'})[1+i%5],-1000+i%6*230,-600+math.floor(i/6)*265) end

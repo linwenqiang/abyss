@@ -362,7 +362,7 @@ return function(player, command)
         end
         lab.toggle=button(72,9,217,'TECH',function() return lab.visible end,
             {'营地科研 · 深渊晶髓','潮坑、晶簇与首领掉落晶髓','建成一座构筑后可用活木科研、升阶','晶髓可选，每颗兑换 3 活木'})
-        lab.trade=button(14,197,406,'TRADE',function() return lab.visible and tech.open end,
+        lab.trade=button(14,197,275,'TRADE',function() return lab.visible and tech.open end,
             {'一次兑换全部晶髓','每颗换 3 活木 · 无需科研','晶髓来自潮坑、晶簇与首领'})
         local help={
             {'工时缩短 40%，扩槽费用七五折','高研 · 相邻 540 内每 10 秒获 30 护盾','堡垒耐久三倍，减伤 45%，受击震荡'},
@@ -373,8 +373,24 @@ return function(player, command)
                 'Ⅱ · 4 活木 · 需'..tech.names[i]..'Ⅰ',help[i][2],'解锁'..tech.forms[i]}
             local formTip={tech.forms[i]..' · 4 活木','需'..tech.names[i]..'Ⅱ · 选中空闲基础构筑','保留全部模因槽',table.unpack(help[i],3)}
             local y=59+46*(i-1)
-            lab.rows[i]=button(190,y,230,'STUDY'..i,function() return lab.visible and tech.open end,tip)
-            lab.rows[i+3]=button(14,y,170,'FORM'..i,function() return lab.visible and (tech.open or lab.asset~=nil) end,formTip)
+            lab.rows[i]=button(14,y,275,'STUDY'..i,function() return lab.visible and tech.open end,tip)
+            local function show() return lab.forms end
+            local dx,dy,w,h,align=geometry.rect(574+144*(i-1),726,140,50)
+            local box=image(root,images.button,dx,dy,w,h,57,align)
+            local ready=false
+            bind(panel(box,show),'FORM'..i,function() return show() and ready end)
+            lab.tips[#lab.tips+1]={box=box,tip=formTip,show=show}
+            local title,heading=shadow(box.node,0,24,w,24,16)
+            local status,detail=shadow(box.node,0,3,w,21,14)
+            title(tech.forms[i]..' · 4木')
+            lab.rows[i+3]=function(level,wood)
+                box.node:set_visible(show())
+                ready=level==2 and wood>=4
+                box.node:set_image_color(ready and 145 or 116,ready and 255 or 125,ready and 220 or 138,255)
+                heading:set_text_color(ready and 255 or 191,ready and 224 or 199,ready and 146 or 206,255)
+                detail:set_text_color(ready and 114 or 184,ready and 253 or 194,ready and 215 or 205,255)
+                status(level<2 and '需'..tech.names[i]..' II' or ready and '点击升阶' or '活木不足')
+            end
         end
     end
     local setTideDir, tideDirLbl = shadow(top, 396, 6, 112, 32, 14)
@@ -587,13 +603,15 @@ return function(player, command)
         local wave = stats.wave or 1
         local totalWaves = stats.totalWaves or 3
         local eta = stats.eta or 0
-        lab.visible,lab.asset=stats.world~=nil and stage=='fight',stats.asset
+        lab.visible=stats.world~=nil and stage=='fight'
+        lab.forms=not not (lab.visible and selected=='base' and asset and asset.hp>0
+            and not (asset.form or asset.job or building or wall.quote() or wall.action()))
         lab.trade(('全部兑换    %d 晶髓  →  %d 活木'):format(tech.ore,tech.ore*3))
         lab.toggle(('科研  ·  活木 %d   晶髓 %d'):format(wood or 0,tech.ore))
         for i=1,3 do
             local level=tech.level[i]
             lab.rows[i](tech.names[i]..({'  Ⅰ 2木·需1座','  Ⅱ 4木·需Ⅰ','  ◆ 已完成'})[level+1])
-            lab.rows[i+3](tech.forms[i]..(level<2 and '  需Ⅱ' or lab.asset and lab.asset.form and (lab.asset.form==i and '  ◆' or '  —') or '  4木'))
+            lab.rows[i+3](level,wood or 0)
         end
         if stats.world then
             local zone=stats.world

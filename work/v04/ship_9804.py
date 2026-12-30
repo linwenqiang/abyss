@@ -13,9 +13,10 @@ from evidence import sha
 from verify_9201 import HERE, ROOT, shell
 def configure(tag):
     global TAG, LABEL, CODE, REPORT, VISION, VERSION, PROJECT, SHORTCUT, BOOT
-    assert tag in ('9804','9901')
+    assert tag in ('9804','9901','10004')
     TAG=tag
     LABEL,title,BOOT=('V0.19','打击同步','V0.19') if tag=='9901' else ('V0.18','建造师War3模型占位','V0.18.3')
+    if tag=='10004':LABEL,title,BOOT='V0.21','新基础构筑与底部升阶','V0.21'
     CODE=LABEL.replace('.','')
     REPORT=ROOT/f'outputs/{LABEL}/验真/{TAG}'
     VISION=HERE/f'private/vision{TAG}'
@@ -55,7 +56,10 @@ $l | Select-Object TargetPath,WorkingDirectory,IconLocation,WindowStyle,Descript
 
 def package(base,source):
     import gate_9804
-    if TAG=='9804':
+    if TAG=='10004':
+        checks=json.loads((REPORT/'offline/checks.json').read_bytes())
+        assert len(checks)==23 and not any(checks.values())
+    elif TAG=='9804':
         gate_9804.check()
     else:
         from candidate_9901 import gate
@@ -89,8 +93,13 @@ def check(base):
     assert not any(p.is_symlink() or p.is_junction() for p in [base,*native.parents,native,*native.rglob('*')])
     proof=json.loads((native/'build.json').read_bytes())
     assert proof['wav']=={p.name:sha(p) for p in (native/'samples').glob('*.wav')}=={p.name:sha(p) for p in (HERE/'samples').glob('*.wav')}
-    # The preview and placed skins must all use the shipped HollowCairn geometry.
-    assert list(proof['monsters'].values()).count(sha(HERE/'field/HollowCairnField.mesh'))==3
+    # The preview and placed skins must all use the same shipped geometry.
+    if TAG=='10004':
+        import hashlib,field_assets
+        digest=hashlib.sha256(field_assets.mesh_data('CrystalSocket')).hexdigest()
+        assert len(proof['wav'])==40
+    else:digest=sha(HERE/'field/HollowCairnField.mesh')
+    assert list(proof['monsters'].values()).count(digest)==3
     assert proof['release']==TAG and 'scene' not in proof and 'prefix' not in proof
     assert sha(native/'CampMix.cs')==proof['mix']==sha(HERE/'CampMix.cs')
     assert len(proof['textures'])==63
@@ -195,7 +204,7 @@ if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--outputs',type=Path,default=ROOT.parent/'outputs')
     parser.add_argument('action',choices=('package','check','smoke','rehearse'))
-    parser.add_argument('--tag',choices=('9804','9901'),default='9804')
+    parser.add_argument('--tag',choices=('9804','9901','10004'),default='9804')
     args=parser.parse_args()
     configure(args.tag)
     rehearsal=args.action=='rehearse'

@@ -1,4 +1,4 @@
--- Same HollowCairn mesh as the building. Only preview materials carry colour.
+-- Same crystal socket mesh as the building. Only preview materials carry colour.
 local B=require 'buildings'
 local P={}
 function P.clear(d)
