@@ -119,14 +119,14 @@ def verify(root,repo):
         data=file(mesh,'resource.data').read_bytes()
         assert len(data)==42*n and data==mesh_data(name)
         if name.startswith('Plate'):
-            ix,iy=divmod(int(name[5:]),5)
-            assert n==6*(1+(ix in (0,4)))*(1+(iy in (0,4)))
+            ix,iy=divmod(int(name[5:]),10)
+            assert n==6*(1+(ix in (0,9)))*(1+(iy in (0,9)))
             def reflected(a,i):
-                if abs(a)<=15:return a
-                assert abs(a)==24 and i==(0 if a<0 else 4)
-                return (30-abs(a))*(1 if a>0 else -1)
+                if abs(a)<=7.5:return a
+                assert abs(a)==16.5 and i==(0 if a<0 else 9)
+                return (15-abs(a))*(1 if a>0 else -1)
             for x,h,z,u,v in struct.iter_unpack('<3f4x2f',data[2*n:26*n]):
-                assert abs(h-.006)<1e-6 and abs(reflected(x,ix)/32+.5-u)<1e-6 and abs(.5-reflected(z,iy)/32-v)<1e-6
+                assert abs(h-.006)<1e-6 and abs(reflected(x,ix)/16+.5-u)<1e-6 and abs(.5-reflected(z,iy)/16-v)<1e-6
         if name=='Tile' or name in chunks.tiles:
             assert n==96 if name=='Tile' else n>=6
             for x,h,z,u,v in struct.iter_unpack('<3f4x2f',data[2*n:26*n]):

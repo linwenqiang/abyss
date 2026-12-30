@@ -86,22 +86,22 @@ def terrain():
 def plate(c,i):
     v,b=c.read('Shelf')
     v,b=v[:6],b[:6]
-    v['f0'][:,0]=v['f2'][:,0]*30-15
-    v['f0'][:,2]=15-v['f2'][:,1]*30
+    v['f0'][:,0]=v['f2'][:,0]*15-7.5
+    v['f0'][:,2]=7.5-v['f2'][:,1]*15
     v['f2']=(v['f2']*960+32)/1024
     # Extend outermost coordinates beyond the far corners of the free camera.
     # Mirror the last 9m across the rim, keeping edge UV and carrier unchanged.
     parts=[(v,b)]
-    for axis,d in [(0,i//5-2),(2,i%5-2)]:
-        if abs(d)!=2:continue
+    for axis,d in [(0,i//10-4.5),(2,i%10-4.5)]:
+        if abs(d)!=4.5:continue
         for a,base in list(parts):
             face=a[[0,2,1,3,5,4]].copy()
             coord=face['f0'][:,axis]
-            t=(15-coord*np.sign(d))/30
-            coord[:]=np.sign(d)*(15+9*t)
+            t=(7.5-coord*np.sign(d))/15
+            coord[:]=np.sign(d)*(7.5+9*t)
             ch=0 if axis==0 else 1
             border=.5+np.sign(d)*(1 if ch==0 else -1)*480/1024
-            face['f2'][:,ch]=border+(face['f2'][:,ch]-border)*.3
+            face['f2'][:,ch]=border+(face['f2'][:,ch]-border)*.6
             parts.append((face,base[[0,2,1,3,5,4]]))
     name='GroundPlate'+str(i)
     c.pack(name,'Plate',*(np.concatenate(x) for x in zip(*parts)))
@@ -144,7 +144,7 @@ def props(c,level):
     def add(v,b,z):
         p=v['f0']
         x,_,y=(p.min(0)+p.max(0))/2
-        key=tuple(int(np.clip(np.floor(a/12)*12+6,-54,54)) for a in (x,y))
+        key=tuple(int(np.clip(np.floor(a/16)*16+8,-54,54)) for a in (x,y))
         local=uv(v,z)
         local['f0']-=[key[0],0,key[1]]
         groups[key].append((local,b))
@@ -162,6 +162,10 @@ def props(c,level):
             if level>=2:
                 # Distant retaining walls need their silhouette, not sub-pixel foot chips.
                 keep &= (pts[:,:,1].max(1)>.15)|(pts[:,:,1].min(1)>.014)
+            if level>=5:
+                # Cut downward bevels and tiny internal slivers from the upper view.
+                cross=np.cross(pts[:,1]-pts[:,0],pts[:,2]-pts[:,0])
+                keep &= (nor>=65)&(np.linalg.norm(cross,axis=1)>.004*(level-4))
             v,b=v[np.repeat(keep,3)],b[np.repeat(keep,3)]
         if len(v):add(v,b,z)
     for j,(v,b) in enumerate(c.pieces('Fronds')):
@@ -227,7 +231,7 @@ def install(c,models):
         if n.startswith('Sector') or mid in (134293102,134293108) or 134293116<=mid<=134293121:
             c.meshes[n]=(cache/f'{n}.mesh').read_bytes()
             c.materials[n]='Fusion'
-    for i in range(25):
+    for i in range(100):
         name=f'Plate{i}'
         models[134296000+i]=name
         c.meshes[name]=plate(c,i)
@@ -235,7 +239,11 @@ def install(c,models):
     @lru_cache(None)
     def atlas_image(s):return Image.open(cache/f'Fusion_{s}.png').convert('RGBA')
     def texture(name,s):
-        if name.startswith('Plate'):return Image.open(cache/f'{name}_{s}.png').convert('RGBA')
+        if name.startswith('Plate'):
+            x,y=divmod(int(name[5:]),10)
+            ox,oy=16+480*(x%2),16+480*(1-y%2)
+            with Image.open(cache/f'Plate{x//2*5+y//2}_{s}.png') as sheet:
+                return sheet.crop((ox,oy,ox+512,oy+512)).convert('RGBA')
         if c.materials.get(name)=='Fusion':return atlas_image(s)
         return old(name,s)
     c.texture=texture

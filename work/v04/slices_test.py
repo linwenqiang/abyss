@@ -30,10 +30,10 @@ def check_whitelist():
                134293109,134293110,134293128,*range(134294000,134294185),*range(134295000,134295004),*range(134295010,134295014),tail]
     import biome
     if (HERE/'src/fusion_layout.lua').exists():
-        # Replace four coincident copies with 91 anchored sectors and 25 guttered plates.
+        # Replace four coincident copies with 63 anchored sectors and 100 guttered plates.
         assert models_ok[17]==134293128
         models_ok=models_ok[:17]+[*range(134295010,134295014),*range(134293116,134293122),
-                  *range(134297000,134297091),*range(134296000,134296025),tail]
+                  *range(134297000,134297063),*range(134296000,134296100),tail]
     elif biome.V:
         # Independently pin the ore and exhausted stump. Reject the old table and reversed slots.
         for invalid in (models_ok,models_ok[:-1]+[134293117,134293116,tail]):
