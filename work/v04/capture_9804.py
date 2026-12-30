@@ -57,7 +57,7 @@ with private_run() as (folder, evidence_dir):
         from silent_guard import silent
         data=silent(name,instrument(vision,name,data,True))
         if proof['scene'] in ('visibility_scene.lua','steady_scene.lua'):
-            data=data.replace('TotalSeconds<11.4','TotalSeconds<14.5')
+            data=data.replace('TotalSeconds<11.4','TotalSeconds<17.5' if proof['scene']=='visibility_scene.lua' else 'TotalSeconds<14.5')
             data=data.replace('movie.Frame(client);','{ movie.Frame(client); if(shots>observedShot)Window.Poll(client,shots,c.right,c.bottom); }')
         if proof['scene']=='fusion_scene.lua': data=data.replace('TotalSeconds<11.4','TotalSeconds<17.4')
         if proof['scene']=='tour_scene.lua': data=data.replace('TotalSeconds<11.4','TotalSeconds<14.2')

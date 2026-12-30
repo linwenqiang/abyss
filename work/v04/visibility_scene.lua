@@ -64,8 +64,8 @@ do
         end)
     end)
     for i,d in ipairs{{-1,-1},{1,-1},{1,1},{-1,1}} do
-        local t=11.2+(i-1)*1.15
-        local function corner(f) return -650-d[1]*k*f*(d[2]<0 and 3100 or 2200),105-d[2]*k*f*(d[2]<0 and 1200 or 980) end
+        local t=11.2+(i-1)*1.85
+        local function corner(f) return -650-d[1]*k*f*(d[2]<0 and 2920 or 2150),105-d[2]*k*f*(d[2]<0 and 1720 or 800) end
         at(t,function() local a,b=corner(.65);move(a,b,0) end)
         at(t+.15,function() local a,b=corner(1);move(a,b,.63) end)
         at(t+.91,function()
@@ -75,6 +75,6 @@ do
             shot(i+2)
         end)
     end
-    at(15.9,function() trace('LIVING_END');probe:remove() end)
-    at(16.6,function() trace('ISOLATED_COMPLETE VISIBILITY') end)
+    at(18.2,function() trace('LIVING_END');probe:remove() end)
+    at(19.2,function() trace('ISOLATED_COMPLETE VISIBILITY') end)
 end
