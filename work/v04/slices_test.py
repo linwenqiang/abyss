@@ -28,6 +28,16 @@ def check_whitelist():
     valid = [123,*ids.values(),tail]
     models_ok=[77,134255819,134249948,134266583,134272098,134218397,134270756,134293114,134293115,134293111,134293112,134293113,134293101,134293102,134293108,
                134293109,134293110,134293128,*range(134294000,134294185),*range(134295000,134295004),*range(134295010,134295014),tail]
+    import biome
+    if biome.V:
+        # Independently pin the ore and exhausted stump. Reject the old table and reversed slots.
+        for invalid in (models_ok,models_ok[:-1]+[134293117,134293116,tail]):
+            try:
+                verify_section(before,section(valid,invalid))
+            except AssertionError:
+                continue
+            raise AssertionError('GMP 116 accepted missing or reordered resource models')
+        models_ok[-1:-1]=[134293116,134293117]
     verify_section(before, section(valid,models_ok))
     try:
         verify_section(before,section(valid,models_ok,audio[:-1]+[101769]))

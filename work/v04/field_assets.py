@@ -16,6 +16,9 @@ MODELS.update({134295000+i:'Basin'+str(i) for i in range(4)})
 MODELS.update({134295010+i:'Dust'+str(i) for i in range(4)})
 MIX='6fca116f-f66d-4f4e-8d5f-fe490db75f75'
 
+import biome
+if biome.V: biome.install(chunks,MODELS)
+
 def mesh_data(name):
     if name in ('CairnReady','CairnDenied'): name='HollowCairnField'
     if name in chunks.meshes:return chunks.meshes[name]
