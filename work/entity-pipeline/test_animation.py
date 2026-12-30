@@ -32,6 +32,27 @@ class AnimationTests(unittest.TestCase):
         self.assertTrue({'missing build','missing hurt','missing die','Hip_deg < 8',
                          'ShinL_deg < 35','ElbowR_deg < 10'} <= set(result['errors']))
 
+    def test_natural_and_overextended_swim(self):
+        from test_support.eel_motion import swim
+        source = self.source()
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)/'eel'
+            shutil.copytree(source, folder)
+            natural = rebuild(folder)
+            for key, expected in [('Head_px', 29.8947), ('Fin_px', 29.4449)]:
+                self.assertAlmostEqual(natural['metrics'][key], expected, places=3)
+            form = {'form': {'anim_dir':folder, 'scale':.364}}
+            for rig in ('snake','long_body'):
+                self.assertIsNone(animation({'rig':rig,'required_clips':['skill']},form))
+            data = swim(Clip(source/'walk.anim'), Clip(source/'attack1_x.anim'), .45)
+            (folder/'walk.anim').write_bytes(data)
+            bad = audit(folder, 'snake', .364, ['skill'])
+            self.assertAlmostEqual(bad['metrics']['Fin_px'], 51.8861, places=3)
+            for rig in ('snake','long_body'):
+                error = animation({'rig':rig,'required_clips':['skill']},form)
+                self.assertIn('Head_px > 32',error)
+                self.assertIn('Fin_px > 32',error)
+
     def test_native_eel(self):
         source = self.source()
         if not source.is_dir():

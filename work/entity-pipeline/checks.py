@@ -67,15 +67,17 @@ def native_body(c, t):
 
 
 def animation(c, t):
+    # audit owns both raw span limits. Never compare the rounded report values.
     from anim_tracks import audit
     form = t["form"]
     try:
         skills = t.get("behavior", {}).get("skill_clips", [])
         if not isinstance(skills, list) or any(s not in c["required_clips"] for s in skills):
             return "undeclared skill clip"
-        if c["rig"] == "snake" and 'skill' not in c['required_clips']:
+        if c["rig"] in ("snake", "long_body") and 'skill' not in c['required_clips']:
             return "missing eel skill requirement"
-        report = audit(form["anim_dir"], c["rig"], number(form, "scale", positive=True),
+        rig = "snake" if c["rig"] == "long_body" else c["rig"]
+        report = audit(form["anim_dir"], rig, number(form, "scale", positive=True),
                        c["required_clips"])
     except OSError as exc:
         return str(exc)

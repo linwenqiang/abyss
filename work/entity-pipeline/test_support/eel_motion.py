@@ -21,7 +21,7 @@ def pulse(t, start, peak, end):
     return smooth(t,start,peak)*(1-smooth(t,peak,end))
 
 
-def swim(clip,neutral):
+def swim(clip,neutral,straighten=1):
     # Direction of each segment in the exported rest shape varies by over 170°.
     # Solve for the desired tangent, so the wave travels instead of tightening the coil.
     phase=4*np.pi*clip.times/clip.ms
@@ -50,7 +50,7 @@ def swim(clip,neutral):
         rest=np.degrees(np.arctan2(delta[2],-delta[0]))
         s=(arc[a]+arc[b])/(2*arc[-1])
         wave=phase-2.30*np.pi*s
-        yaw=(60+17*s**3)*np.cos(wave)-rest
+        yaw=(60+17*s**3)*np.cos(wave)-rest*straighten
         pitch=4*np.sin(wave+.7)
         roll=9*np.sin(wave)
         world[key]=Rotation.from_euler('yzx',np.column_stack((yaw,pitch,roll)),degrees=True)*base[key]

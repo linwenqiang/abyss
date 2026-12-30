@@ -109,6 +109,9 @@ def screen(points, scale):
         scale*100*720 / (5500*np.tan(np.radians(17.5))))
 
 
+SNAKE_MAX_PX = 32
+
+
 def audit(folder, rig, scale, required):
     if not np.isfinite(scale) or scale <= 0 or rig not in ('snake', 'human', 'beast'):
         raise ValueError("invalid scale or rig")
@@ -154,7 +157,10 @@ def audit(folder, rig, scale, required):
             metrics['world_step_px'] = round(float(np.median([
                 np.linalg.norm(np.diff(v,axis=0),axis=1) for v in raw])),4)
             for key, limit in [('Head',7), ('Fin',12)]:
-                minimum(key+'_px', pdist(tracks[key]).max(), limit)
+                span = pdist(tracks[key]).max()
+                minimum(key+'_px', span, limit)
+                if span > SNAKE_MAX_PX:
+                    errors.append(f'{key}_px > {SNAKE_MAX_PX}')
             metrics['median_step_px'] = round(float(np.median([
                 np.linalg.norm(np.diff(v,axis=0),axis=1) for v in tracks.values()])), 4)
             # Root removal alone cannot catch a rigid sideways swing. Measure the
