@@ -95,6 +95,35 @@
 - **Guardrail:** 不改动系统音量、不弹前台窗。
 - **Method:** 同期音画响度分析 + `CampMix` 双预警取消回归 + 隔离冷启动时核查三重静音配置与声音泄漏 + `work/merge-gate/verify_release_gate.py`。
 
+### 项目磁盘空间与采集裸帧护栏 → serves project goal #4, #5
+
+- **Metric:** `F:\AIspace\来自深渊` 全目录逻辑大小与其中未压缩 `.bgra` 文件大小，均按十进制 GB 计。
+- **Baseline:** 2026-12-31 清理前总量 667.95 GB，地图验真目录 417.18 GB，其中裸帧 390.51 GB。清理后总量 66.97 GB，裸帧 0 GB。
+- **Target:** 活跃开发期常驻总量 ≤ 80 GB，每轮验真收尾后裸帧残留 = 0 GB。
+- **Guardrail:** 采集脚本在启动前及采集中检查 F 盘，可用空间低于 300 GB 时自动停采并报警。转码并复核成片通过后自动销毁本轮对应的裸帧，复核失败则停采并报告。主仓只保留最新正式版和上一版构建。结单时核对分支提交、未提交文件及未入库资产，确认已交付或归档后及时回收废弃工作树。保护活跃工作树、正式源码、美术原稿和验收证据。
+- **Method:** 每轮验真和结单后，在生产根运行只读扫描，含隐藏文件、Git 对象与附属工作树，按路径累加逻辑字节，跳过链接和目录联接。输出依次为总量和裸帧 GB。
+
+```python
+import os
+
+def scan(path):
+    total = raw = 0
+    with os.scandir(path) as entries:
+        for entry in entries:
+            if entry.is_symlink() or entry.is_junction():
+                continue
+            if entry.is_dir():
+                size, frames = scan(entry.path)
+            else:
+                size = entry.stat().st_size
+                frames = size if entry.name.lower().endswith(".bgra") else 0
+            total += size
+            raw += frames
+    return total, raw
+
+print(*(n / 1e9 for n in scan(".")))
+```
+
 ### 地图构图与生态画质标准 → serves project goal #2, #3, #4
 
 - **Metric:** ① 生态围合、视觉可走留白、最大连通裸地占战场裁区的比例。② 大轮廓、中景、贴地三级有效细节格数及孤立大件。③ 主地标组数、Y′ 明暗跨度、冷暖焦点像素峰值。④ 原图与半尺寸并排过眼结果。
